@@ -1,7 +1,7 @@
 // The Thermal view of the KiCad project page: the steady temperature of the board from the heat of the parts
 // entered, spread by the copper of every layer and the laminate and given off by both faces to the air, as a
 // heat map on a chosen layer. The engine is kicadThermal.ts.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, NumField, Panel, Row, Segmented } from '../ui';
 import { parseNumericInput } from '../../lib/numericInput';
 import { dcScenario, type DcRequest } from '../../lib/kicadPower';
@@ -22,12 +22,15 @@ import { reviewInputKey, useKicadReviewState } from '../../state/kicadReviewStat
 const num = (v: number, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '–');
 const PLATING_MM = 0.025;
 
-export function KicadThermalPanel({ data, p, set }: { data: KicadProjectData; p: KicadAnalysisInputs; set: SetKicadInputs }) {
+export interface ThermalDemoRequest { board: object; inputs: string; controller: AbortController }
+
+export function KicadThermalPanel({ data, p, set, demoRequest, onDemoConsumed }: { data: KicadProjectData; p: KicadAnalysisInputs; set: SetKicadInputs; demoRequest?: ThermalDemoRequest | null; onDemoConsumed?: () => void }) {
   const [drawing, setDrawing] = useState<{ board: object; d?: BoardDrawing; error?: string } | null>(null);
   const [focus, setFocus] = useState<[number, number, number, number] | null>(null);
   const [sol, setSol] = useKicadReviewState(data.board, 'thermal', reviewInputKey('thermal', p));
   const view = useRef<BoardViewApi>(null);
   const { box, full, toggle: toggleFull } = useFullScreen();
+  const consumedDemo = useRef<ThermalDemoRequest | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -54,7 +57,7 @@ export function KicadThermalPanel({ data, p, set }: { data: KicadProjectData; p:
   }, [d]);
   const sources = useMemo(() => decodeSources(p.tsrc).filter((s) => parts.some((x) => x.ref === s.ref)), [p.tsrc, parts]);
   const settings = useMemo(() => (d ? settingsFor(data, d.copper, 0, p.tamb) : null), [data, d, p.tamb]);
-  const air: Air = p.tair === 'f' ? { mode: 'forced', h: p.th } : { mode: 'natural', orient: p.tair === 'v' ? 'vertical' : 'horizontal' };
+  const air = useMemo((): Air => p.tair === 'f' ? { mode: 'forced', h: p.th } : { mode: 'natural', orient: p.tair === 'v' ? 'vertical' : 'horizontal' }, [p.tair, p.th]);
 
   // the copper loss of the Power tab's DC drop (its net, source, loads and return net), as heat
   const scenario = useMemo(() => (d ? dcScenario(d, p) : null), [d, p.pnet, p.psrc, p.ploads, p.pret]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -67,7 +70,7 @@ export function KicadThermalPanel({ data, p, set }: { data: KicadProjectData; p:
   }, [scenario, d, data, p.pdt, p.tamb]);
   const withLoss = p.tloss && lossRequests.length > 0;
   const key = `${encodeSources(sources)}|${p.tamb}|${p.tair}|${p.th}|${p.teps}|${p.tkxy}|${p.tkz}|${withLoss ? `${p.pnet}|${p.psrc}|${p.ploads}|${p.pret}|${p.pdt}` : ''}|${zf.key}`;
-  const solve = () => {
+  const solve = useCallback(() => {
     if (!d || !settings || (!sources.some((s) => s.watts > 0) && !withLoss)) return;
     setSol((prev) => ({ board: data.board, key, ambient: p.tamb, result: prev?.board === data.board ? prev.result : undefined, solving: true }));
     solveThermalInWorker({
@@ -87,7 +90,16 @@ export function KicadThermalPanel({ data, p, set }: { data: KicadProjectData; p:
       (result) => setSol(prev => prev?.key === key ? { board: data.board, key, ambient: p.tamb, result } : prev),
       (e: unknown) => setSol(prev => prev?.key === key ? { board: data.board, key, ambient: p.tamb, error: e instanceof Error ? e.message : String(e) } : prev),
     );
-  };
+  }, [d, settings, sources, withLoss, data.board, key, p.tamb, p.teps, p.tkxy, p.tkz, air, lossRequests, setSol]);
+  const currentInputs = reviewInputKey('thermal', p);
+  useEffect(() => {
+    if (!demoRequest || demoRequest.controller.signal.aborted || consumedDemo.current === demoRequest) return;
+    if (demoRequest.board !== data.board || demoRequest.inputs !== currentInputs) return;
+    if (!d || !settings || zf.busy) return;
+    consumedDemo.current = demoRequest;
+    onDemoConsumed?.();
+    solve();
+  }, [demoRequest, data.board, currentInputs, d, settings, zf.busy, onDemoConsumed, solve]);
   // the last solve stays on the board until the next one; it is marked out of date when the inputs change
   const now = sol?.board === data.board ? sol : null;
   const solving = !!now?.solving;

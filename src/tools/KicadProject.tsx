@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { StackPreview } from '../components/StackPreview';
 import { Sources } from '../components/Sources';
@@ -15,11 +16,13 @@ import { useKicadFileLoader } from '../components/kicad/KicadFileLoader';
 import { stackupItemThickness, versionDate } from '../lib/kicadImport';
 import { netClasses, pairSummary, pairs, type KicadProjectData } from '../lib/kicadProjectQueries';
 import { KICAD_DB_NAME } from '../state/kicadProjectStore';
-import { useUrlState } from '../state/useUrlState';
+import { RESET_EVENT, useUrlState } from '../state/useUrlState';
 import type { DataSource } from '../data/source';
 import { captureProjectReport } from '../lib/kicadProjectReport';
 import { EXAMPLE_SCENARIO } from '../lib/kicadExampleScenario';
 import { KICAD_EXAMPLE } from '../state/kicadProjectStore';
+import { reviewInputKey } from '../state/kicadReviewState';
+import type { ThermalDemoRequest } from '../components/kicad/KicadThermalPanel';
 
 /**
  * The tools that read the active project and what each takes from it. `ready`: the tool has its From KiCad
@@ -183,8 +186,19 @@ function UseInPanel() {
 
 export default function KicadProject() {
   const [p, set, reset] = useUrlState(KICAD_ANALYSIS_DEFAULTS);
-  const { kp, dropZone, inputs, busy, errors: loadErrors, chooseBoard } = useKicadFileLoader(() => set(EXAMPLE_SCENARIO));
+  const [thermalDemo, setThermalDemo] = useState<ThermalDemoRequest | null>(null);
+  const { kp, dropZone, inputs, busy, errors: loadErrors, chooseBoard, exampleActions } = useKicadFileLoader((view, loaded) => {
+    const next = { ...KICAD_ANALYSIS_DEFAULTS, ...EXAMPLE_SCENARIO, view };
+    set(next);
+    setTimeout(() => window.dispatchEvent(new Event(RESET_EVENT)), 0);
+    setThermalDemo(view === 'thermal' ? { board: loaded.board, inputs: reviewInputKey('thermal', next), controller: new AbortController() } : null);
+  });
   const data = kp.data;
+  const thermalInputs = reviewInputKey('thermal', p);
+  useEffect(() => {
+    // Cancel the one-shot request if the user leaves or edits while its drawing is still loading.
+    if (thermalDemo && (data?.board !== thermalDemo.board || p.view !== 'thermal' || thermalInputs !== thermalDemo.inputs)) thermalDemo.controller.abort();
+  }, [thermalDemo, data?.board, p.view, thermalInputs]);
   const a = useKicadAnalysis(data, p, set);
   const { calc, unit, L } = a;
   const close = () => {
@@ -243,12 +257,18 @@ export default function KicadProject() {
       {data?.boardName === KICAD_EXAMPLE.board.name && <div className="border border-line bg-sheet px-3 py-2" data-testid="example-scenario">
         <div className="flex flex-wrap items-center justify-between gap-2"><b>LinkBench-4 demonstration board</b><button type="button" className="btn" onClick={() => set(EXAMPLE_SCENARIO)}>Restore demonstration inputs</button></div>
         <p className="mt-1 text-muted">Four 100 Ω differential pairs and a 5 V load bank. Open Board to inspect the routing, Power for voltage drop, or Thermal and press Solve for the temperature map.</p>
+        <div className="mt-2" data-demo-actions>{exampleActions()}</div>
         <details className="mt-1"><summary className="cursor-pointer text-muted">Demonstration assumptions and expected findings</summary>
         <p className="mt-1 text-muted">This passive interconnect has three pairs on F.Cu and one with a B.Cu transition, referenced to two ground planes. A 100 Ω target is assigned by its net class; the board is not qualified for a particular interface or data rate.</p>
         <p className="mt-1 text-muted">J3 supplies four 68 Ω resistors. At nominal 5 V, each load is modelled as 73.53 mA and 0.368 W: 294.12 mA and 1.47 W total. The DC model uses those constant currents. Thermal uses 25 °C still air, board convection/radiation and copper losses. Results are model estimates, not measurements or resistor surface temperatures.</p>
         <p className="mt-1 text-faint">The illustrative stackup and operating assumptions are included in the download. <a href="/examples/linkbench-4/LinkBench-4-example.zip" download>Download complete project</a> · <a href={KICAD_EXAMPLE.board.url} download>Board</a> · <a href={KICAD_EXAMPLE.project.url} download>Project settings</a></p>
         </details>
       </div>}
+      {data && p.view === 'overview' && data.boardName !== KICAD_EXAMPLE.board.name && <details className="border border-line bg-sheet px-3 py-2">
+        <summary className="cursor-pointer text-muted">Try LinkBench-4 demonstrations</summary>
+        <p className="my-2 text-faint">These actions load the demonstration project with its stated operating conditions. You will be asked before replacing a different loaded project.</p>
+        {exampleActions()}
+      </details>}
       {data?.boardName === 'pcbplanner-example-6layer.kicad_pcb' && <p className="border border-line bg-sheet px-3 py-2 text-muted">You have the earlier teaching example open. <button type="button" className="underline" disabled={busy} onClick={() => { void kp.loadExample().then(loaded => { if (loaded) set(EXAMPLE_SCENARIO); }); }}>Try LinkBench-4</button> for the new routing, power and thermal demonstration.</p>}
       {data && (
         <nav aria-label="Project views" className="flex gap-1 border-b border-line">
@@ -278,7 +298,7 @@ export default function KicadProject() {
       )}
       {data && p.view === 'board' && !calc && <Notes items={['The board view needs the stackup of the board: load a board saved with KiCad 6 or later.']} />}
       {data && p.view === 'power' && <KicadPowerPanel data={data} p={p} set={set} />}
-      {data && p.view === 'thermal' && <KicadThermalPanel data={data} p={p} set={set} />}
+      {data && p.view === 'thermal' && <KicadThermalPanel data={data} p={p} set={set} demoRequest={thermalDemo} onDemoConsumed={() => setThermalDemo(null)} />}
       {data && p.view === 'clearance' && <KicadClearancePanel data={data} p={p} set={set} />}
       {data && !['board', 'power', 'thermal', 'clearance'].includes(p.view) && (
         <>

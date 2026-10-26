@@ -76,6 +76,8 @@ jobs:
         run: node scripts/audit-review-examples.mjs http://localhost:4173
       - name: LinkBench demonstration regressions
         run: node scripts/audit-linkbench-example.mjs http://localhost:4173
+      - name: Demo actions and clearance presets
+        run: node scripts/audit-demo-presets.mjs http://localhost:4173
       - name: Browser suite
         run: |
           if [ -z "$ONLY" ]; then unset ONLY; fi
@@ -113,6 +115,7 @@ jobs:
             dist-check/reliability
             dist-check/review-examples
             dist-check/linkbench-example
+            dist-check/demo-presets
             dist-check/control-modes
             dist-check/actions
             dist-check/conditional-actions

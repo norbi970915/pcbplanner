@@ -4,9 +4,9 @@ import { Big, Check, Notes, NumField, Panel, Result, Section, Segmented, SelectF
 import { F1, IEC60664_SOURCES, MATERIAL_GROUPS, type MaterialGroup } from '../data/iec60664';
 import { altitudeFactor, clearance, creepage, ratedImpulse, reinforcedImpulse, type Field, type Pollution } from '../lib/creepage';
 import { fmt } from '../lib/units';
-import { useUrlState } from '../state/useUrlState';
+import { RESET_EVENT, useUrlState } from '../state/useUrlState';
+import { CREEPAGE_DEFAULTS as DEFAULTS, CREEPAGE_EXAMPLES } from '../lib/creepageExamples';
 
-const DEFAULTS = { ins: 'basic', src: 'mains', vln: 230, ovc: 2, kv: 0.5, vw: 250, pd: 2, mg: 'IIIa', pwb: true, field: 'A', alt: 2000, rib: false, interp: true };
 
 const roundUp = (mm: number) => (mm >= 1 ? Math.ceil(mm * 100 - 1e-9) / 100 : Math.ceil(mm * 1000 - 1e-9) / 1000);
 
@@ -15,6 +15,12 @@ export default function CreepageClearance() {
   const ins = p.ins as 'functional' | 'basic' | 'reinforced';
   const pd = p.pd as Pollution;
   const mg = p.mg as MaterialGroup;
+  const example = CREEPAGE_EXAMPLES.find(example => Object.entries(example.inputs).every(([key, value]) => p[key as keyof typeof p] === value));
+  const applyExample = (inputs: typeof DEFAULTS) => {
+    set(inputs);
+    // Selecting the current preset also clears any uncommitted invalid field drafts.
+    setTimeout(() => window.dispatchEvent(new Event(RESET_EVENT)), 0);
+  };
   const errors: string[] = [];
   if (p.src === 'mains' && !(p.vln > 0 && p.vln <= 1000)) errors.push('Line-to-neutral voltage must be between 0 and 1000 V (Table F.1).');
   if (p.src === 'impulse' && !(p.kv > 0)) errors.push('Impulse voltage must be greater than 0.');
@@ -140,7 +146,26 @@ export default function CreepageClearance() {
       status={ok ? `Clearance ≥ ${Number.isFinite(clMm) ? fmt(roundUp(clMm), 4) : '—'} mm · creepage ≥ ${Number.isFinite(crFinal) ? fmt(roundUp(crFinal), 4) : '—'} mm` : 'Check the inputs'}
       method={<Method />}
     >
+      <div className="tool-task-picker" role="group" aria-label="Clearance worked examples">
+        <span className="font-semibold">Worked examples</span>
+        {CREEPAGE_EXAMPLES.map(item => <button key={item.id} type="button" className={`btn ${example?.id === item.id ? 'btn-primary' : ''}`} aria-pressed={example?.id === item.id} onClick={() => applyExample(item.inputs)}>{item.label}</button>)}
+        <p className="text-muted">Load a complete example from the mains guide, then adjust the assumptions for your design. These IEC 60664-1 base values do not establish product compliance.</p>
+      </div>
       <Notes kind="error" items={errors} />
+      <Panel title="Current assumptions" allowInvalid>
+        <p className="px-3 py-2 text-muted" data-testid="clearance-assumptions">
+          <b className="text-ink">{example ? example.label : 'Custom inputs'}</b>{' · '}
+          {ins.charAt(0).toUpperCase() + ins.slice(1)} insulation{' · '}
+          {p.src === 'mains' ? `${fmt(p.vln, 5)} V rms mains, OVC ${['I', 'II', 'III', 'IV'][p.ovc - 1]}` : `${fmt(p.kv, 5)} kV impulse`}{' · '}
+          {fmt(p.vw, 5)} V rms working{' · '}PD{pd}{' · '}
+          Material {mg} ({MATERIAL_GROUPS.find(item => item.id === mg)?.cti}){' · '}
+          {p.pwb ? 'Printed wiring material (bare PCB)' : 'General insulation columns'}{' · '}
+          Case {p.field} field{' · '}{fmt(p.alt, 5)} m altitude{' · '}
+          Creepage interpolation {p.interp ? 'on' : 'off'}
+          {p.src === 'impulse' && ` · Clearance interpolation ${p.interp ? 'on' : 'off'}`}
+          {pd === 3 && ` · Rib ${p.rib ? 'present' : 'absent'}`}
+        </p>
+      </Panel>
       <Notes items={notes} />
       {ok && (
         <div className="grid gap-3 xl:grid-cols-2">
@@ -172,7 +197,7 @@ export default function CreepageClearance() {
               </p>
               <p>
                 <b className="text-ink">Creepage</b> is the shortest path along the surface of the insulation. It must resist tracking under continuous voltage, so it depends on the RMS
-                working voltage, the pollution degree and the material's CTI. Standard FR-4 is usually material group IIIa (CTI 175–249); high-CTI laminates reach group II or I.
+                working voltage, the pollution degree and the material's CTI. Material group IIIa means 175 ≤ CTI &lt; 400; use the laminate supplier's CTI rather than assuming a group from the FR-4 name.
               </p>
               <p>
                 <b className="text-ink">Pollution degree 2</b> is normal for electronics indoors: only non-conductive pollution, with occasional condensation. Conformal coating per IEC

@@ -1,20 +1,40 @@
 import { useEffect, useRef, useState } from 'react';
 import { droppedFiles, inputFiles, type ProjectFile } from '../../lib/kicadImportClient';
-import { useKicadProject } from '../../state/kicadProjectStore';
+import { confirmReplace, KICAD_EXAMPLE, kicadProjectStore, useKicadProject } from '../../state/kicadProjectStore';
+import type { KicadProjectData } from '../../lib/kicadProjectQueries';
+
+export type KicadExampleView = 'overview' | 'board' | 'power' | 'thermal';
 
 /**
  * Loading a KiCad board or project into the shared project store: the drop zone (files, folder,
  * example), the hidden file inputs and drag and drop anywhere on the page (/kicad-project).
  */
-export function useKicadFileLoader(onExampleLoaded?: () => void) {
+export function useKicadFileLoader(onExampleLoaded?: (view: KicadExampleView, data: KicadProjectData) => void) {
   const kp = useKicadProject();
   const [dragging, setDragging] = useState(false);
   const [dropError, setDropError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
-  const busy = kp.status === 'loading';
+  const [exampleLoading, setExampleLoading] = useState(false);
+  const exampleRequest = useRef<AbortController | null>(null);
+  const busy = kp.status === 'loading' || exampleLoading;
+  useEffect(() => () => { exampleRequest.current?.abort(); }, []);
+
+  const loadExample = async (view: KicadExampleView = 'overview') => {
+    exampleRequest.current?.abort();
+    const controller = new AbortController(); exampleRequest.current = controller;
+    setDropError(null); setExampleLoading(true);
+    try {
+      const loaded = await kp.loadExample({ confirmReplace, signal: controller.signal });
+      const data = kicadProjectStore().get().data;
+      if (loaded && data?.boardName === KICAD_EXAMPLE.board.name && !controller.signal.aborted) onExampleLoaded?.(view, data);
+    } finally {
+      if (exampleRequest.current === controller && !controller.signal.aborted) setExampleLoading(false);
+    }
+  };
 
   const open = (files: ProjectFile[]) => {
+    exampleRequest.current?.abort(); setExampleLoading(false);
     setDropError(null);
     void kp.load(files);
   };
@@ -66,6 +86,11 @@ export function useKicadFileLoader(onExampleLoaded?: () => void) {
     };
   }, []);
 
+  const exampleActions = () => <div className="flex flex-wrap gap-2" role="group" aria-label="LinkBench-4 demonstrations" data-demo-actions>
+    {([{ view: 'board', label: 'Explore routing' }, { view: 'power', label: 'Show voltage drop' }, { view: 'thermal', label: 'Show thermal map' }] as const).map(action =>
+      <button key={action.view} type="button" className="btn" disabled={busy} onClick={() => { void loadExample(action.view); }}>{action.label}</button>)}
+  </div>;
+
   const dropZone = (compact: boolean) => (
     <div className={`flex flex-col items-center justify-center gap-2 border-2 border-dashed border-line px-4 text-center ${compact ? 'py-4' : 'py-10'}`}>
       <p className="text-[15px] font-semibold">Drop your .kicad_pcb file or the whole KiCad project folder</p>
@@ -79,10 +104,7 @@ export function useKicadFileLoader(onExampleLoaded?: () => void) {
         <button
           type="button"
           className="btn"
-          onClick={() => {
-            setDropError(null);
-            void kp.loadExample().then(loaded => { if (loaded) onExampleLoaded?.(); });
-          }}
+          onClick={() => { void loadExample(); }}
           disabled={busy}
         >
           Try an example
@@ -90,8 +112,9 @@ export function useKicadFileLoader(onExampleLoaded?: () => void) {
       </div>
       <p className="text-muted">The files stay in your browser — nothing is uploaded.</p>
       <p className="text-faint">The example is LinkBench-4: four differential pairs and a 5 V power / thermal demonstration.</p>
+      {!kp.data && exampleActions()}
       <p className="text-faint">
-        {busy
+        {exampleLoading ? 'Loading LinkBench-4…' : busy
           ? `Reading ${kp.boardName ?? 'the board'}…`
           : 'KiCad 6 to 10. From the .kicad_pcb: stackup, layers, outline, zones, tracks and vias; from the .kicad_pro (optional): the net classes. Other files are ignored.'}
       </p>
@@ -137,5 +160,5 @@ export function useKicadFileLoader(onExampleLoaded?: () => void) {
   );
 
   const errors = [kp.error, dropError].filter((x): x is string => !!x);
-  return { kp, dropZone, inputs, busy, errors, chooseBoard: () => fileInput.current?.click() };
+  return { kp, dropZone, inputs, busy, errors, exampleActions, chooseBoard: () => fileInput.current?.click() };
 }

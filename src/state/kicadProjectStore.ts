@@ -147,6 +147,8 @@ export function indexedDbStorage(factory?: IDBFactory): KicadProjectStorage | nu
 export interface LoadOptions {
   /** Asked before a different loaded project is replaced; return false to keep it. */
   confirmReplace?: (current: string, next: string) => boolean;
+  /** Cancel an example download before it replaces the active project. */
+  signal?: AbortSignal;
 }
 
 export interface KicadProjectStore {
@@ -404,12 +406,16 @@ export function createKicadProjectStore(o: {
       const get = o.fetcher ?? (typeof fetch !== 'undefined' ? fetch : undefined);
       if (!get) return false;
       try {
-        const [r, rp] = await Promise.all([get(KICAD_EXAMPLE.board.url), get(KICAD_EXAMPLE.project.url)]);
+        if (opts?.signal?.aborted) return false;
+        const init = opts?.signal ? { signal: opts.signal } : undefined;
+        const [r, rp] = await Promise.all([get(KICAD_EXAMPLE.board.url, init), get(KICAD_EXAMPLE.project.url, init)]);
         if (!r.ok) throw new Error(`The example could not be loaded (HTTP ${r.status}).`);
         const files = [named(await r.blob(), KICAD_EXAMPLE.board.name)];
         if (rp.ok) files.push(named(await rp.blob(), KICAD_EXAMPLE.project.name));
+        if (opts?.signal?.aborted) return false;
         return await api.load(files, opts);
       } catch (e) {
+        if (opts?.signal?.aborted) return false;
         patch({ error: messageOf(e), ...(state.data ? {} : { status: 'error' as const }) });
         return false;
       }

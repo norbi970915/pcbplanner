@@ -1659,4 +1659,5 @@ kbd {
 }
 @media(min-width:1024px){
   .workspace-focus [data-testid="example-scenario"]>p,.workspace-focus [data-testid="example-scenario"]>details{display:none}
+  .workspace-focus [data-testid="example-scenario"] [data-demo-actions]{display:none}
 }

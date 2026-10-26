@@ -222,4 +222,23 @@ describe('KiCad project store', () => {
     expect(await s.loadExample()).toBe(true);
     expect(s.get().data).toMatchObject({ boardName: 'LinkBench-4.kicad_pcb', projectName: 'LinkBench-4.kicad_pro' });
   });
+  it('cancelling a pending example download preserves the active board', async () => {
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    const controller = new AbortController();
+    const fetcher = (async (url: string, init?: RequestInit) => {
+      expect(init?.signal).toBe(controller.signal);
+      await pending;
+      return new Response(url.endsWith('.kicad_pcb') ? exampleBoard() : exampleProject());
+    }) as unknown as typeof fetch;
+    const s = createKicadProjectStore({ storage: persistent(), parseBoard, channel: false, fetcher });
+    await s.restore(); await s.load([file('my-board.kicad_pcb', exampleBoard())]);
+    const before = s.get().data;
+    const loading = s.loadExample({ signal: controller.signal });
+    controller.abort(); release();
+    expect(await loading).toBe(false);
+    expect(s.get().data).toBe(before);
+    expect(s.get().error).toBeNull();
+    expect(s.get().status).toBe('ready');
+  });
 });
