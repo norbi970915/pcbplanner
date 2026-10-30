@@ -9,7 +9,13 @@
 // It reads the live sitemap, so run it after a deploy is live: the GitHub workflow
 // .github/workflows/indexnow.yml does that for every production deploy. Resubmitting unchanged
 // pages is discouraged by the protocol, hence the date filter.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+
+// Do not submit unavailable tool/guide URLs while the construction-only release is active.
+if (JSON.parse(readFileSync('vercel.json', 'utf8')).buildCommand === 'npm run build:maintenance') {
+  console.log('indexnow: skipped while the public site is under construction');
+  process.exit(0);
+}
 
 const SITE = 'https://www.pcbplanner.com';
 const HOST = 'www.pcbplanner.com';
