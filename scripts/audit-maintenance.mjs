@@ -71,7 +71,8 @@ try {
     await page.getByRole('heading', { name: 'Under maintenance.' }).waitFor();
     assert.equal(await page.locator('time').getAttribute('datetime'), '2026-11-02');
     assert.match(await page.locator('time').innerText(), /November 2, 2026/);
-    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('img').naturalWidth > 0), `${width}px layout fits and displays the logo`);
+    const layout = await page.evaluate(() => ({ width: innerWidth, content: document.documentElement.scrollWidth, logo: document.querySelector('img').naturalWidth }));
+    check(layout.content <= layout.width && layout.logo > 0, `${width}px layout fits and displays the logo: ${JSON.stringify(layout)}`);
     assert.equal(await page.locator('a, button, input, iframe, canvas').count(), 0);
     await page.screenshot({ path: `${out}/${live ? 'live-' : ''}${width}.png`, fullPage: true });
   }
