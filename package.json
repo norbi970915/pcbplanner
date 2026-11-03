@@ -8,7 +8,8 @@
     "build": "node scripts/gen-sitemap.mjs && tsc -b && vite build && node scripts/gen-licenses.mjs && node scripts/prerender.mjs && node scripts/gen-sw.mjs && node scripts/verify-reopening.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:maintenance": "node scripts/build-maintenance.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

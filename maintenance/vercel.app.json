@@ -13,13 +13,23 @@
     },
     {
       "source": "/",
-      "has": [{ "type": "host", "value": "pcbplanner.vercel.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "pcbplanner.vercel.app"
+        }
+      ],
       "destination": "https://www.pcbplanner.com/",
       "permanent": true
     },
     {
       "source": "/:path*",
-      "has": [{ "type": "host", "value": "pcbplanner.vercel.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "pcbplanner.vercel.app"
+        }
+      ],
       "destination": "https://www.pcbplanner.com/:path*",
       "permanent": true
     }
@@ -51,6 +61,267 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    },
+    {
+      "source": "/interface-rules",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/stackup-advisor",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/pcb-materials",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/conductor-spacing",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/creepage-clearance",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/padstack",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/bga-land",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/guides/glass-weave-skew",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/guides/bob-smith-termination",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/guides/rgmii-clock-delay",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/guides/prepreg-glass-styles",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/guides/pth-hole-pad-size",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/guides/pcie-routing-guidelines",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/guides/choosing-a-pcb-stackup",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/guides/pcie-gen3-routing",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/guides/ac-coupling-capacitors",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/guides/usb3-85-or-90-ohm",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/guides/creepage-clearance-mains",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/interface-rules",
+      "destination": "/410"
+    },
+    {
+      "source": "/stackup-advisor",
+      "destination": "/410"
+    },
+    {
+      "source": "/pcb-materials",
+      "destination": "/410"
+    },
+    {
+      "source": "/conductor-spacing",
+      "destination": "/410"
+    },
+    {
+      "source": "/creepage-clearance",
+      "destination": "/410"
+    },
+    {
+      "source": "/padstack",
+      "destination": "/410"
+    },
+    {
+      "source": "/bga-land",
+      "destination": "/410"
+    },
+    {
+      "source": "/guides/glass-weave-skew",
+      "destination": "/410"
+    },
+    {
+      "source": "/guides/bob-smith-termination",
+      "destination": "/410"
+    },
+    {
+      "source": "/guides/rgmii-clock-delay",
+      "destination": "/410"
+    },
+    {
+      "source": "/guides/prepreg-glass-styles",
+      "destination": "/410"
+    },
+    {
+      "source": "/guides/pth-hole-pad-size",
+      "destination": "/410"
+    },
+    {
+      "source": "/guides/pcie-routing-guidelines",
+      "destination": "/410"
+    },
+    {
+      "source": "/guides/choosing-a-pcb-stackup",
+      "destination": "/410"
+    },
+    {
+      "source": "/guides/pcie-gen3-routing",
+      "destination": "/410"
+    },
+    {
+      "source": "/guides/ac-coupling-capacitors",
+      "destination": "/410"
+    },
+    {
+      "source": "/guides/usb3-85-or-90-ohm",
+      "destination": "/410"
+    },
+    {
+      "source": "/guides/creepage-clearance-mains",
+      "destination": "/410"
+    },
+    {
+      "source": "/pcb-materials/:path*",
+      "destination": "/410"
+    },
+    {
+      "source": "/interface-rules/:path*",
+      "destination": "/410"
+    },
+    {
+      "source": "/examples/pcbplanner-example-6layer.:ext",
+      "destination": "/410"
     }
   ]
 }
