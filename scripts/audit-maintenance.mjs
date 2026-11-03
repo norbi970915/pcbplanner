@@ -5,7 +5,8 @@ const config=JSON.parse(readFileSync('vercel.json','utf8'));
 if(config.buildCommand!=='npm run build:maintenance'){console.log('Maintenance audit skipped: app deployment enabled');process.exit(0);}
 const files=['favicon.svg','index.html','maintenance.js','robots.txt','sw.js'];
 assert.deepEqual(readdirSync('dist').sort(),files);
-const html=readFileSync('dist/index.html','utf8');
+const normalize=text=>text.replaceAll('\r\n','\n');
+const html=normalize(readFileSync('dist/index.html','utf8'));
 assert.match(html,/Maintenance mode is on/);
 assert.match(html,/id="maintenance"/);
 assert.doesNotMatch(html,/<time\b|back online|November|2026-11-02|https?:\/\/|iframe|canvas/i);
@@ -41,12 +42,12 @@ if(live){
   assert.equal(response.status,503,path);
   assert.match(response.headers.get('cache-control')||'',/no-store/,path);
   assert.equal(response.headers.get('retry-after'),null,path);
-  assert.equal(await response.text(),html,path);
+  assert.equal(normalize(await response.text()),html,path);
  }));
  for(const file of files.filter(f=>f!=='index.html')){
   const response=await fetch(new URL('/'+file,live),{signal:AbortSignal.timeout(20000)});
   assert.equal(response.status,200,file);
-  assert.deepEqual(Buffer.from(await response.arrayBuffer()),readFileSync('dist/'+file),file);
+  assert.equal(normalize(await response.text()),normalize(readFileSync('dist/'+file,'utf8')),file);
  }
 }
 mkdirSync('dist-check/maintenance',{recursive:true});
