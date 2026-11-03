@@ -36,9 +36,10 @@ describe('ply lists', () => {
 describe('stacked plies match the stackup path', () => {
   it('slabs built from a ply list equal the ones the advisor solves', async () => {
     const { toSolverGeometry } = await import('./design');
-    const { geometryForLayer, PRESETS } = await import('./stackups');
+    const { geometryForLayer } = await import('./stackups');
+    const { FOUR_PLY_TEST } = await import('./stackupTestFixtures');
     // a 4-layer build with two prepreg plies of different Dk under the outer layer
-    const s = PRESETS.find((x) => x.id === 'std-4l-8-1080-2')!;
+    const s = FOUR_PLY_TEST;
     const l1 = s.layers.find((l) => l.kind === 'copper')!;
     const sg = geometryForLayer(s, l1.id)!;
     expect(sg.below!.length).toBe(2);

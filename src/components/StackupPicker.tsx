@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { copperCount, shortName, type Stackup } from '../lib/stackups';
 import { constructionOf, regionStackup } from '../lib/stackupRegions';
 import { useStackups } from '../state/stackupStore';
@@ -14,7 +15,7 @@ export function stackupGroup(s: Stackup) {
 /** Stackup + signal-layer chooser with an Apply button (Properties-panel rows). */
 export function StackupPicker({ onApply, applyLabel = 'Apply' }: { onApply: (stack: Stackup, layerId: string) => void; applyLabel?: string }) {
   const stackups = useStackups();
-  const [stackId, setStackId] = useState(() => stackups.find((s) => s.id === 'std-6l-16-1080-2')?.id ?? stackups[0]?.id ?? '');
+  const [stackId, setStackId] = useState(() => stackups[0]?.id ?? '');
   const stack = stackups.find((s) => s.id === stackId) ?? stackups[0];
   const [regionId, setRegionId] = useState('');
   const selectedRegion = stack?.regions?.find(r=>r.id===regionId)?.id ?? stack?.regions?.[0]?.id;
@@ -23,6 +24,7 @@ export function StackupPicker({ onApply, applyLabel = 'Apply' }: { onApply: (sta
   const [layerId, setLayerId] = useState('');
   const groups = [...new Set(stackups.map(stackupGroup))];
 
+  if (!stackups.length) return <p className="text-muted">No saved stackup. <Link to="/stackup">Create or import your stackup</Link>, then select its signal layer here.</p>;
   return (
     <>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">

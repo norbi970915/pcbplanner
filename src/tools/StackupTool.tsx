@@ -8,12 +8,11 @@ import { Check, Notes, NumField, Panel, Section, Segmented } from '../components
 import type { DesignResult } from '../lib/design';
 import { runPooled } from '../lib/solverClient';
 import { toAltium, toEagleDru, toKicad, zip } from '../lib/stackupExport';
-import { FLEX_MATERIALS, FLEX_PRESETS, FLEX_SOURCES } from '../data/flexStackups';
 import { addRegion, constructionOf, impedanceQuery, insertRegionLayer, layerRegionNames, regionStackup, removeRegionLayer, setRegionLayer, stackupIssues, stackupRegions, updateStackupLayer } from '../lib/stackupRegions';
 import { isStackup, parseStackupFile, serialiseStackup } from '../lib/stackupFile';
 import { kicadStackup } from '../lib/kicadImport';
 import { readKicadFile, saveImportedStackup } from '../lib/kicadImportClient';
-import { boardThickness, copperCount, DEFAULT_DF, shortName, geometryForLayer, MASK_DF, newId, PRESETS, totalThickness, type Layer, type LayerKind, type Stackup } from '../lib/stackups';
+import { boardThickness, copperCount, DEFAULT_DF, shortName, geometryForLayer, MASK_DF, newId, createStackup, totalThickness, type Layer, type LayerKind, type Stackup } from '../lib/stackups';
 import { fmt, fromMm, MM_PER_OZ, plain, toMm } from '../lib/units';
 import { useSettings } from '../state/settings';
 import { useTrackedState } from '../state/useTrackedState';
@@ -50,7 +49,7 @@ const layerSwatch = (l: Layer, i: number, all: Layer[]) => {
 
 /** Numeric cell; only values above `min` (or at least `min` when `inclusive`) are accepted. */
 function Num({ value, onChange, width = 70, disabled, min = 0, inclusive = false, label, digits = 5 }: { value: number; onChange: (v: number) => void; width?: number; disabled?: boolean; min?: number; inclusive?: boolean; label?: string; digits?: number }) {
-  const { text, setText, emit } = useSyncedText(value, v => plain(v, digits));
+  const { text, setText, emit } = useSyncedText(value, v => Number.isFinite(v) ? plain(v, digits) : '');
   const n = parseNumericInput(text);
   const valid = (v: number | null): v is number => v !== null && Number.isFinite(v) && (inclusive ? v >= min : v > min) && v < 1000;
   return (
@@ -71,31 +70,6 @@ function Num({ value, onChange, width = 70, disabled, min = 0, inclusive = false
     />
   );
 }
-/** Prepreg glass styles used in the library, with the thickness and Dk range they have there. */
-const GLASS_TABLE = (() => {
-  const m = new Map<string, { style: string; tMin: number; tMax: number; dkMin: number; dkMax: number }>();
-  for (const s of PRESETS)
-    for (const l of s.layers) {
-      const g = l.kind === 'dielectric' ? /^Prepreg\s+(\d+)$/.exec(l.name)?.[1] : undefined;
-      if (!g) continue;
-      const e = m.get(g) ?? { style: g, tMin: Infinity, tMax: 0, dkMin: Infinity, dkMax: 0 };
-      e.tMin = Math.min(e.tMin, l.t);
-      e.tMax = Math.max(e.tMax, l.t);
-      e.dkMin = Math.min(e.dkMin, l.er ?? Infinity);
-      e.dkMax = Math.max(e.dkMax, l.er ?? 0);
-      m.set(g, e);
-    }
-  return [...m.values()].sort((a, b) => a.tMin - b.tMin);
-})();
-const WEAVE: Record<string, string> = {
-  '106': 'very fine, resin-rich',
-  '1080': 'fine, resin-rich',
-  '2313': 'medium',
-  '3313': 'medium',
-  '2116': 'medium-heavy',
-  '7628': 'coarse, glass-rich',
-};
-
 function download(name: string, data: string | Uint8Array, type: string) {
   const blob = new Blob([typeof data === 'string' ? data : (data as BlobPart)], { type });
   const url = URL.createObjectURL(blob);
@@ -112,47 +86,27 @@ export default function StackupTool() {
   const stackups = useStackups();
   const [params] = useSearchParams();
   const selected = readSession('selected');
-  const id = params.get('id') ?? (stackups.some(s => s.id === selected) ? selected! : 'std-6l-16-1080-2');
-  const current = stackups.find(s => s.id === id);
-  return current ? <StackupEditor current={current} stackups={stackups} /> : <UnavailableStackup id={id} stackups={stackups} />;
+  const id = params.get('id') ?? (stackups.some(s=>s.id===selected)?selected:stackups[0]?.id);
+  const current = params.has('new') ? undefined : stackups.find(s=>s.id===id);
+  return current ? <StackupEditor current={current} stackups={stackups} /> : <NewStackup missing={!!id && !params.has('new')} />;
 }
-
-/** Never replace an unavailable construction with a different geometry under the old URL. */
-function UnavailableStackup({ id, stackups }: { id: string; stackups: Stackup[] }) {
-  const [, setParams] = useSearchParams();
-  const [error, setError] = useState('');
-  const fileRef = useRef<HTMLInputElement>(null);
-  const draft = useMemo(() => {
-    try {
-      const saved = JSON.parse(readSession('draft:' + id) || 'null');
-      return saved?.id === id && isStackup(saved) ? saved : null;
-    } catch { return null; }
-  }, [id]);
-  const open = (id: string) => setParams({ id }, { replace: true });
-  const recover = (saved: Stackup) => {
-    const copy = { ...saved, id: 'custom-' + newId(), builtin: false, label: undefined };
-    stackupStore.save(copy);
-    open(copy.id);
-  };
-  return <ToolPage title="Layer Stack Manager" description="Choose a library stackup or open your own construction." status="Stackup unavailable">
-    <Panel title="Choose a stackup"><div className="prose-doc px-4 py-3">
-      <p role="status">The stackup <code>{id}</code> is unavailable. This link does not select a replacement automatically. Choose a library stackup or import its full construction.</p>
-      <p>Saved custom stackups keep their geometry. If you have a PCBPlanner stackup JSON backup, import it here. A link containing only an old library ID cannot restore its layer dimensions.</p>
-      <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor="missing-stackup">Open a construction</label>
-        <select id="missing-stackup" className="fld max-w-full" value="" onChange={e => open(e.target.value)}>
-          <option value="" disabled>Choose a library or saved stackup…</option>
-          {[...new Set(stackups.map(stackupGroup))].map(g => <optgroup key={g} label={g}>{stackups.filter(s => stackupGroup(s) === g).map(s => <option key={s.id} value={s.id}>{shortName(s)}</option>)}</optgroup>)}
-        </select>
-        <button className="btn" onClick={() => fileRef.current?.click()}>Import stackup JSON</button><input ref={fileRef} type="file" className="hidden" aria-label="Import stackup JSON" accept=".json,application/json" onChange={async e => {
-          const file = e.target.files?.[0]; e.target.value = '';
-          if (!file) return;
-          try { recover(parseStackupFile(await file.text())); }
-          catch (e) { setError(e instanceof Error ? e.message : 'Could not import this stackup.'); }
-        }} />
-        {draft && <button className="btn" onClick={() => recover(draft)}>Recover this tab’s draft</button>}
-      </div>
-      {error && <p role="alert">{error}</p>}
+function NewStackup({missing}:{missing:boolean}) {
+  const [,setParams] = useSearchParams();
+  const [n,setN]=useState(4),[thickness,setThickness]=useState(1.6),[er,setEr]=useState(4),[error,setError]=useState('');
+  const fileRef=useRef<HTMLInputElement>(null);
+  const open=(stack:Stackup)=>{stackupStore.save(stack);setParams({id:stack.id},{replace:true});};
+  return <ToolPage title="Stackup editor" description="Create or import your own physical layer stack. Enter the materials and pressed thicknesses for your board." status="Your stackup, your inputs">
+    <Panel title="Create or import a stackup"><div className="prose-doc px-4 py-3 space-y-3">
+      {missing && <p role="status">This stackup is unavailable. Removed built-in constructions cannot be restored. Import your own file or create a new stackup.</p>}
+      <p>Enter the board geometry you want to model. New stacks divide the dielectric spacing equally; edit every layer to match your actual construction before using impedance results.</p>
+      <NumField label="Copper layers" value={n} onChange={setN} min={2} max={32} />
+      <NumField label="Board thickness" value={thickness} onChange={setThickness} unit="mm" />
+      <NumField label="Initial dielectric Dk" value={er} onChange={setEr} min={1} />
+      <button className="btn btn-primary" onClick={()=>{try{open(createStackup(n,thickness,er));setError('');}catch(e){setError(e instanceof Error?e.message:'Check the construction.');}}}>Create my stackup</button>{' '}
+      <button className="btn" onClick={()=>fileRef.current?.click()}>Import stackup</button>
+      <input ref={fileRef} type="file" className="hidden" aria-label="Import stackup" accept=".json,.kicad_pcb,.stackupx,.dru" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const {importStackupFile}=await import('../lib/stackupImport');open(await importStackupFile(file));setError('');}catch(e){setError(e instanceof Error?e.message:'Could not read this stackup.');}}}/>
+      <p>Supported: KiCad physical stackup (.kicad_pcb), Altium layer stack (.stackupx), Fusion/EAGLE layer rules (.dru) and PCBPlanner JSON. DRU files omit Dk/Df; enter those values after import.</p>
+      {error&&<p role="alert">{error}</p>}
     </div></Panel>
   </ToolPage>;
 }
@@ -178,7 +132,7 @@ function StackupEditor({ current, stackups }: { current: Stackup; stackups: Stac
   const regionId = draft.regions?.find(r=>r.id===rawRegionId)?.id ?? draft.regions?.[0]?.id;
   const active = useMemo(()=>regionStackup(draft,regionId),[draft,regionId]);
   const region = draft.regions?.find(r=>r.id===regionId);
-  const issues = useMemo(()=>stackupIssues(draft),[draft]);
+  const issues = useMemo(()=>[...stackupIssues(draft),...draft.layers.filter(l=>l.kind!=='copper'&&(!Number.isFinite(l.er)||(l.er??0)<1)).map(l=>l.name+': enter Dk before calculations or export.')],[draft]);
   const fileRef = useRef<HTMLInputElement>(null);
   const selectRegion = (id:string) => {setRawRegionId(id);setSel(null);writeSession('region:'+draft.id,id);setParams({id:draft.id,region:id},{replace:true});};
   const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(current), [draft, current]);
@@ -198,10 +152,10 @@ function StackupEditor({ current, stackups }: { current: Stackup; stackups: Stac
   });
   const insert = (kind:LayerKind) => setDraft(d=> {
     const l:Layer = kind==='copper' ? {id:newId(),kind,name:'Copper layer',t:0.018,role:'signal'}
-      : kind==='coverlay' ? {id:newId(),kind,name:'Coverlay film',t:0.025,er:3.4,df:0.0018,material:'Kapton HN film (1 kHz)',fGHz:0.000001}
-      : kind==='adhesive' ? {id:newId(),kind,name:'Coverlay adhesive',t:0.025,er:2.8,df:0.0035,material:'Pyralux HP adhesive',fGHz:10}
+      : kind==='coverlay' ? {id:newId(),kind,name:'Coverlay film',t:0.025,er:4,df:DEFAULT_DF}
+      : kind==='adhesive' ? {id:newId(),kind,name:'Adhesive',t:0.025,er:4,df:DEFAULT_DF}
       : kind==='mask' ? {id:newId(),kind,name:'Solder mask',t:0.0305,er:3.8,df:MASK_DF}
-      : constructionOf(active)==='flex' ? {id:newId(),kind,name:'Polyimide core',t:0.05,er:3.2,df:0.003,material:'Pyralux AP polyimide',fGHz:10}
+      : constructionOf(active)==='flex' ? {id:newId(),kind,name:'Flex dielectric',t:0.05,er:4,df:DEFAULT_DF}
       : {id:newId(),kind,name:'Prepreg',t:0.1,er:4.2,df:DEFAULT_DF,material:'FR-4'};
     return insertRegionLayer(d,regionId,sel,l);
   });
@@ -317,10 +271,10 @@ function StackupEditor({ current, stackups }: { current: Stackup; stackups: Stac
 
   const properties = (
     <>
-      <Section title="Stackup">
+      <Section title="Stackup"><button className="btn mb-2" onClick={()=>setParams({new:"1"})}>New / Import stackup</button>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
           <label className="text-muted" htmlFor="lsm-s">
-            Library
+            My stackups
           </label>
           <select id="lsm-s" className="fld w-[176px]" value={draft.id} onChange={(e) => setId(e.target.value)}>
             {groups.map((g) => (
@@ -355,7 +309,7 @@ function StackupEditor({ current, stackups }: { current: Stackup; stackups: Stac
                 className="btn"
                 onClick={() => {
                   stackupStore.remove(draft.id);
-                  setId(PRESETS[0].id);
+                  setParams({new:'1'},{replace:true});
                 }}
               >
                 Delete
@@ -443,7 +397,7 @@ function StackupEditor({ current, stackups }: { current: Stackup; stackups: Stac
   return (
     <ToolPage
       title="Layer Stack Manager"
-      description={`${PRESETS.length} rigid FR-4 stackups plus ${FLEX_PRESETS.length} flex and rigid-flex design starters, plus your own linked constructions. Edit materials and thicknesses, assign signal and plane layers, and see the trace widths for your impedance targets on every layer.`}
+      description="Edit your own materials, thicknesses and reference-plane roles, and calculate trace geometry for each impedance target."
       properties={properties}
       reportBusy={kicadBusy || (tab === 'impedance' && active.layers.some(l => l.kind === 'copper' && l.role !== 'plane' && geometryForLayer(active, l.id) && (!imp[l.id]?.se || !imp[l.id]?.diff)))}
       status={`${active.name} · ${copperCount(active)} layers · ${L(board)} ${unit}${dirty ? ' · modified' : ''}`}
@@ -526,7 +480,6 @@ function StackupEditor({ current, stackups }: { current: Stackup; stackups: Stac
                         </td>
                         <td>{l.kind==='copper'?'Copper':<div className="space-y-1">
                           <input className="fld w-[150px]" aria-label="Layer material" value={l.material ?? (l.kind==='mask'?'Solder resist':'FR-4')} onChange={e=>update(i,{material:e.target.value})} />
-                          <select className="fld w-[150px]" aria-label="Apply flex material" value="" onChange={e=>{const m=FLEX_MATERIALS.find(m=>m.id===e.target.value);if(m)update(i,{material:m.name,er:m.er,df:m.df,fGHz:m.fGHz});}}><option value="">Material preset...</option>{FLEX_MATERIALS.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>
                           <div className="flex items-center gap-1 text-faint">{l.fGHz === undefined ? <button className="btn" onClick={() => update(i, { fGHz: 1 })}>Set ref. frequency</button> : <><label>Ref GHz <Num label={l.name + " reference frequency (GHz)"} value={l.fGHz} onChange={fGHz=>update(i,{fGHz})} width={74} digits={6} /></label><button className="btn" aria-label={"Clear " + l.name + " reference frequency"} onClick={() => update(i, { fGHz: undefined })}>×</button></>}</div>
                         </div>}{layerRegionNames(draft,l.id).length>1 && <span className="block text-faint" title={layerRegionNames(draft,l.id).join(', ')}>Shared across regions</span>}</td>
                         <td>{l.kind==='copper'?(l.role==='plane'?'Plane':'Signal'):<select className="fld" aria-label="Dielectric layer type" value={l.kind} onChange={e=>update(i,{kind:e.target.value as LayerKind})}>{(['dielectric','coverlay','adhesive','mask'] as const).map(k=><option key={k} value={k}>{TYPE_LABEL[k]}</option>)}</select>}</td>
@@ -534,7 +487,7 @@ function StackupEditor({ current, stackups }: { current: Stackup; stackups: Stac
                           <Num label={l.name + " thickness (" + unit + ")"} value={fromMm(l.t, unit)} onChange={(v) => update(i, { t: toMm(v, unit) })} />
                         </td>
                         <td className="v text-muted">{l.kind === 'copper' ? `${fmt(l.t / MM_PER_OZ, 2)} oz` : ''}</td>
-                        <td className="v">{l.kind === 'copper' ? <span className="text-faint">—</span> : <Num label={l.name + " Dk"} value={l.er ?? 4} onChange={(v) => update(i, { er: v })} width={52} min={1} inclusive />}</td>
+                        <td className="v">{l.kind === 'copper' ? <span className="text-faint">—</span> : <Num label={l.name + " Dk"} value={l.er ?? NaN} onChange={(v) => update(i, { er: v })} width={52} min={1} inclusive />}</td>
                         <td className="v">{l.kind === 'copper' ? <span className="text-faint">—</span> : <Num label={l.name + " Df"} value={l.df ?? (l.kind === 'mask' ? MASK_DF : DEFAULT_DF)} onChange={(v) => update(i, { df: v })} width={60} min={0} inclusive />}</td>
                         <td>
                           {l.kind === 'copper' && (
@@ -619,78 +572,4 @@ function StackupEditor({ current, stackups }: { current: Stackup; stackups: Stac
 }
 
 /** Naming and import help: shown below the stack, and rendered into the static page for search engines. */
-export function Method() {
-  return (
-    <>
-      <Panel title="Flex and Rigid-Flex Constructions"><div className="prose-doc px-4 py-3">
-        <p>Choose a flex or rigid-flex starter in the Library. Rigid-flex regions share copper and core layer records; the flex region omits rigid FR-4 build-up and adds its coverlay film and adhesive. Save a copy to keep edits in this browser, or export PCBPlanner JSON to preserve the complete construction.</p>
-        <p>Switch the active region before calculating impedance. Coverlay and adhesive are dielectric plies, so a covered outer flex trace is embedded microstrip over its reference plane. The model assumes straight, uniform traces and solid reference planes; it does not solve bends, transitions, mesh grounds, bend radius or fatigue life. Starter constructions need your fabricator's approval.</p>
-        <p>Core and adhesive use the listed 10 GHz datasheet Dk/Df. The Kapton film entry is measured at 1 kHz and is a starting estimate for higher frequencies; enter the values your fabricator specifies. Impedance uses the entered Dk; it does not automatically adjust layer-stack materials with frequency.</p>
-        <ul>{FLEX_SOURCES.map(source=><li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a></li>)}</ul>
-      </div></Panel>
-      <Panel title="Reading the Stackup Names">
-        <div className="prose-doc px-4 pt-3">
-          <p>
-            Library stackups are named by how they are built: <b>the prepreg under the outer layers</b>, then <b>the core thickness</b>, for example “1080 prepreg · core 0.6 mm”.
-            “2×2116” means two plies of 2116; “7628+1080” means a 7628 ply plus a 1080 ply. Where two stackups would otherwise share a name, the prepreg between L3 and L4 is added.
-          </p>
-          <p>
-            The numbers identify glass-fabric styles. Pressed thickness and Dk also depend on resin content and processing; the style alone does not specify either value. The outer prepreg sets the distance from an outer trace to its reference plane and affects the width needed for a target impedance. Confirm the construction, material properties and glass-weave requirements with your fabricator.
-          </p>
-        </div>
-        <table className="tbl">
-          <thead>
-            <tr>
-              <th>Glass style</th>
-              <th className="v">Ply thickness in the library</th>
-              <th className="v">Dk in the library</th>
-              <th>Weave</th>
-            </tr>
-          </thead>
-          <tbody>
-            {GLASS_TABLE.map((g) => (
-              <tr key={g.style}>
-                <td>{g.style}</td>
-                <td className="v">
-                  {g.tMin === g.tMax ? fmt(g.tMin, 3) : `${fmt(g.tMin, 3)} – ${fmt(g.tMax, 3)}`} mm
-                </td>
-                <td className="v">{g.dkMin === g.dkMax ? fmt(g.dkMin, 3) : `${fmt(g.dkMin, 3)} – ${fmt(g.dkMax, 3)}`}</td>
-                <td className="text-muted">{WEAVE[g.style] ?? ''}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Panel>
-      <Panel title="Importing the Stackup">
-        <div className="prose-doc px-4 py-3">
-          <h3>KiCad 8, 9 and 10</h3>
-          <ol>
-            <li>Click Export → KiCad and unzip the download. It contains a small board file and its project file; keep them together.</li>
-            <li>In your own board: File → Board Setup → <i>Import Settings from Another Board…</i>, choose the exported .kicad_pcb.</li>
-            <li>Tick <i>Board layers and physical stackup</i> and import. Copper layers, thicknesses, Dk, Df and the prepreg plies (as sublayers) appear in Board Setup → Physical Stackup.</li>
-          </ol>
-          <p>The import replaces the board's layer setup. Tested by loading the exported files in KiCad 10 for 2- to 12-layer stackups.</p>
-          <h3>Altium Designer</h3>
-          <ol>
-            <li>Click Export → Altium to download a .stackupx file.</li>
-            <li>In the Layer Stack Manager: File → Load Stackup from File, and choose it.</li>
-          </ol>
-          <p>
-            Every prepreg and core ply becomes its own dielectric layer with thickness, Dk, Df and material. Plane layers are exported as signal layers; change them to planes in Altium
-            if you use negative planes.
-          </p>
-          <h3>Fusion 360 Electronics and EAGLE</h3>
-          <ol>
-            <li>Click Export → Fusion 360 / EAGLE to download a .dru design-rules file.</li>
-            <li>In the PCB editor: Design Rules → File → Load, and choose it. The layer setup, copper thicknesses and isolation (dielectric) thicknesses are set.</li>
-            <li>DRU files cannot carry Dk or Df: enter them in the Layer Stack Manager, using the values in the table above.</li>
-          </ol>
-          <p>
-            Loading a DRU file replaces the board's design rules: rules that are not in the file (clearances, sizes, restring) go back to the defaults, so check them afterwards or load the
-            file into a new board first.
-          </p>
-        </div>
-      </Panel>
-    </>
-  );
-}
+export function Method(){return <div className="prose-doc px-4 py-3"><h2>Your physical stackup</h2><p>Create a stack from your dimensions, or import your own CAD layer stack. Enter the pressed dielectric thickness, Dk/Df at your signal frequency, copper thickness and reference-plane roles. No fabricator catalogue or automatic recommendation is included.</p><p>Impedance is calculated for the selected uniform cross-section. A layer marked as a plane is assumed to be a continuous reference plane. Real voids, launches, bends and rigid-flex transitions require separate analysis.</p><p>Export KiCad, Altium, Fusion/EAGLE or PCBPlanner JSON. CAD imports and exports use the supported physical layer formats; review the results in the destination application. Fusion/EAGLE DRU files do not carry Dk or Df.</p></div>;}

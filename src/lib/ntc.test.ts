@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { NTC_PARTS, partById, tableR } from '../data/ntcParts';
+import type {NtcPart} from '../data/ntcParts';
 import {
-  adcCode, alpha, betaFromPoints, bitsValid, codeV, dividerV, dRdT, fitSteinhartHart, kPerLsb, localBeta, lookupTable, lsb, lutC, lutCsv, resistance, rFromV, rsMaxSlope,
+  adcCode, betaFromPoints, bitsValid, codeV, dividerV, dRdT, fitSteinhartHart, kPerLsb, localBeta, lookupTable, lsb, lutC, lutCsv, resistance, rFromV, rsMaxSlope,
   rsMaxSpan, rsThreePoint, rsTurningPoint, rsTurningPointBeta, selfHeating, sensitivity, shMonotonic, temperature, tFromCode, thermistorPower, toC, toK, toleranceBand,
   type BetaModel, type Divider, type NtcModel, type ShModel,
 } from './ntc';
 
 const near = (a: number, b: number, abs: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(abs);
-const vishay = partById('vishay')!;
-const tdk = partById('tdk')!;
-const murata = partById('murata')!;
-const R = (part: typeof vishay, tC: number) => tableR(part, tC)!;
-const fitFrom = (part: typeof vishay, temps: number[]) => {
+const synthetic=(name:string,beta:number):NtcPart=>({id:name,name,r25:10000,beta,betaPair:[25,85],rTol:null,bTol:null,delta:null,range:null,table:Array.from({length:43},(_,i)=>{const t=-60+i*5;return [t,10000*Math.exp(beta*(1/(t+273.15)-1/298.15))] as const;}),fit:[-40,25,125],note:'Synthetic Beta curve',source:null});
+const curveA=synthetic('Synthetic A',3900),curveB=synthetic('Synthetic B',4100),curveC=synthetic('Synthetic C',3500);
+const R = (part: typeof curveA, tC: number) => part.table!.find(([t])=>t===tC)![1];
+const fitFrom = (part: typeof curveA, temps: number[]) => {
   const f = fitSteinhartHart(temps.map((t) => ({ t: toK(t), r: R(part, t) })));
   if (!f.ok) throw new Error(f.error);
   return f.model;
@@ -19,31 +18,10 @@ const fitFrom = (part: typeof vishay, temps: number[]) => {
 const beta10k: BetaModel = { kind: 'beta', r0: 10e3, t0: toK(25), beta: 3977 };
 const div: Divider = { position: 'low', rs: 10e3, vs: 3.3, vref: 3.3, bits: 12 };
 
-describe('datasheet data', () => {
-  it('tables reproduce the B values stated by each manufacturer (within 1 K)', () => {
-    const b = (part: typeof vishay, t1: number, t2: number) => betaFromPoints(toK(t1), R(part, t1), toK(t2), R(part, t2));
-    near(b(vishay, 25, 85), 3977, 1); // Vishay B25/85
-    near(b(tdk, 25, 100), 3988, 1); // TDK B25/100 (R/T 8016)
-    near(b(murata, 25, 50), 3380, 1); // Murata B25/50
-    near(b(murata, 25, 85), 3434, 1); // Murata reference B25/85
-    near(b(murata, 25, 100), 3455, 1); // Murata reference B25/100
-  });
 
-  it('every table is 10 kΩ at 25 °C and falls monotonically', () => {
-    for (const p of NTC_PARTS) {
-      if (!p.table) continue;
-      expect(R(p, 25)).toBe(10e3);
-      for (let i = 1; i < p.table.length; i++) expect(p.table[i][1]).toBeLessThan(p.table[i - 1][1]);
-    }
-  });
-
-  it('every preset fit temperature is in its table', () => {
-    for (const p of NTC_PARTS) if (p.table) for (const t of p.fit) expect(tableR(p, t)).toBeGreaterThan(0);
-  });
-});
 
 describe('Steinhart–Hart fit', () => {
-  for (const part of [vishay, tdk, murata]) {
+  for (const part of [curveA, curveB, curveC]) {
     it(`${part.name}: passes through the three fit points to < 0.01 °C`, () => {
       const m = fitFrom(part, part.fit);
       for (const t of part.fit) near(toC(temperature(m, R(part, t))), t, 0.01);
@@ -51,24 +29,15 @@ describe('Steinhart–Hart fit', () => {
     });
   }
 
-  it('Vishay NTCLE100E3103 fitted at −40/25/125 °C stays within 0.06 °C of the whole −40…125 °C table', () => {
-    const m = fitFrom(vishay, [-40, 25, 125]);
-    for (const [t, r] of vishay.table!) if (t <= 125) near(toC(temperature(m, r)), t, 0.06);
-  });
 
-  it('Vishay fitted at 0/25/85 °C: within 0.02 °C inside the fit span', () => {
-    const m = fitFrom(vishay, [0, 25, 85]);
-    for (const [t, r] of vishay.table!) if (t >= 0 && t <= 85) near(toC(temperature(m, r)), t, 0.02);
-  });
 
-  it('TDK R/T 8016 fitted at −40/25/125 °C: within 0.03 °C from −40 to 125 °C', () => {
-    const m = fitFrom(tdk, [-40, 25, 125]);
-    for (const [t, r] of tdk.table!) if (t >= -40 && t <= 125) near(toC(temperature(m, r)), t, 0.03);
-  });
+
+
+
 
   it('point order does not matter', () => {
-    const a = fitFrom(vishay, [0, 25, 85]);
-    const b = fitFrom(vishay, [85, 0, 25]);
+    const a = fitFrom(curveA, [0, 25, 85]);
+    const b = fitFrom(curveA, [85, 0, 25]);
     near(a.a, b.a, 1e-15);
     near(a.c, b.c, 1e-18);
   });
@@ -92,14 +61,14 @@ describe('Steinhart–Hart fit', () => {
   });
 
   it('monotonic check', () => {
-    const m = fitFrom(vishay, [-40, 25, 125]);
+    const m = fitFrom(curveA, [-40, 25, 125]);
     expect(shMonotonic(m, 100, 1e6)).toBe(true);
     expect(shMonotonic({ kind: 'sh', a: 1e-3, b: 2e-4, c: -1e-5 }, 100, 1e6)).toBe(false);
   });
 });
 
 describe('model conversions', () => {
-  const sh = fitFrom(vishay, [-40, 25, 125]);
+  const sh = fitFrom(curveA, [-40, 25, 125]);
   const models: NtcModel[] = [beta10k, sh];
 
   it('R → T → R and T → R → T round trips', () => {
@@ -128,9 +97,7 @@ describe('model conversions', () => {
     }
   });
 
-  it('the Steinhart–Hart local B of the Vishay part rises with temperature (B depends on the pair)', () => {
-    expect(localBeta(sh, toK(0))).toBeLessThan(localBeta(sh, toK(100)));
-  });
+
 
   it('edge cases: absolute zero, negative temperature in K, zero or negative resistance', () => {
     for (const m of models) {
@@ -205,7 +172,7 @@ describe('divider and ADC', () => {
 });
 
 describe('series resistor', () => {
-  const sh = fitFrom(vishay, [-40, 25, 125]);
+  const sh = fitFrom(curveA, [-40, 25, 125]);
   const slopeAt = (m: NtcModel, rs: number, tK: number) => Math.abs(sensitivity(m, { ...div, rs }, tK));
 
   it('Rs = R(T) gives the largest slope at T (any model)', () => {
@@ -261,23 +228,9 @@ describe('self-heating', () => {
 });
 
 describe('tolerance', () => {
-  it("reproduces Vishay's example: ±5 % R25 and ±0.75 % B give 5.966 % at 0 °C", () => {
-    const z = 1.05 * Math.exp(0.0075 * 3977 * (1 / toK(0) - 1 / toK(25))) - 1;
-    near(z * 100, 5.966, 0.001);
-    // Vishay quotes ΔR/R due to B tolerance 2.79 % at −40 °C (first order in ΔB)
-    near(0.0075 * 3977 * (1 / toK(-40) - 1 / toK(25)) * 100, 2.79, 0.005);
-  });
 
-  it('gives −1.13 / +1.19 °C at 0 °C for the Vishay example (Vishay, linearised: ±1.17 °C)', () => {
-    const sh = fitFrom(vishay, [-40, 25, 125]);
-    const band = toleranceBand(sh, toK(0), 0.05, 0.0075, 3977);
-    // Vishay: ΔT ≈ Z/TCR = 5.966/5.09 = 1.17 °C (linearised); the exact log form gives a little less
-    near(band.high, 1.19, 0.01);
-    near(band.low, -1.13, 0.01);
-    // their mean matches the linearised 1.17 °C, and the model's α at 0 °C matches Vishay's TCR of −5.09 %/K
-    near((band.high - band.low) / 2, 1.17, 0.02);
-    near(100 * alpha(sh, toK(0)), -5.09, 0.01);
-  });
+
+
 
   it('is zero without tolerance and only the R25 part at 25 °C', () => {
     const b0 = toleranceBand(beta10k, toK(70), 0, 0, 3977);

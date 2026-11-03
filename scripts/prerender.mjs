@@ -11,11 +11,7 @@ const APP = 'PCB Planner';
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const { TOOLS, GROUPS, relatedTools } = await vite.ssrLoadModule('/src/tools/registry.ts');
-const { PRESETS } = await vite.ssrLoadModule('/src/lib/stackups.ts');
-const { FLEX_PRESETS } = await vite.ssrLoadModule('/src/data/flexStackups.ts');
 const { GUIDES } = await vite.ssrLoadModule('/src/guides/registry.ts');
-const { MATERIAL_PAGES, materialPath, materialSeoTitle, materialTitle, materialDescription } = await vite.ssrLoadModule('/src/data/materialPages.ts');
-const { INTERFACE_PAGES, interfacePagePath, interfaceSeoTitle, interfaceTitle, interfaceDescription } = await vite.ssrLoadModule('/src/data/interfacePages.ts');
 const { renderGuide, renderToolMethod } = await vite.ssrLoadModule('/src/guides/ssr.tsx');
 const { ABOUT_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/About.tsx');
 const { PRIVACY_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/Privacy.tsx');
@@ -26,7 +22,7 @@ if (!OPERATOR.name.trim() || !/^[^@\s]+$/.test(OPERATOR.email.user) || !/^[^@\s]
 const { SCHEMATIC_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/Schematic.tsx');
 const { NOT_FOUND_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/NotFound.tsx');
 // full article HTML, rendered with React on the server side
-const guideHtml = Object.fromEntries(['/', '/tools', '/schematic', '/guides', '/about', '/privacy', '/terms', '/404', ...GUIDES.map((g) => g.path), ...MATERIAL_PAGES.map((m) => materialPath(m.slug)), ...INTERFACE_PAGES.map((p) => interfacePagePath(p.slug))].map((p) => [p, renderGuide(p)]));
+const guideHtml = Object.fromEntries(['/', '/tools', '/schematic', '/guides', '/about', '/privacy', '/terms', '/404', ...GUIDES.map((g) => g.path)].map((p) => [p, renderGuide(p)]));
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -43,7 +39,7 @@ function toolDescription(tool) {
   const m = src.match(/description=(?:"([^"]*)"|\{`([^`]*)`\})/);
   if (!m) console.warn(`prerender: no description in ${file ?? tool.path}, using the summary`);
   const text = m ? (m[1] ?? m[2]) : tool.summary;
-  const values = { 'PRESETS.length': PRESETS.length, 'FLEX_PRESETS.length': FLEX_PRESETS.length };
+  const values = {};
   return text.replace(/\$\{([^}]+)\}/g, (_, expression) => {
     if (!(expression in values)) throw new Error('prerender: unresolved description expression in ' + file + ': ' + expression);
     return String(values[expression]);
@@ -154,15 +150,9 @@ for (const tool of TOOLS) {
     throw new Error('prerender: export Method from ' + file + ' so the static explanation is included.');
   }
   const guides = GUIDES.filter((g) => g.tools.includes(tool.path));
-  // the material library links every datasheet page, so the static page does too
-  const datasheets =
-    tool.path === '/pcb-materials'
-      ? `<h2>Material datasheet pages</h2><ul>${MATERIAL_PAGES.map((m) => `<li><a href="${materialPath(m.slug)}">${esc(materialTitle(m))}</a></li>`).join('')}</ul>`
-      : '';
   const body =
     `<p>${esc(description)}</p>` +
     (method ? `<section><h2>Method, formulas and references</h2>${method}</section>` : '') +
-    datasheets +
     (guides.length ? `<h2>Related guides</h2><ul>${guides.map((g) => `<li><a href="${g.path}">${esc(g.title)}</a></li>`).join('')}</ul>` : '') +
     (cross.length ? `<h2>Related tools</h2><ul>${cross.map((t) => `<li><a href="${t.path}">${esc(t.title)}</a></li>`).join('')}</ul>` : '') +
     (related.length
@@ -200,7 +190,7 @@ writeFileSync(
   page({
     path: '/tools',
     title: `PCB Design Calculators \u2013 ${APP}`,
-    description: 'PCB calculators: impedance field solver, trace width and current, vias, creepage and clearance, stackups, PDN, buck and boost converters, filters.',
+    description: 'PCB calculators: impedance field solver, trace width and current, vias, stackups, PDN, buck and boost converters, filters.',
     raw: guideHtml['/tools'],
     jsonLd: {
       '@context': 'https://schema.org',
@@ -333,71 +323,10 @@ for (const g of GUIDES) {
 }
 // Material datasheet pages: one per laminate or solder-mask product
 mkdirSync('dist/pcb-materials', { recursive: true });
-for (const m of MATERIAL_PAGES) {
-  const path = materialPath(m.slug);
-  const url = SITE + path;
-  writeFileSync(
-    `dist${path}.html`,
-    page({
-      path,
-      title: `${materialSeoTitle(m)} – ${APP}`,
-      description: materialDescription(m),
-      raw: guideHtml[path],
-      jsonLd: {
-        '@context': 'https://schema.org',
-        '@graph': [
-          { '@type': 'WebPage', name: materialTitle(m), url, description: materialDescription(m) },
-          {
-            '@type': 'BreadcrumbList',
-            itemListElement: [
-              { '@type': 'ListItem', position: 1, name: APP, item: `${SITE}/` },
-              { '@type': 'ListItem', position: 2, name: 'PCB Laminate Materials', item: `${SITE}/pcb-materials` },
-              { '@type': 'ListItem', position: 3, name: materialTitle(m), item: url },
-            ],
-          },
-        ],
-      },
-    }),
-  );
-}
+
 // Interface layout-guideline pages
 mkdirSync('dist/interface-rules', { recursive: true });
-for (const p of INTERFACE_PAGES) {
-  const path = interfacePagePath(p.slug);
-  const url = SITE + path;
-  writeFileSync(
-    `dist${path}.html`,
-    page({
-      path,
-      title: `${interfaceSeoTitle(p)} – ${APP}`,
-      description: interfaceDescription(p),
-      raw: guideHtml[path],
-      jsonLd: {
-        '@context': 'https://schema.org',
-        '@graph': [
-          {
-            '@type': 'TechArticle',
-            headline: interfaceTitle(p),
-            description: interfaceDescription(p),
-            url,
-            mainEntityOfPage: url,
-            image: ogImage(path),
-            author: { '@type': 'Organization', name: APP, url: `${SITE}/` },
-            publisher: { '@type': 'Organization', name: APP, url: `${SITE}/`, logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png?v=3` } },
-          },
-          {
-            '@type': 'BreadcrumbList',
-            itemListElement: [
-              { '@type': 'ListItem', position: 1, name: APP, item: `${SITE}/` },
-              { '@type': 'ListItem', position: 2, name: 'Interface Design Rules', item: `${SITE}/interface-rules` },
-              { '@type': 'ListItem', position: 3, name: interfaceTitle(p), item: url },
-            ],
-          },
-        ],
-      },
-    }),
-  );
-}
+
 // One generated metadata catalogue serves both static pages and client navigation.
 // A content hash keeps it in step with the deploy and lets the existing service worker cache it offline.
 const catalogue = JSON.stringify(metadata).replace(/</g, '\\u003c');

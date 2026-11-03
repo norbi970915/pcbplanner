@@ -69,17 +69,12 @@ export default function About() {
               with loss models for dielectric behaviour, conductor loss and copper roughness.
             </p>
             <p>
-              The <Link to="/stackup">stackup manager</Link> supports rigid, flex and rigid-flex
-              constructions, including linked regions, coverlay and adhesive layers.
-              The <Link to="/stackup-advisor">stackup advisor</Link> evaluates candidate constructions
-              and trace geometries against your requirements. Rigid-flex regions are evaluated separately;
-              the region results do not model the complete transition between them.
+              The <Link to="/stackup">stackup editor</Link> uses your own entered or imported construction. Assign reference planes and confirm the material properties before calculating.
             </p>
             <p>
               Other calculators use published equations, standards and manufacturer data appropriate
               to the problem. Each tool explains its approach under <i>Method, formulas and references</i>.
-              Material entries include their source, measurement method and frequency where available,
-              so you can judge whether the data fits your application.
+              Enter material properties from your own fabrication data at the relevant frequency.
             </p>
           </section>
 
@@ -99,35 +94,7 @@ export default function About() {
             </p>
           </section>
 
-          <section aria-labelledby="about-analytics">
-            <h2 id="about-analytics">Analytics are your choice</h2>
-          <p>
-            With your permission, Google Analytics and Vercel Web Analytics
-            measure site visits and pages viewed. Google may receive your IP
-            address, browser information and the page you visit, and may use
-            cookies for measurement. Vercel Web Analytics collects aggregated
-            traffic data without cookies. The app's page-view events omit
-            calculator input query values. We do not use Analytics for
-            advertising. Your choice is saved in this browser and you can change
-            or withdraw it from Help &gt; Analytics preferences. See{' '}
-            <a
-              href="https://policies.google.com/technologies/partner-sites"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              how Google uses information from sites using its services
-            </a>{' '}
-            and{' '}
-            <a
-              href="https://vercel.com/docs/analytics/privacy-policy"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Vercel's Web Analytics privacy information
-            </a>
-            . The full details, including your rights, are in the <Link to="/privacy">privacy policy</Link>.
-          </p>
-          </section>
+          <section aria-labelledby="about-analytics"><h2 id="about-analytics">Cookie-free page counts</h2><p>Vercel Web Analytics counts visits without cookies. It counts pages without calculator query values. Disable page counts in Privacy or under Help → Disable page counts. Read the <Link to="/privacy">privacy policy</Link> for hosting and local file-storage details.</p></section>
 
           <section aria-labelledby="about-limits">
             <h2 id="about-limits">Accuracy and assumptions</h2>

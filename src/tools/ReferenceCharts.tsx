@@ -4,16 +4,15 @@ import { ToolPage } from '../components/ToolPage';
 import { LenField, Panel, Section, Segmented } from '../components/ui';
 import { AWG, copperOhmPerMetre, SOURCES as AWG_SOURCES } from '../data/awg';
 import { FRACTIONAL_DRILLS, INCH_DRILLS_SORTED, LETTER_DRILLS, METRIC_DRILLS, nearestDrill, NUMBER_DRILLS, SOURCES as DRILL_SOURCES } from '../data/drills';
-import { METRIC_COARSE, SOURCES as THREAD_SOURCES, UNIFIED } from '../data/threads';
 import { fmt } from '../lib/units';
 import { useUrlState } from '../state/useUrlState';
 
-type Chart = 'drills' | 'threads' | 'awg';
+type Chart = 'drills' | 'awg';
 const DEFAULTS = { chart: 'drills', find: 0.8, filter: 'all' };
 
 export default function ReferenceCharts() {
   const [p, set, reset] = useUrlState(DEFAULTS);
-  const chart = p.chart as Chart;
+  const chart: Chart = p.chart === 'awg' ? 'awg' : 'drills';
   const nearestInch = nearestDrill(p.find, INCH_DRILLS_SORTED);
   const nearestMetric = nearestDrill(p.find, METRIC_DRILLS);
   const drills = useMemo(() => {
@@ -31,7 +30,6 @@ export default function ReferenceCharts() {
           onChange={(v) => set({ chart: v })}
           options={[
             { value: 'drills', label: 'Drills' },
-            { value: 'threads', label: 'Threads' },
             { value: 'awg', label: 'AWG' },
           ]}
         />
@@ -66,11 +64,11 @@ export default function ReferenceCharts() {
   return (
     <ToolPage
       title="Reference Charts"
-      description="Drill sizes (number, letter, fractional and metric), ISO metric and Unified screw threads with tap drills and clearance holes, and the AWG wire table, from verified standard sources."
+      description="Drill diameter conversions and formula-generated AWG wire dimensions."
       onReset={reset}
       properties={properties}
-      status={chart === 'drills' ? `${drills.length} drill sizes · nearest to ${fmt(p.find, 4)} mm: ${nearestInch?.name ?? '—'} / ${nearestMetric?.name ?? '—'}` : chart === 'threads' ? `${METRIC_COARSE.length} metric and ${UNIFIED.length} unified threads` : `${AWG.length} AWG sizes`}
-      method={<Sources items={chart === 'drills' ? DRILL_SOURCES : chart === 'threads' ? THREAD_SOURCES : AWG_SOURCES} />}
+      status={chart === 'drills' ? `${drills.length} drill sizes · nearest to ${fmt(p.find, 4)} mm: ${nearestInch?.name ?? '—'} / ${nearestMetric?.name ?? '—'}` : `${AWG.length} AWG sizes`}
+      method={<Sources items={chart === 'drills' ? DRILL_SOURCES : AWG_SOURCES} />}
     >
       {chart === 'drills' && (
         <Panel title="Drill Sizes (sorted by diameter)">
@@ -97,79 +95,6 @@ export default function ReferenceCharts() {
             </table>
           </div>
         </Panel>
-      )}
-      {chart === 'threads' && (
-        <div className="grid gap-3 2xl:grid-cols-2">
-          <Panel title="ISO Metric Coarse Threads (mm)">
-            <div className="overflow-x-auto">
-              <table className="tbl">
-                <thead>
-                  <tr>
-                    <th>Thread</th>
-                    <th className="v">Pitch</th>
-                    <th className="v">Tap drill</th>
-                    <th className="v">D − P</th>
-                    <th className="v">Clearance fine</th>
-                    <th className="v">medium</th>
-                    <th className="v">coarse</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {METRIC_COARSE.map((t) => (
-                    <tr key={t.name}>
-                      <td>
-                        {t.name}
-                        {t.series === 'R20' && <span className="text-faint"> (2nd choice)</span>}
-                      </td>
-                      <td className="v">{t.pitch}</td>
-                      <td className="v">{t.tapDrill}</td>
-                      <td className="v">{fmt(t.tapDrillDminusP, 4)}</td>
-                      <td className="v">{t.clearance.fine}</td>
-                      <td className="v">{t.clearance.medium}</td>
-                      <td className="v">{t.clearance.coarse}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Panel>
-          <Panel title="Unified Threads (UNC / UNF)">
-            <div className="overflow-x-auto">
-              <table className="tbl">
-                <thead>
-                  <tr>
-                    <th>Thread</th>
-                    <th>Series</th>
-                    <th className="v">Major (in)</th>
-                    <th className="v">TPI</th>
-                    <th>Tap drill</th>
-                    <th>Close fit</th>
-                    <th>Free fit</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {UNIFIED.map((t) => (
-                    <tr key={t.name + t.series}>
-                      <td>{t.name}</td>
-                      <td className="text-muted">{t.series}</td>
-                      <td className="v">{t.major.toFixed(4)}</td>
-                      <td className="v">{t.tpi}</td>
-                      <td>
-                        {t.tapDrill.name} <span className="text-faint">({t.tapDrill.inch.toFixed(4)}″)</span>
-                      </td>
-                      <td>
-                        {t.close.name} <span className="text-faint">({t.close.inch.toFixed(4)}″)</span>
-                      </td>
-                      <td>
-                        {t.free.name} <span className="text-faint">({t.free.inch.toFixed(4)}″)</span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Panel>
-        </div>
       )}
       {chart === 'awg' && (
         <Panel title="AWG Solid Copper Wire (ASTM B258 / NBS Handbook 100)">
@@ -215,8 +140,6 @@ export function Method() {
     <>
       <h2>Drill sizes</h2>
       <Sources items={DRILL_SOURCES} />
-      <h2>Screw threads</h2>
-      <Sources items={THREAD_SOURCES} />
       <h2>AWG wire</h2>
       <Sources items={AWG_SOURCES} />
     </>

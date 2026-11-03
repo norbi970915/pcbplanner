@@ -16,14 +16,14 @@ import { cToF, fmt, si } from '../lib/units';
 import { useUrlState } from '../state/useUrlState';
 
 const DEFAULTS = {
-  part: 'vishay',
-  r0: 10000, t0: 25, beta: 3977, bt2: 85,
-  t1: -40, r1: 332094, t2: 25, r2: 10000, t3: 125, r3: 338.7,
-  model: 'sh',
+  part: 'generic',
+  r0: 10000, t0: 25, beta: 3950, bt2: 85,
+  t1: 0, r1: 33620.6037, t2: 25, r2: 10000, t3: 50, r3: 3588.18258,
+  model: 'beta',
   probeT: 25, probeR: 10000,
   pos: 'low', rs: 10000, vs: 3.3, ratio: true, vref: 2.5, bits: 12,
   tmin: -40, tmax: 125, tdes: 25, series: 'E96',
-  delta: 7, rtol: 5, btol: 0.75,
+  delta: 0, rtol: 0, btol: 0,
   code: 2048, step: 5, fmt: 'csv', fahr: false,
 };
 

@@ -123,7 +123,7 @@ export default function ViaStubGuide() {
         are signal layers (S-G-S-S-G-S). A pair enters at L1, for example from a BGA ball or a surface-mount connector, and leaves on L3, L4 or L6. The stub is the barrel from the
         far side of the exit-layer copper to the outer surface of L6.
       </p>
-      <TryIt to="/stackup?id=std-6l-16-1080-3">Open the six-layer stackup in the Stackup tool</TryIt>
+      <TryIt to="/stackup?id=">Open the six-layer stackup in the Stackup tool</TryIt>
       <table className="tbl">
         <thead>
           <tr>
@@ -161,7 +161,7 @@ export default function ViaStubGuide() {
 
       <h2>The longest stub per interface</h2>
       <p>
-        The Nyquist frequencies below are those of the <Link to="/interface-rules">Interface Rules</Link> data, half the NRZ line rate. <Cite n={9} /> The last two rows are the
+        The Nyquist frequencies below are those of the <span>Interface Rules</span> data, half the NRZ line rate. <Cite n={9} /> The last two rows are the
         10 Gb/s and 28 Gb/s NRZ channels of Simonovich's article. L<sub>max</sub> follows from the 7 × Nyquist rule; the last column quotes the via rule that the Interface Rules
         tool shows, with the document it comes from.
       </p>
@@ -195,7 +195,7 @@ export default function ViaStubGuide() {
         conservative for NRZ. <Cite n={1} /> For PCIe Gen5 the rule and TI's 15 mil agree on the practical answer: short stubs by layer choice or back-drilling, and simulation of the
         actual via. <Cite n={[2, 5]} />
       </p>
-      <TryIt to="/interface-rules?ifid=pcie-gen5">Check the PCIe Gen5 via and stub rules</TryIt>
+      <span>Check the PCIe Gen5 via and stub rules</span>
 
       <h2>Back-drilling</h2>
       <p>
@@ -256,9 +256,9 @@ export default function ViaStubGuide() {
         <li>At PCIe Gen5 and similar rates, simulate the actual via, including crosstalk; do not sign off on a rule of thumb.</li>
       </ol>
       <p>
-        For the rest of a PCIe channel, see the <Link to="/guides/pcie-routing-guidelines">PCIe routing guidelines</Link> and the{' '}
-        <Link to="/guides/pcie-gen3-routing">Gen3 carrier-card case study</Link>; for choosing the layer order that decides the stub lengths, see{' '}
-        <Link to="/guides/choosing-a-pcb-stackup">how to choose a PCB stackup</Link>.
+        For the rest of a PCIe channel, see the <span>PCIe routing guidelines</span> and the{' '}
+        <span>Gen3 carrier-card case study</span>; for choosing the layer order that decides the stub lengths, see{' '}
+        <span>how to choose a PCB stackup</span>.
       </p>
     </Guide>
   );

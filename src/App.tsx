@@ -5,10 +5,6 @@ import { GUIDES } from './guides/registry';
 import { SettingsProvider } from './state/settings';
 import Home from './tools/Home';
 import { TOOLS } from './tools/registry';
-import { MATERIAL_PAGES, materialPath } from './data/materialPages';
-import { MaterialPageRoute } from './pages/materialRoute';
-import { INTERFACE_PAGES, interfacePagePath } from './data/interfacePages';
-import { InterfacePageRoute } from './pages/interfaceRoute';
 
 const GuidesIndex = lazy(() => import('./guides/GuidesIndex'));
 const ToolsIndex = lazy(() => import('./tools/ToolsIndex'));
@@ -43,12 +39,6 @@ export default function App() {
             <Route path="/terms" element={<Terms />} />
             {GUIDES.map((g) => (
               <Route key={g.path} path={g.path} element={<g.component />} />
-            ))}
-            {MATERIAL_PAGES.map((m) => (
-              <Route key={m.slug} path={materialPath(m.slug)} element={<MaterialPageRoute />} />
-            ))}
-            {INTERFACE_PAGES.map((p) => (
-              <Route key={p.slug} path={interfacePagePath(p.slug)} element={<InterfacePageRoute />} />
             ))}
             <Route path="*" element={<NotFound />} />
           </Route>

@@ -2,19 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { closedFormWidth, findWidth, spacingFor, toSolverGeometry } from './design';
 import { microstripHJ } from './closedform';
 import { solve } from './fieldsolver';
-import { geometryForLayer, PRESETS, type Layer, type Stackup } from './stackups';
-import { nominalThickness, rankAdvice } from './advisor';
+import { geometryForLayer, type Layer, type Stackup } from './stackups';
+import {FOUR_PLY_TEST} from './stackupTestFixtures';
 
 const mk = (layers: Omit<Layer, 'id'>[]): Stackup => ({ id: 's', name: 's', layers: layers.map((l, i) => ({ ...l, id: `x${i}` })) });
 
 describe('audit: geometryForLayer', () => {
-  it('4-layer 1080/7628 preset: L1 microstrip over L2 with both prepregs and the mask', () => {
-    const s = PRESETS.find((p) => p.id === 'std-4l-8-1080-2')!;
+  it('user-entered four-layer test construction: L1 microstrip over L2 with both prepregs and the mask', () => {
+    const s = FOUR_PLY_TEST;
     const g = geometryForLayer(s, s.layers.find((l) => l.name === 'L1')!.id)!;
     expect(g.type).toBe('microstrip');
-    expect(g.h).toBeCloseTo(0.084 + 0.2104, 9); // prepreg 1080 + prepreg 7628 (fabStackups.ts)
-    expect(g.mask).toEqual({ c1: 0.0305, c2: 0.01525, er: 3.8 });
-    expect(nominalThickness(s)).toBe(0.8);
+    expect(g.h).toBeCloseTo((0.8 - 4 * 0.035) / 3, 9);
+    expect(g.mask).toEqual({ c1: 0.02, c2: 0.01, er: 4 });
   });
 
   it('stripline between two planes', () => {
@@ -73,11 +72,5 @@ describe('audit: design helpers', () => {
     const w = closedFormWidth(sg, 50);
     expect(microstripHJ(w, 0.1, 0.035, 4.1).z0).toBeCloseTo(50, 3);
   });
-  it('rankAdvice flags a width below the minimum', () => {
-    const s = PRESETS[0];
-    const plan = { stackup: s, layers: [{ layerId: 'a', name: 'L1', outer: true, sg: {} as never }], jobs: [{ reqId: 'r', layerId: 'a', key: 'k' }] };
-    const c = { layersMin: 2, layersMax: 12, thickMin: 0, thickMax: 5, signalMin: 1, minW: 0.1, minS: 0.1, maxW: 1, etch: 0, priority: 'cost' as const };
-    const r = rankAdvice([plan], [{ id: 'r', label: 'SE', kind: 'se', z: 50, spacing: 'fixed', s: 0, ratio: 0, where: 'all' }], c, new Map([['k', { w: 0.05, z: 50 }]]));
-    expect(r[0].ok).toBe(false);
-  });
+
 });

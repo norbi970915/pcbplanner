@@ -122,11 +122,10 @@ export async function captureProjectReport(data: KicadProjectData, p: KicadAnaly
   html += '<h3>Clearance</h3>';
   const nets = new Set([...raw.pads, ...raw.tracks, ...raw.fills].map(x => x.net));
   const volts = decodeVolts(p.hvnets).filter(x => nets.has(x.net));
-  if (volts.length) {
-    const outer = p.hvouter === 'B4' ? 'B4' : 'B2';
-    const clearance = await checkClearanceInWorker({ d: raw, volts, outer }, channel);
-    html += paragraph(`Configured peak voltages: ${volts.map(x => `${x.net} ${x.v} V`).join(', ')}. Unlisted nets are assumed to be 0 V. Outer column ${outer}; inner B1; ${clearance.checked} copper pieces checked; ${clearance.violations.length} spacing findings. Only saved fills were checked.`);
-    html += reportTable(['Net', 'Other net', 'Layer', 'Gap (mm)', 'Required (mm)', 'Table column'], clearance.closest.map(x => [x.net, x.other || 'No net', x.layer, n(x.gap, 3), n(x.required, 3), x.column]));
+  if (volts.length && p.hvspacing > 0) {
+    const clearance = await checkClearanceInWorker({ d: raw, volts, requiredMm: p.hvspacing }, channel);
+    html += paragraph(`Configured peak voltages: ${volts.map(x => `${x.net} ${x.v} V`).join(', ')}. Unlisted nets are assumed to be 0 V. User-entered spacing ${p.hvspacing} mm; ${clearance.checked} copper pieces checked; ${clearance.violations.length} spacing findings. Only saved fills were checked.`);
+    html += reportTable(['Net', 'Other net', 'Layer', 'Gap (mm)', 'Required (mm)', 'Requirement source'], clearance.closest.map(x => [x.net, x.other || 'No net', x.layer, n(x.gap, 3), n(x.required, 3), x.column]));
     html += paragraph('Same-layer copper clearance only. This does not check creepage, spacing through the laminate or compliance with an end-product safety standard.');
   } else html += paragraph('Not configured: no net peak voltages entered. No clearance pass is implied.');
   if (a.notes.length) html += '<h3>Import notes and assumptions</h3>' + a.notes.map(paragraph).join('');

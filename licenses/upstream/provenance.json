@@ -1,0 +1,26 @@
+[
+  {
+    "name": "embla-carousel",
+    "commit": "0fe65834136f1aa35e4c1a4a477e5ccb4bb5ee54",
+    "url": "https://raw.githubusercontent.com/davidjerleke/embla-carousel/0fe65834136f1aa35e4c1a4a477e5ccb4bb5ee54/LICENSE",
+    "file": "licenses/upstream/embla-carousel.txt",
+    "sha256": "992490064b90ec94c302fe5f29dcc14cb44145857064e46f9ffe6c8f511c1093"
+  },
+  {
+    "name": "radix-primitives",
+    "commit": "fcef0668a5c827e5a4baac405474d75680f9a4eb",
+    "url": "https://raw.githubusercontent.com/radix-ui/primitives/fcef0668a5c827e5a4baac405474d75680f9a4eb/LICENSE",
+    "file": "licenses/upstream/radix-primitives.txt",
+    "sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138"
+  },
+  {
+    "name": "react-remove-scroll-bar",
+    "commit": "8ca9ba5ea52de03308fe8ced94f7b159a44d28ff",
+    "url": "https://raw.githubusercontent.com/theKashey/react-remove-scroll-bar/8ca9ba5ea52de03308fe8ced94f7b159a44d28ff/LICENSE",
+    "file": "licenses/upstream/react-remove-scroll-bar.txt",
+    "sha256": "a79aae0c0f21990d9d963bb3c5a79cdcea9a46f8523ba55c58d7fe776b6ebc84",
+    "sourceVersion": "2.3.7",
+    "publishedVersion": "2.3.8",
+    "note": "Registry gitHead is no longer accessible; notice retrieved from the maintained upstream source."
+  }
+]

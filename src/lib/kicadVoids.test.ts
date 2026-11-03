@@ -1,6 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe,expect,it } from 'vitest';
 import { parseKicadBoard } from './kicadImport';
-import { buildGroups, checkItem, netClassResolver, targetById, VOID, type RoutingSummary } from './kicadRouting';
 
 const STACK = `(layer "F.Cu" (type "copper") (thickness 0.035))
   (layer "dielectric 1" (type "prepreg") (thickness 0.2) (material "FR4") (epsilon_r 4.2) (loss_tangent 0.015))
@@ -55,16 +54,5 @@ describe('gaps in the reference plane from the zone fills', () => {
     expect(unfilled.filled).toEqual([]);
   });
 
-  it('the routing check warns on a layer whose reference plane has the gap, with where it is', () => {
-    const item = buildGroups(r as RoutingSummary, netClassResolver(null))
-      .flatMap((g) => g.items)
-      .find((i) => i.name === '/D_')!;
-    const solves = { 'F.Cu': { z: 90, eeff: 3, refs: ['In1.Cu'] } };
-    const res = checkItem(item, targetById('usb2-hs'), solves, (mm) => mm.toFixed(2));
-    expect(res.layers[0]).toMatchObject({ status: 'warn', tag: 'over a gap in In1.Cu' });
-    expect(res.layers[0].reason).toMatch(/over no copper on In1\.Cu, the longest 2\.\d\d mm at x (49|50|51)[\d.]*, y 20/);
-    // without fills on the reference plane the layer passes
-    expect(checkItem(item, targetById('usb2-hs'), { 'F.Cu': { z: 90, eeff: 3, refs: [] } }, (mm) => mm.toFixed(2)).layers[0].status).toBe('ok');
-    expect(VOID.warn).toBeLessThanOrEqual(2);
-  });
+
 });

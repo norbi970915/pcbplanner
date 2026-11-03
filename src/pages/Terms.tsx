@@ -31,8 +31,7 @@ export default function Terms() {
             on them, and confirm critical designs by measurement or testing.
           </p>
           <p>
-            Safety-related values, such as creepage, clearance, conductor spacing, fusing current and temperature rise, are base values from the cited standards and
-            models. They are not a certification, and the safety standard for your end product governs and may require more.
+            Current, fusing, thermal and user-defined spacing results are model estimates, not safety certification. You must determine the requirements for your end product and verify them independently.
           </p>
 
           <h2>No warranty, limited liability</h2>
@@ -45,13 +44,13 @@ export default function Terms() {
 
           <h2>Content, sources and trademarks</h2>
           <p>
-            Calculations cite the standards, datasheets and publications they are based on; those documents remain the property of their publishers. Product,
+            Calculations identify mathematical methods and references where relevant. Reference documents remain the property of their publishers. You are responsible for having the rights to use any files or data you provide. Product,
             material, company and interface names mentioned on this site (for example laminate names, USB, PCI Express, HDMI and DisplayPort) are trademarks of their
             respective owners and are used only to identify the products and specifications discussed. {APP_NAME} is independent and not affiliated with or endorsed
             by them.
           </p>
           <p>
-            You may link to any page and share results, reports and images made with the site. The site's code uses open-source software, listed with its licences
+            You may link to any page and share results, reports and images made with the site, subject to any rights in the input files and data you supplied. The site's code uses open-source software, listed with its licences
             in the <a href="/third-party-notices.txt">third-party notices</a>.
           </p>
 

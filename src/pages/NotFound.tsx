@@ -9,9 +9,7 @@ export const NOT_FOUND_DESCRIPTION =
 const POPULAR = [
   '/impedance',
   '/trace-width',
-  '/stackup-advisor',
   '/via',
-  '/creepage-clearance',
   '/buck-converter',
 ]
   .map(toolByPath)

@@ -269,7 +269,7 @@ export default function KicadProject() {
         <p className="my-2 text-faint">These actions load the demonstration project with its stated operating conditions. You will be asked before replacing a different loaded project.</p>
         {exampleActions()}
       </details>}
-      {data?.boardName === 'pcbplanner-example-6layer.kicad_pcb' && <p className="border border-line bg-sheet px-3 py-2 text-muted">You have the earlier teaching example open. <button type="button" className="underline" disabled={busy} onClick={() => { void kp.loadExample().then(loaded => { if (loaded) set(EXAMPLE_SCENARIO); }); }}>Try LinkBench-4</button> for the new routing, power and thermal demonstration.</p>}
+      {data?.boardName === 'pcbplanner-training-6layer.kicad_pcb' && <p className="border border-line bg-sheet px-3 py-2 text-muted">You have the earlier teaching example open. <button type="button" className="underline" disabled={busy} onClick={() => { void kp.loadExample().then(loaded => { if (loaded) set(EXAMPLE_SCENARIO); }); }}>Try LinkBench-4</button> for the new routing, power and thermal demonstration.</p>}
       {data && (
         <nav aria-label="Project views" className="flex gap-1 border-b border-line">
           {(
@@ -379,11 +379,6 @@ const POWER_SOURCES: readonly DataSource[] = [
     title: 'P. F. Felzenszwalb, D. P. Huttenlocher, "Distance Transforms of Sampled Functions", Theory of Computing 8 (2012) 415–428 (open access)',
     url: 'https://theoryofcomputing.org/articles/v008a019/v008a019.pdf',
     note: 'The exact Euclidean distance transform in linear time, used for the clearances, the thermal gaps and the minimum width of the estimated fill.',
-  },
-  {
-    title: 'smpspowersupply.com: IPC-2221B PCB trace spacing / clearance by voltage (L. Rozenblat)',
-    url: 'https://www.smpspowersupply.com/ipc2221pcbclearance.html',
-    note: 'Columns B1, B2 and B4 of IPC-2221B Table 6-1, the spacings of the Clearance tab, with the per-volt formula above 500 V and worked rows to 5000 V (the standard itself is sold by IPC).',
   },
   {
     title: 'PCBSync: IPC-2221 explained (Table 6-1, IPC-2221B)',
@@ -520,20 +515,8 @@ export function Method() {
         ambient within 4 %. Not modelled: custom design rules, KiCad's spoke angle and minimum spoke count, hatched fills and pads removed from unused layers. Fill the zones in KiCad,
         save and load the board again for the real copper.
       </p>
-      <h2>Clearance view</h2>
-      <p>
-        The Clearance tab checks the nets you give a voltage (the peak voltage to the circuit's 0 V; nets you leave out are taken as 0 V) against the copper of every other net on the
-        same layer. Each piece of copper is measured exactly: a track as its centre line and half its width (an arc as chords that stay within 1 µm of it), a via or a round pad as its
-        centre and radius, any other pad and every zone fill by the edges of its outline. The closest gap between two nets is set against the spacing IPC-2221 Table 6-1 gives for the
-        peak voltage between them: column B1 on inner layers, and on the outer layers B2 for a bare board or B4 with a permanent polymer coating, as you choose. Between 15 V and 500 V
-        the table steps in bands; above 500 V it adds a fixed amount per volt (B1 0.0025 mm, B2 0.005 mm, B4 0.00305 mm). Each place that is too close is listed and marked on the
-        board with a line across the gap. The zones are measured as KiCad last filled them, so fill the zones before you load the board.
-      </p>
-      <p>
-        Not checked: spacing between layers through the laminate, creepage along the surface around slots and parts, the coated-assembly columns A5 to A7 and boards used above
-        3050 m (the Conductor Spacing and Creepage tools cover those), and safety standards that ask for more than IPC-2221, such as IEC 62368-1 for mains equipment. The Table 6-1
-        values are those of the Conductor Spacing tool, checked for B1, B2 and B4 against two free reproductions of the table.
-      </p>
+      <h2>Spacing measurement</h2>
+      <p>Enter a spacing target to compare same-layer copper geometry. The check does not derive requirements from voltage, insulation category or a standard, and it does not establish safety compliance.</p>
       <h2>Net classes and pairs</h2>
       <p>
         The net class table lists the classes of the project file with their track width and differential-pair width and gap, and the number of routed nets (nets with tracks) and pairs for which

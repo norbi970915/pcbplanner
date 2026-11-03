@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 dist-check
+
+# Local release checks and private evidence
+.verification/

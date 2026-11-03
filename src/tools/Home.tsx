@@ -63,7 +63,7 @@ function Heading({
 export default function Home() {
   useDocumentMeta(
     'PCB impedance, stackup and design calculators',
-    'PCB design calculators: impedance field solver, stackup advisor, trace width, via, thermal, crosstalk, PDN and electronics tools. Runs in your browser.',
+    'PCB design calculators: impedance field solver, stackup editor, trace width, via, thermal, crosstalk, PDN and electronics tools. Runs in your browser.',
   );
   const { statusEl, openGuidance } = useShell();
   const [query, setQuery] = useState(() => {

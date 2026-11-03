@@ -1,11 +1,11 @@
 /// <reference types="node" />
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PRESETS, type Stackup } from './stackups';
+import { type Stackup } from './stackups';
+import {TEST_STACKUPS as PRESETS,FOUR_PLY_TEST} from './stackupTestFixtures';
 import { crc32, eagleLayerNumbers, normalise, toAltium, toEagleDru, toKicad, zip } from './stackupExport';
 
-const byId = (id: string) => PRESETS.find((s) => s.id === id)!;
-const four = byId('std-4l-8-1080-2'); // two prepreg plies per outer gap
+const four = FOUR_PLY_TEST; // two prepreg plies per outer gap
 const six = PRESETS.find((s) => s.layers.filter((l) => l.kind === 'copper').length === 6)!;
 const twelve = PRESETS.find((s) => s.layers.filter((l) => l.kind === 'copper').length === 12)!;
 
@@ -14,7 +14,7 @@ describe('normalise', () => {
     const n = normalise(four);
     expect(n.coppers).toHaveLength(4);
     expect(n.gaps).toHaveLength(3);
-    expect(n.gaps[0].plies.map((p) => p.name)).toEqual(['Prepreg 1080', 'Prepreg 7628']);
+    expect(n.gaps[0].plies.map((p) => p.name)).toEqual(['Prepreg A', 'Prepreg B']);
     expect(n.maskTop && n.maskBottom).toBeTruthy();
   });
   it('rejects stackups no tool can import', () => {
@@ -32,8 +32,8 @@ describe('KiCad', () => {
     expect(pcb.content).toContain('(1 "In1.Cu" power)');
     expect(pcb.content).toContain('(31 "B.Cu" signal)');
     expect(pcb.content.match(/\(layer "dielectric \d+"/g)).toHaveLength(3);
-    expect(pcb.content.match(/addsublayer/g)).toHaveLength(2);
-    expect(pcb.content).toContain('(epsilon_r 3.91)');
+    expect(pcb.content.match(/addsublayer/g)).toHaveLength(3);
+    expect(pcb.content).toContain('(epsilon_r 4)');
   });
   it('general thickness is the sum of every item, mask included', () => {
     const sum = four.layers.reduce((a, l) => a + l.t, 0);
@@ -49,8 +49,8 @@ describe('Altium', () => {
   let n = 0;
   const x = toAltium(four, () => `00000000-0000-0000-0000-${String(++n).padStart(12, '0')}`).content;
   it('every ply is a layer with the prepreg/core type GUID; the via span joins top and bottom copper', () => {
-    expect(x.match(/TypeId="1a79611a-039d-4d40-a204-53c26c50f8b5"/g)).toHaveLength(4); // 4 prepreg plies
-    expect(x.match(/TypeId="136c62ef-1fa6-4897-ae71-7e797b632b92"/g)).toHaveLength(1);
+    expect(x.match(/TypeId="1a79611a-039d-4d40-a204-53c26c50f8b5"/g)).toHaveLength(6); // 6 synthetic dielectric plies
+    expect(x.match(/TypeId="136c62ef-1fa6-4897-ae71-7e797b632b92"/g)).toBeNull();
     expect(x.match(/TypeId="f4eccd87-2cfb-4f37-be50-4f3a272b4d01"/g)).toHaveLength(4);
     const top = /Id="([^"]+)" TypeId="f4eccd87[^"]*" Name="Top Layer"/.exec(x)![1];
     const bot = /Id="([^"]+)" TypeId="f4eccd87[^"]*" Name="Bottom Layer"/.exec(x)![1];
@@ -74,16 +74,16 @@ describe('Fusion 360 / EAGLE DRU', () => {
   });
   it('layerSetup, 16 copper and 15 isolation values; isolation at the upper layer number of each gap', () => {
     const t = toEagleDru(four).content;
-    expect(t).toContain('layerSetup = (1+2*15+16)');
+    expect(t).toContain('layerSetup = (1+2+15+16)');
     const cu = /mtCopper = (.*)/.exec(t)![1].split(' ');
     const iso = /mtIsolate = (.*)/.exec(t)![1].split(' ');
     expect(cu).toHaveLength(16);
     expect(iso).toHaveLength(15);
     expect(cu[0]).toBe('0.035mm');
-    expect(cu[1]).toBe('0.0152mm');
-    expect(iso[0]).toBe(`${Number((0.084 + 0.2104).toFixed(6))}mm`); // both plies summed
-    expect(iso[1]).toBe('0.1mm'); // core between 2 and 15
-    expect(iso[14]).toBe(`${Number((0.084 + 0.2104).toFixed(6))}mm`);
+    expect(cu[1]).toBe('0.035mm');
+    expect(iso[0]).toBe('0.22mm'); // both plies summed
+    expect(iso[1]).toBe('0.22mm'); // core between 2 and 15
+    expect(iso[14]).toBe('0.22mm');
   });
   it('is plain ASCII', () => {
     expect(/^[\x20-\x7e\n]*$/.test(toEagleDru(four).content)).toBe(true);

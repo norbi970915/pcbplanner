@@ -28,7 +28,8 @@ const foilOf = (v: { rq: number; hr: number; sr: number }) => FOILS.find((f) => 
 const IN_PER_M = 39.3700787;
 
 export default function TraceLoss() {
-  const [p, set, reset] = useUrlState(DEFAULTS);
+  const [stored, set, reset] = useUrlState(DEFAULTS);
+  const p = {...stored,mat:'custom',mat2:'custom',mmat:'custom',foil:'custom'};
   const { unit } = useSettings();
   const [stackNote, setStackNote] = useState<string | null>(null);
   const kicad = useKicadProject();

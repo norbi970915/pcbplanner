@@ -20,7 +20,7 @@ This does not revoke already downloaded offline copies, close existing tabs, era
 - 174 public files: no hosted PDFs; 142 PNGs, generated previews/icons among them, plus the example projects/Gerbers, example Touchstone file, one ZIP and site infrastructure files. No external image URL appeared in the inspected literal JSX `src` attributes; no external CSS asset URL was found by the source scan. This does not establish authorship of every image.
 - Installed production dependency metadata: 113 packages; declared licenses: 109 MIT, two ISC, one Apache-2.0, one 0BSD. These are package declarations, not a complete audit of every vendored or embedded subcomponent.
 
-Local reproducible evidence is under ignored `dist-check/`: `source-rights-inventory-2026-10-30.json`, `dependency-rights-2026-10-30.json`, `stackup-origin-evidence-2026-10-30.json`. The source/reference and dependency inventories accompany this report in `docs/legal/`.
+Local reproducible evidence is under ignored `dist-check/`: `source-rights-inventory-2026-10-30.json`, `dependency-rights-2026-10-30.json`, `stackup-origin-evidence-2026-10-30.json`. The dependency inventory remains in `docs/legal/`; retired source inventory snapshots were removed from the current tree during the November 3 cleanup.
 
 ## The legal distinctions that matter
 
@@ -157,3 +157,17 @@ Retain an operational record of processors, actual retention and security settin
 5. Reopen only the reviewed scope. If permission is outstanding, leave the affected scope unavailable or delay reopening. Do not promise that third parties will reply before November 2.
 
 No finding here is a conclusion that all standards-derived numbers are unlawful. The unresolved issues are specific reproductions, dataset origin, applicable licenses/terms and documentation gaps. For the extracted catalogue and standards tables in particular, obtain a Romanian/EU intellectual-property lawyer's assessment if written permission or independent replacement does not settle the use.
+
+
+## Reopening implementation — 3 November 2026
+
+This historical audit is superseded for the current release by the following implementation. It is not a legal clearance.
+
+- Deleted the supplier stackup catalogue and advisor, IEC creepage/clearance and IPC conductor-spacing tables/tools, BGA and through-hole padstack lookup tools, thread tables, named material/foil catalogues, automatic interface requirements catalogue and manufacturer NTC resistance tables. Removed their dependent guides, preview assets and obsolete dedicated tests/audits. No recovery copy of those datasets is shipped. Older Git commits and historical hosting deployments have not been rewritten or deleted.
+- Retained user-created and imported stackups, the numerical impedance/loss engines and original example design. Imports support KiCad physical stackups, a standard single-stack Altium XML export, Fusion/EAGLE DRU geometry and PCBPlanner JSON. Unsupported file structures fail explicitly. DRU lacks Dk/Df and reference-plane roles; missing Dk blocks impedance calculations until supplied.
+- Board spacing compares actual same-layer geometry with an explicit user-entered target. It does not derive a safety requirement from voltage. Reports and summary invalidation include that target.
+- Removed Google Analytics. At the operator's express request, retained default-on cookie-free Vercel page counts without an acceptance banner, path-only event URLs, a visible Privacy opt-out and a Help control. This is not a confirmed Romanian ePrivacy consent exemption. The documented basis relied on for any personal-data element is legitimate interest; hosting/processor settings and applicable local duties still warrant operator/legal review. No new search-event collection was added.
+- Added pinned upstream dependency notices and exact-version fallback mappings; the notice generator fails for missing or altered notices. The upstream scroll-bar package's registry gitHead is unavailable; provenance records the maintained upstream notice and source version rather than pretending that commit was checked.
+- Updated privacy/local-file storage disclosures and original example reuse terms. Replaced maintenance deployment configuration with the regular build and removal notices for retired URLs.
+
+Validation: 1,194 unit tests passed, 2 existing tests skipped; 71 headless browser checks passed across all 56 active tools, user stackup persistence, KiCad/Altium/DRU imports, impedance handoff, opt-out controls and mobile layout. Final build and production checks are recorded in the release execution. Browser CAD checks exercise supported exports, not every native vendor-file variant.

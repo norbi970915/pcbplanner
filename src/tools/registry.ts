@@ -1,5 +1,4 @@
 import { lazyPage, type LazyPage } from '../lib/lazyPage';
-import { FAB_STACKUP_COUNT } from '../data/fabStackupCount';
 
 export interface ToolDef {
   path: string;
@@ -92,15 +91,6 @@ export const TOOLS: ToolDef[] = [
     group: 'Signal integrity',
     summary: 'Stitching and fence via pitch from the wavelength (λ/10, λ/20), via-grid cell resonance, leakage between vias and plane-pair cavity resonances.',
     component: lazyPage(() => import('./ViaStitching')),
-  },
-  {
-    path: '/interface-rules',
-    metaDescription: 'PCIe, USB, HDMI, Ethernet and DDR routing rules applied to your stackup: width and spacing for the impedance target, loss over the route and skew limits.',
-    title: 'Interface Design Rules',
-    nav: 'Interface rules',
-    group: 'Signal integrity',
-    summary: 'Impedance, skew, loss budget and length limits of PCIe, USB, Ethernet, HDMI, DDR and other interfaces, applied to a layer of your own stackup with the field solver.',
-    component: lazyPage(() => import('./InterfaceRules')),
   },
   {
     path: '/spi-timing',
@@ -199,22 +189,12 @@ export const TOOLS: ToolDef[] = [
     component: lazyPage(() => import('./QuarterWave')),
   },
   {
-    path: '/stackup-advisor',
-    metaDescription: 'Find rigid, flex and rigid-flex PCB stackups by thickness and layer count, and rank them by impedance requirements with solved trace widths and fab limits.',
-    title: 'Stackup Advisor',
-    seoTitle: 'PCB Stackup Finder by Thickness & Layer Count',
-    nav: 'Stackup advisor',
-    group: 'Stackup',
-    summary: 'Find rigid, flex and rigid-flex region stackups by thickness and layer count, then rank candidates by impedance and solve trace widths.',
-    component: lazyPage(() => import('./StackupAdvisor')),
-  },
-  {
     path: '/stackup',
-    metaDescription: '178 FR-4 stackups from 2 to 12 layers plus flex and rigid-flex starters. Edit materials and thicknesses and see the trace width for each impedance target.',
+    metaDescription: 'Create or import your own physical layer stack and calculate impedance using your materials and geometry.',
     title: 'Layer Stack Manager',
     nav: 'Layer stack manager',
     group: 'Stackup',
-    summary: `${FAB_STACKUP_COUNT} rigid fab stackups plus six flex and rigid-flex design starters, with linked regions, editable materials and per-layer impedance.`,
+    summary: 'Create, edit and import your own stackups; enter material properties and calculate per-layer impedance.',
     component: lazyPage(() => import('./StackupTool')),
   },
   {
@@ -226,15 +206,6 @@ export const TOOLS: ToolDef[] = [
     group: 'Stackup',
     summary: 'Inspect a .kicad_pcb or project folder: stackup and impedance, routing checks, power-net current and DC voltage drop, board temperature maps and same-layer clearance. Files stay in the browser; other calculators can import the project geometry.',
     component: lazyPage(() => import('./KicadProject')),
-  },
-  {
-    path: '/pcb-materials',
-    metaDescription: 'Datasheet Dk and Df of PCB laminates at any frequency: FR-4, low-loss and ultra-low-loss materials and RF laminates, solder masks and copper roughness.',
-    title: 'PCB Laminate Materials (Dk / Df)',
-    nav: 'Materials (Dk/Df)',
-    group: 'Stackup',
-    summary: 'Datasheet Dk and Df of FR-4, low-loss, RF and flex laminates (Isola, Panasonic, Rogers, Shengyi…) at any frequency, plus solder masks and copper foil roughness.',
-    component: lazyPage(() => import('./Materials')),
   },
   {
     path: '/junction-temperature',
@@ -309,25 +280,6 @@ export const TOOLS: ToolDef[] = [
     component: lazyPage(() => import('./WireGauge')),
   },
   {
-    path: '/conductor-spacing',
-    metaDescription: 'Minimum electrical clearance between PCB conductors from IPC-2221 Table 6-1: internal and external layers, coated boards, assemblies and high altitude.',
-    title: 'Conductor Spacing (IPC-2221)',
-    nav: 'Conductor spacing',
-    group: 'Power & conductors',
-    summary: 'Minimum electrical clearance between conductors from IPC-2221 Table 6-1: internal, external, coated, high altitude, assemblies.',
-    component: lazyPage(() => import('./ConductorSpacing')),
-  },
-  {
-    path: '/creepage-clearance',
-    metaDescription: 'Minimum PCB clearance and creepage per IEC 60664-1 from mains voltage, overvoltage category, pollution degree, material group, insulation and altitude.',
-    title: 'Creepage & Clearance (IEC 60664-1)',
-    seoTitle: 'PCB Clearance & Creepage Calculator, IEC 60664',
-    nav: 'Creepage & clearance',
-    group: 'Power & conductors',
-    summary: 'Minimum clearance and creepage per IEC 60664-1: impulse voltage from mains and overvoltage category, pollution degree, CTI material group, reinforced insulation, altitude.',
-    component: lazyPage(() => import('./CreepageClearance')),
-  },
-  {
     path: '/pdn',
     metaDescription: 'PDN target impedance, plane-pair capacitance, decoupling capacitor resonance and the number of capacitors needed, with an impedance-versus-frequency plot.',
     title: 'PDN Impedance Calculator',
@@ -400,15 +352,6 @@ export const TOOLS: ToolDef[] = [
     component: lazyPage(() => import('./PlanarInductor')),
   },
   {
-    path: '/padstack',
-    metaDescription: 'Plated through-hole padstack per IPC-7251, IPC-2221 and IPC-2222: hole, outer and inner pads, antipad, thermal relief and annular ring for levels A, B, C.',
-    title: 'Through-Hole Padstack Calculator',
-    nav: 'Padstack',
-    group: 'Components',
-    summary: 'Plated through-hole sizing per IPC-7251 / IPC-2221 / IPC-2222: hole, outer and inner pads, antipad, thermal relief and annular ring for levels A/B/C.',
-    component: lazyPage(() => import('./Padstack')),
-  },
-  {
     path: '/smd-land-pattern',
     metaDescription: 'First-pass chip resistor or MLCC footprint from the exact part dimensions: pad size, pitch, courtyard and solder-mask openings.',
     title: 'Two-Terminal SMD Land Pattern Calculator',
@@ -417,15 +360,6 @@ export const TOOLS: ToolDef[] = [
     group: 'Components',
     summary: 'Size the two copper pads, pitch, courtyard and solder-mask openings for a chip resistor or MLCC from the exact part dimensions and process tolerances.',
     component: lazyPage(() => import('./SmdLand')),
-  },
-  {
-    path: '/bga-land',
-    metaDescription: 'IPC-7351 BGA land diameter for collapsing and non-collapsing balls, with tolerance, density level, courtyard and how many traces fit between lands.',
-    title: 'BGA Land Pattern',
-    nav: 'BGA land',
-    group: 'Components',
-    summary: 'IPC-7351 land diameter for collapsing and non-collapsing BGA balls, with tolerance and courtyard, and escape-routing capacity between lands.',
-    component: lazyPage(() => import('./BgaLand')),
   },
   {
     path: '/resistor-color-code',

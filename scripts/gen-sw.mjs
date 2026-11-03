@@ -38,7 +38,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) => {
         // keep this version and the one before it (caches.keys() is in creation order)
         const ours = keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE);
-        return Promise.all(ours.slice(0, -1).map((k) => caches.delete(k)));
+        return Promise.all(ours.map((k) => caches.delete(k)));
       })
       .then(() => self.clients.claim()),
   );

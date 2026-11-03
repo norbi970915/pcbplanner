@@ -1,5 +1,4 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { Sources } from '../components/Sources';
 import { ToolPage } from '../components/ToolPage';
 import { Big, Notes, NumField, Panel, Section, Segmented, SelectField } from '../components/ui';
@@ -876,7 +875,7 @@ export default function SParameterViewer() {
       )}
       {!net && !error && !busy && <p className="px-1 text-muted">Open a measured or simulated connector, via, package, cable or channel model to inspect its response. 4-port files can be viewed as one differential pair in mixed mode.</p>}
       <p className="px-1 text-muted">
-        Need the PCB trace estimate and a routing frequency? <Link to="/interface-rules">Open Interface Design Rules</Link>. Do not simply add this file’s loss to the trace estimate: mismatches and reference impedances affect a combined channel.
+        Need the PCB trace estimate and a routing frequency? <span>Open Interface Design Rules</span>. Do not simply add this file’s loss to the trace estimate: mismatches and reference impedances affect a combined channel.
       </p>
     </ToolPage>
   );

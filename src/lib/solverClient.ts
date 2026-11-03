@@ -30,7 +30,7 @@ export function runSolver(req: Req): Promise<SolverResponse> {
   });
 }
 
-// a pool for batch work (stackup advisor, layer stack manager)
+// a pool for batch work (stackup editor, layer stack manager)
 const POOL_SIZE = Math.max(2, Math.min(8, (typeof navigator !== 'undefined' && navigator.hardwareConcurrency ? navigator.hardwareConcurrency : 4) - 1));
 let pool: { w: Worker; busy: number }[] = [];
 export function runPooled(req: Req): Promise<SolverResponse> {

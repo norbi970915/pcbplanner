@@ -61,9 +61,9 @@ export function KicadCheckOverview({ data, a, p, set }: { data: KicadProjectData
   cards.push({ name: 'Thermal', status: thermalStatus, detail: thermalDetail, action: 'Open Thermal', open: () => set({ view: 'thermal' }) });
 
   const clearance = saved.clearance;
-  let clearanceStatus: Status = 'Not run', clearanceDetail = 'Open Clearance to check the assigned net voltages.';
-  if (!decodeVolts(p.hvnets).length) { clearanceStatus = 'Needs inputs'; clearanceDetail = 'Assign net voltages in Clearance before checking spacing.'; }
-  else if (clearance && clearance.inputs !== reviewInputKey('clearance', p)) { clearanceStatus = 'Out of date'; clearanceDetail = 'Net voltages or coating changed. Open Clearance to recheck.'; }
+  let clearanceStatus: Status = 'Not run', clearanceDetail = 'Enter your own spacing target in Clearance.';
+  if (!decodeVolts(p.hvnets).length || !(p.hvspacing > 0)) { clearanceStatus = 'Needs inputs'; clearanceDetail = 'Assign nets and an explicit spacing target before checking.'; }
+  else if (clearance && clearance.inputs !== reviewInputKey('clearance', p)) { clearanceStatus = 'Out of date'; clearanceDetail = 'Selected nets or the spacing target changed. Open Clearance to recheck.'; }
   else if (clearance) {
     const s = clearance.value;
     if (s.error) { clearanceStatus = 'Needs review'; clearanceDetail = s.error; }

@@ -29,7 +29,7 @@ function storeFor(board: object): Store {
 export function reviewInputKey(kind: ReviewKind, p: KicadAnalysisInputs): string {
   const dc = [p.pnet, p.psrc, p.ploads, p.pret, p.pdt, p.pamb, p.zfill];
   if (kind === 'power') return JSON.stringify(p.pmode === 'dc' ? ['dc', ...dc] : ['quick', p.pnet, p.pi, p.pdt, p.pamb, p.zfill]);
-  if (kind === 'clearance') return JSON.stringify([p.hvnets, p.hvouter]);
+  if (kind === 'clearance') return JSON.stringify([p.hvnets, p.hvspacing]);
   return JSON.stringify([p.tsrc, p.tamb, p.tair, p.th, p.teps, p.tkxy, p.tkz, p.tloss, p.zfill, ...(p.tloss ? dc : [])]);
 }
 

@@ -12,7 +12,7 @@ import { fmt, fromMm } from '../../lib/units';
 import { useSettings } from '../../state/settings';
 
 /** Inputs of the analysis, kept in the page address (useUrlState). */
-export const KICAD_ANALYSIS_DEFAULTS = { t50: true, t90: true, t100: true, t85: false, grule: 'fixed', gap: 0.127, f: 4, mask: true, foil: 'ed', rt: '', view: 'overview', item: '', pnet: '', pmode: 'quick', pi: 1, pdt: 10, pamb: 25, psrc: '', ploads: '', pv: 0, pmap: 'drop', player: '', pret: '', pmapnet: 'supply', tsrc: '', tamb: 25, tair: 'h', th: 20, teps: 0.9, tkxy: 0.8, tkz: 0.35, tlayer: '', tloss: false, hvnets: '', hvouter: 'B2', zfill: '' };
+export const KICAD_ANALYSIS_DEFAULTS = { t50: true, t90: true, t100: true, t85: false, grule: 'fixed', gap: 0.127, f: 4, mask: true, foil: 'custom', rt: '', view: 'overview', item: '', pnet: '', pmode: 'quick', pi: 1, pdt: 10, pamb: 25, psrc: '', ploads: '', pv: 0, pmap: 'drop', player: '', pret: '', pmapnet: 'supply', tsrc: '', tamb: 25, tair: 'h', th: 20, teps: 0.9, tkxy: 0.8, tkz: 0.35, tlayer: '', tloss: false, hvnets: '', hvouter: 'user', hvspacing: 0, rq: 0, zfill: '' };
 export type KicadAnalysisInputs = typeof KICAD_ANALYSIS_DEFAULTS;
 export type SetKicadInputs = (patch: Partial<KicadAnalysisInputs>) => void;
 
@@ -44,10 +44,10 @@ export function useKicadAnalysis(data: KicadProjectData | null, p: KicadAnalysis
   const imported = conv && 'stackup' in conv ? conv : null;
   const calc = data && imported ? projectCalc(data, p.mask) : null;
   const plans = useMemo(() => (data && calc ? projectPlans(data, p.mask) : []), [data, calc, p.mask]);
-  const foil = FOILS.find((f) => f.id === p.foil) ?? FOILS.find((f) => f.id === 'ed') ?? FOILS[0];
+  const foil = { ...FOILS[0], rq: Math.max(0, p.rq), name: 'RMS roughness ' + p.rq + ' µm' };
   const settings: ImpedanceSettings = useMemo(() => ({ gapRule: p.grule === 'width' ? 'width' : 'fixed', gap: p.gap, fGHz: p.f, rqUm: foil.rq }), [p.grule, p.gap, p.f, foil.rq]);
   const targets = useMemo(() => TARGETS.filter((t) => (t.id === 'se50' ? p.t50 : t.id === 'd90' ? p.t90 : t.id === 'd100' ? p.t100 : p.t85)), [p.t50, p.t90, p.t100, p.t85]);
-  const inputsOk = p.gap > 0 && p.f > 0 && p.f <= 100;
+  const inputsOk = p.gap > 0 && p.f > 0 && p.f <= 100 && Number.isFinite(p.rq) && p.rq >= 0;
 
   // ---- solve every (layer, target) on the worker pool, then the loss of each designed line ----
   const [cells, setCells] = useState<Record<string, Cell>>({});

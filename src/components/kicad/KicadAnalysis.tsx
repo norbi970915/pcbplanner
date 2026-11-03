@@ -5,8 +5,7 @@
 // board and the layer roles come from the shared project store.
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Check, LenField, NumField, Panel, Row, Section, Segmented, SelectField } from '../ui';
-import { FOILS } from '../../data/laminates';
+import { Check, LenField, NumField, Panel, Row, Section, Segmented } from '../ui';
 import { stackupItemThickness, versionDate } from '../../lib/kicadImport';
 import { saveImportedStackup } from '../../lib/kicadImportClient';
 import { impedanceLink, toCsv, toText, type LayerPlan, type Target } from '../../lib/kicadImpedance';
@@ -116,7 +115,7 @@ export function AnalysisProperties({ a, p, set, scope = 'all' }: { a: KicadAnaly
       </>}
       <Section title="Loss">
         <NumField label="Frequency" symbol="f" value={p.f} onChange={(v) => set({ f: v })} unit="GHz" max={100} hint="Usually the Nyquist frequency of the link: half the bit rate for NRZ (PCIe Gen3 8 GT/s → 4 GHz)." />
-        <SelectField label="Copper foil" value={a.foil.id} onChange={(v) => set({ foil: v })} options={FOILS.map((f) => ({ value: f.id, label: f.name }))} width={176} />
+        <NumField label="RMS copper roughness" value={p.rq} onChange={v=>set({rq:v})} unit="µm" allowZero />
       </Section>
       <Section title="Solder Mask">
         <Check label="Solder mask over the outer layers" checked={p.mask} onChange={(v) => set({ mask: v })} hint="On: outer traces are coated microstrip with the mask thickness and Dk from the file. Off: bare microstrip, for example under a mask opening." />

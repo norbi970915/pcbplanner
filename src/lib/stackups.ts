@@ -1,6 +1,5 @@
 // Stackup model, presets and conversion to an impedance geometry.
 import { regionStackup } from './stackupRegions';
-import { FAB_STACKUPS, type RawStackup } from '../data/fabStackups';
 
 export type LayerKind = 'mask' | 'copper' | 'dielectric' | 'coverlay' | 'adhesive';
 export type CopperRole = 'signal' | 'plane';
@@ -57,40 +56,23 @@ export const ROLE_PATTERNS: Record<number, string> = {
   12: 'SPSPSPPSPSPS',
 };
 
-const MASK_T = 0.0305; // 1.2 mil, a common LPI mask thickness over laminate
-const MASK_ER = 3.8;
-/** Df of NP-155F (Nan Ya datasheet 0.014–0.016 at 1 GHz, middle) and a typical LPI mask (Taiyo PSR-4000 BN: 0.027 at 1 GHz). */
-export const FR4_DF = 0.015;
-export const MASK_DF = 0.027;
-/** Default Df for new dielectric layers (same FR-4 as the library stackups). */
+/** Initial editable estimates, not manufacturer or standards data. */
+export const FR4_DF = 0.02;
+export const MASK_DF = 0.02;
 export const DEFAULT_DF = FR4_DF;
-
-function fromRaw(r: RawStackup): Stackup {
-  const pattern = ROLE_PATTERNS[r.n] ?? '';
-  let ci = 0;
-  const layers: Layer[] = [{ id: `${r.id}-mt`, kind: 'mask', name: 'Top Solder', t: MASK_T, er: MASK_ER, df: MASK_DF }];
-  r.L.forEach((l, i) => {
-    if (l[0] === 'c') {
-      const role: CopperRole = pattern[ci] === 'P' ? 'plane' : 'signal';
-      ci++;
-      layers.push({ id: `${r.id}-${i}`, kind: 'copper', name: l[1], t: l[2], role });
-    } else {
-      layers.push({ id: `${r.id}-${i}`, kind: 'dielectric', name: l[1], t: l[2], er: l[3], df: FR4_DF });
-    }
-  });
-  layers.push({ id: `${r.id}-mb`, kind: 'mask', name: 'Bottom Solder', t: MASK_T, er: MASK_ER, df: MASK_DF });
-  return {
-    id: r.id,
-    name: `${r.n}L ${r.nominal} mm · ${r.name}`,
-    label: r.name,
-    layers,
-    builtin: true,
-    nominal: r.nominal,
-    note: 'FR-4 library construction. Default layer roles assigned; edit as needed. Confirm materials, pressed thicknesses and manufacturing limits with your fabricator.',
-  };
+const MASK_ER = 4;
+export function createStackup(n: number, thickness: number, er: number): Stackup {
+  if (!Number.isInteger(n) || n < 2 || n > 32 || n % 2 || !Number.isFinite(thickness) || thickness <= n * 0.035 || !Number.isFinite(er) || er < 1) throw new Error('Enter an even copper count from 2 to 32, positive board thickness and Dk of at least 1.');
+  const id = 'custom-' + newId();
+  const gap = (thickness - n * 0.035) / (n - 1);
+  const pattern = ROLE_PATTERNS[n] ?? ('S' + 'P'.repeat(n - 2) + 'S');
+  const layers: Layer[] = [];
+  for (let i = 0; i < n; i++) {
+    layers.push({id:id+'-c'+i,kind:'copper',name:'L'+(i+1),t:0.035,role:pattern[i]==='P'?'plane':'signal'});
+    if (i < n - 1) layers.push({id:id+'-d'+i,kind:'dielectric',name:'Dielectric '+(i+1),t:gap,er,df:DEFAULT_DF});
+  }
+  return {id,name:'My '+n+'-layer stackup',layers,builtin:false,nominal:thickness,note:'User-created construction. Initial copper and equal dielectric spacings are editable estimates. Enter actual pressed thicknesses, Dk/Df and reference-plane roles before using results.'};
 }
-
-export const PRESETS: Stackup[] = FAB_STACKUPS.map(fromRaw);
 
 /** Name inside a stackup dropdown group (the group already says layers and thickness). */
 export const shortName = (s: Stackup) => s.label ?? s.name;
@@ -148,6 +130,7 @@ export interface StackupGeometry {
  */
 export function geometryForLayer(s: Stackup, layerId: string, regionId?: string): StackupGeometry | null {
   s = regionStackup(s, regionId);
+  if(s.layers.some(l=>l.kind!=='copper' && (!Number.isFinite(l.er) || (l.er ?? 0)<1))) return null;
   const idx = s.layers.findIndex((l) => l.id === layerId);
   if (idx < 0 || s.layers[idx].kind !== 'copper') return null;
   const trace = s.layers[idx];

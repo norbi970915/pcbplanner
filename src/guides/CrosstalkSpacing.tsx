@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { Cite, Guide, TryIt } from './Guide';
 
 export default function CrosstalkSpacing() {
@@ -131,7 +130,7 @@ export default function CrosstalkSpacing() {
         <li>If the margin is poor, try more clearance, a closer reference plane or a shorter shared run, then recheck impedance.</li>
       </ol>
       <TryIt to="/impedance">Check the trace impedance after changing the stackup</TryIt>
-      <p>Routing PCIe pairs? The <Link to="/guides/pcie-routing-guidelines">PCIe routing guide</Link> puts spacing alongside return paths, loss, vias and skew.</p>
+      <p>Routing PCIe pairs? The <span>PCIe routing guide</span> puts spacing alongside return paths, loss, vias and skew.</p>
     </Guide>
   );
 }

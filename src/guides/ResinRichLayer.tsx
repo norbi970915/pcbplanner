@@ -18,7 +18,7 @@ export default function ResinRichLayer() {
     <h2>Three different descriptions of the dielectric</h2>
     <p>A bulk model gives an entire core or prepreg ply one Dk. That is a useful starting point, but it averages over the material's internal structure. Manufacturer test data describe a glass/resin composite, with results that depend on construction and measurement conditions <Cite n={3} />.</p>
     <p>A local resin pocket describes a lower-glass region between particular traces. A planar resin layer instead assigns a separate Dk to a flat band across the signal layer <Cite n={[1, 2]} />. PCB Planner implements the planar case. It does not claim that every manufactured cross-section contains a perfectly flat, pure-resin film.</p>
-    <p>Glass-weave skew is another question: it concerns the different delays accumulated by two traces as they pass over different yarn and resin positions along a route. A uniform cross-section does not describe that longitudinal variation. See the <Link to="/guides/glass-weave-skew">glass-weave skew guide</Link> for that model.</p>
+    <p>Glass-weave skew is another question: it concerns the different delays accumulated by two traces as they pass over different yarn and resin positions along a route. A uniform cross-section does not describe that longitudinal variation. See the <span>glass-weave skew guide</span> for that model.</p>
 
     <h2>Exactly where the resin band goes</h2>
     <p>The lower surface of the trace remains H above the lower ground plane. Copper thickness is T. H2 is the distance from the trace top to the upper ground plane, or to the cover surface for embedded microstrip. The optional input R is only the resin thickness <i>above the copper top</i>.</p>
@@ -52,7 +52,7 @@ export default function ResinRichLayer() {
       <li>A suitable local Dk at the frequency of interest, with its source and whether it includes any filler or remaining glass.</li>
       <li>Which dimensions and material values their impedance prediction and coupon measurements actually represent.</li>
     </ul>
-    <p>A resin percentage for the whole ply does not by itself specify the Dk or thickness of this local band. The material-library Dk is a composite value <Cite n={3} />. If regional data are unavailable, vary explicit assumptions to see how sensitive your design is and retain the fabricator's approved stackup for fabrication. The <Link to="/guides/prepreg-glass-styles">prepreg guide</Link> explains the difference between glass style, resin content and finished thickness.</p>
+    <p>A resin percentage for the whole ply does not by itself specify the Dk or thickness of this local band. The material-library Dk is a composite value <Cite n={3} />. If regional data are unavailable, vary explicit assumptions to see how sensitive your design is and retain the fabricator's approved stackup for fabrication. The <span>prepreg guide</span> explains the difference between glass style, resin content and finished thickness.</p>
 
     <h2>Limits and checks before using the result</h2>
     <p>The option supports single-ended and edge-coupled embedded microstrip or stripline. The band is uniform across the section; it does not calculate local pockets, resin flow, individual fibres, lower-side resin films, registration error or weave-induced skew. Surface microstrip and broadside pairs use their existing models without this option.</p>

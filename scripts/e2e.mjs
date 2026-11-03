@@ -587,59 +587,6 @@ async function flowImpedance(page) {
   }
 }
 
-async function flowAdvisor(page) {
-  const route = '/stackup-advisor';
-  await gotoFresh(page, route);
-  page.drain();
-  const t0 = Date.now();
-  await page.getByRole('button', { name: 'Find Best Stackups' }).click();
-  let done = true;
-  await page.waitForFunction(() => /meet every requirement/.test(document.querySelector('main')?.parentElement?.nextElementSibling?.innerText ?? ''), null, { timeout: 300000 }).catch(() => (done = false));
-  log(`  advisor run ${((Date.now() - t0) / 1000).toFixed(1)} s: ${await statusText(page)}`);
-  if (!(await check(page, done, route, 'advisor completes', `not finished after 300 s: ${await statusText(page)}`))) return;
-  await checkPage(page, route, 'advisor results');
-  const rows = page.locator('main table tbody tr', { hasText: 'Meets all' });
-  const n = await rows.count();
-  if (!(await check(page, n > 0, route, 'advisor has a "Meets all" row', await statusText(page)))) return;
-  // every non-passing row must list its issues; cells never "error"
-  const errCells = await page.locator('main table tbody td', { hasText: /^error$/ }).count();
-  await check(page, errCells === 0, route, 'advisor no "error" cells', `${errCells} cells show "error"`);
-  await rows.first().click();
-  const btns = page.locator('main button', { hasText: '→ Impedance' });
-  await check(page, (await btns.count()) > 0, route, 'advisor row expands with layer buttons', 'no "→ Impedance" buttons after clicking the row');
-  if (!(await btns.count())) return;
-  const bname = (await btns.first().innerText()).trim();
-  const etch = await page.evaluate(() => new URL(location.href).searchParams.get('etch'));
-  await btns.first().click();
-  await page.waitForURL(/\/impedance\?/);
-  // read the query as navigated; useUrlState later drops values equal to its defaults
-  const q = new URL(page.url()).searchParams;
-  await settle(page, route, 'advisor -> impedance', 60000);
-  const num = (k) => Number(q.get(k));
-  const problems = [];
-  if (!['microstrip', 'embedded', 'stripline'].includes(q.get('type'))) problems.push(`type=${q.get('type')}`);
-  for (const k of ['h', 't']) if (!(num(k) > 0)) problems.push(`${k}=${q.get(k)}`);
-  if (!(num('er') >= 1)) problems.push(`er=${q.get('er')}`);
-  if (!(Math.abs(num('etch') - Number(etch ?? 0.0127)) < 1e-9)) problems.push(`etch=${q.get('etch')}`);
-  if (q.get('type') === 'microstrip') {
-    if (!['0', '1'].includes(q.get('mask'))) problems.push(`mask=${q.get('mask')}`);
-    if (q.get('mask') === '1') for (const k of ['c1', 'c2', 'erm']) if (!(num(k) > 0)) problems.push(`${k}=${q.get(k)}`);
-  } else if (!(num('h2') > 0) || !(num('er2') >= 1)) problems.push(`h2=${q.get('h2')} er2=${q.get('er2')}`);
-  await check(page, problems.length === 0, route, `advisor "${bname}" query params`, `${page.url()} :: ${problems.join(', ')}`);
-  const lineType = await page.getByRole('combobox', { name: 'Line type', exact: true }).inputValue();
-  await check(page, lineType === q.get('type'), route, `advisor "${bname}" impedance line type`, `select=${lineType} url type=${q.get('type')}`);
-  // the "Height to plane" LenField shows h
-  const hShown = await page.evaluate(() => {
-    const l = [...document.querySelectorAll('aside.order-first label')].find((x) => /Height to plane|Plane to trace/.test(x.innerText));
-    if (l) return document.getElementById(l.htmlFor)?.value ?? null;
-    // stacked plies (different Dk): the height is their total
-    return /Total ([\d.]+) mm/.exec(document.querySelector('aside.order-first')?.innerText ?? '')?.[1] ?? null;
-  });
-  await check(page, hShown !== null && near(Number(hShown), num('h'), 1e-4), route, `advisor "${bname}" H applied`, `field shows ${hShown}, url h=${q.get('h')}`);
-  const z = await zFromStatus(page);
-  await check(page, z > 5 && z < 200, route, `advisor "${bname}" impedance solves`, await statusText(page));
-  await checkPage(page, '/impedance', `from advisor "${bname}"`);
-}
 
 async function flowStackup(page) {
   const route = '/stackup';
@@ -1001,7 +948,6 @@ async function main() {
   if (!SKIP.has('special')) {
     for (const [name, route, fn] of [
       ['impedance', '/impedance', flowImpedance],
-      ['advisor', '/stackup-advisor', flowAdvisor],
       ['stackup', '/stackup', flowStackup],
       ['stackup', '/stackup', flowStackupEdit],
       ['stackup', '/stackup', flowStackupTargets],

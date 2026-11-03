@@ -1,7 +1,7 @@
 // The legacy teaching project retained for regression tests and existing download links.
 // “Try an example” now uses the native LinkBench-4 project (kicadProjectStore.ts).
-// (public/examples/pcbplanner-example-6layer.kicad_pcb and .kicad_pro). The board is the site's own
-// KiCad export of a 6-layer library stackup, with every copper layer left as a signal layer in the
+// (public/examples/pcbplanner-training-6layer.kicad_pcb and .kicad_pro). The board is the site's own
+// KiCad export of a 6-layer synthetic construction, with every copper layer left as a signal layer in the
 // layer setup, plus an 80 × 60 mm outline, GND and +3V3 plane zones on In1, In3 and In4, a small GND
 // pour on F.Cu and a few routed nets, so the page has to find the planes from the zones as it would
 // on a real board. The routing is there to show the routing check:
@@ -18,11 +18,11 @@
 // kicadImport.test.ts checks that the files in public/ match this generator.
 import { EXAMPLE_FILLS } from './kicadExampleFills';
 import { toKicad } from './stackupExport';
-import { PRESETS } from './stackups';
+import {sixLayerTraining} from './stackupTestFixtures';
 
-export const EXAMPLE_PRESET_ID = 'std-6l-16-1080-2';
-export const EXAMPLE_FILE = 'pcbplanner-example-6layer.kicad_pcb';
-export const EXAMPLE_PROJECT_FILE = 'pcbplanner-example-6layer.kicad_pro';
+export const EXAMPLE_PRESET_ID = 'test-6';
+export const EXAMPLE_FILE = 'pcbplanner-training-6layer.kicad_pcb';
+export const EXAMPLE_PROJECT_FILE = 'pcbplanner-training-6layer.kicad_pro';
 
 type P = [number, number];
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
@@ -46,7 +46,7 @@ export function offsetPath(pts: P[], d: number): P[] {
 }
 
 export function exampleBoard(): string {
-  const preset = PRESETS.find((s) => s.id === EXAMPLE_PRESET_ID)!;
+  const preset = sixLayerTraining();
   const signalOnly = { ...preset, name: 'PCBPlanner example 6-layer', layers: preset.layers.map((l) => (l.kind === 'copper' ? { ...l, role: 'signal' as const } : l)) };
   const pcb = toKicad(signalOnly)[0].content;
   let n = 0;

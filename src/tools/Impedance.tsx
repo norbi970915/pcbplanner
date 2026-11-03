@@ -32,7 +32,8 @@ const PAGE_DEFAULTS = { ...DEFAULTS, task: 'impedance' };
 const TASKS = [{ value: 'impedance', label: 'Calculate impedance' }, { value: 'width', label: 'Find trace width' }, { value: 'spacing', label: 'Find pair spacing' }];
 
 export default function Impedance() {
-  const [raw, set, reset] = useUrlState(PAGE_DEFAULTS);
+  const [stored, set, reset] = useUrlState(PAGE_DEFAULTS);
+  const raw = {...stored,mat:'custom',mat2:'custom'};
   // library materials replace the εr fields at the design frequency
   const p = useMemo(() => ({ ...raw, er: erOf(raw.mat, raw.er, raw.fq), er2: erOf(raw.mat2, raw.er2, raw.fq) }), [raw]);
   const usesLib =

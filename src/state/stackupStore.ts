@@ -1,12 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import { isStackup } from '../lib/stackupFile';
-import { FLEX_PRESETS } from '../data/flexStackups';
-import { PRESETS, type Stackup } from '../lib/stackups';
+import type { Stackup } from '../lib/stackups';
 
 const KEY = 'pcbtk-stackups';
 let custom: Stackup[] = load();
 const listeners = new Set<() => void>();
-let snapshot: Stackup[] = [...PRESETS, ...FLEX_PRESETS, ...custom];
+let snapshot: Stackup[] = [...custom];
 
 function load(): Stackup[] {
   try {
@@ -18,7 +17,7 @@ function load(): Stackup[] {
 }
 
 function commit() {
-  snapshot = [...PRESETS, ...FLEX_PRESETS, ...custom];
+  snapshot = [...custom];
   try {
     localStorage.setItem(KEY, JSON.stringify(custom));
   } catch {

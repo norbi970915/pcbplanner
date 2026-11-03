@@ -24,8 +24,8 @@ const r6 = (v: number) => Number(v.toFixed(6));
 type Fmt = (mm: number) => string;
 
 /** Copper model of the routing check with the /kicad-project defaults (ED foil, Hammerstad, 20 °C; KICAD_ANALYSIS_DEFAULTS). */
-export const ROUTING_CHECK_FOIL = 'ed';
-export const ROUTING_CHECK_RQ = FOILS.find((f) => f.id === ROUTING_CHECK_FOIL)?.rq ?? 3.2;
+export const ROUTING_CHECK_FOIL = 'custom';
+export const ROUTING_CHECK_RQ = FOILS.find((f) => f.id === ROUTING_CHECK_FOIL)?.rq ?? 0;
 /** Loss frequency of /kicad-project when the target names no interface (its default). */
 export const ROUTING_CHECK_FGHZ = 4;
 

@@ -49,7 +49,7 @@ export function AnalysisMethod({ limits }: { limits?: ReactNode }) {
       </p>
       <p>
         Loss per inch is the conductor loss (skin effect with Hammerstad roughness for the chosen foil) plus the dielectric loss from the field solution, as on the <Link to="/trace-loss">Trace Loss</Link> and{' '}
-        <Link to="/interface-rules">Interface Rules</Link> pages. Each ply keeps its own Dk and loss tangent from the file; Dk is moved to the loss frequency with the Djordjevic–Sarkar wideband model, taking the
+        <span>Interface Rules</span> pages. Each ply keeps its own Dk and loss tangent from the file; Dk is moved to the loss frequency with the Djordjevic–Sarkar wideband model, taking the
         file's values as given at 1 GHz (KiCad's default specification frequency) unless the file states another frequency. For a differential pair the loss is that of the odd mode, which is the differential
         insertion loss per inch.
       </p>
@@ -125,7 +125,7 @@ export function AnalysisMethod({ limits }: { limits?: ReactNode }) {
         </li>
       </ul>
       <p>
-        <b>Targets and results.</b> Each net class, split by the interface its names suggest, is matched to a target: an interface from the <Link to="/interface-rules">Interface Rules</Link> data, or a plain
+        <b>Targets and results.</b> Each net class, split by the interface its names suggest, is matched to a target: an interface from the <span>Interface Rules</span> data, or a plain
         impedance. The suggestion comes from the class and net names (USB, HDMI, PCIe, SATA, MDI/ETH, MIPI/CSI/DSI, …); an impedance written in the class name, such as <code>85Ohm_PCIE</code>, is the designer's
         target: the interface is suggested when that impedance lies inside its range and within 10 % of its nominal impedance, otherwise the class's impedance is suggested as a plain target. Change any of them under Routing targets; the choice is kept in the page address. An interface target uses its impedance range from the
         specification or vendor guide; a plain or custom target allows ±10 %. Skew is checked against the interface's intra-pair limit (a time limit through the layer delay), length against its maximum length and

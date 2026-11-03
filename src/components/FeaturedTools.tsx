@@ -10,7 +10,6 @@ const FEATURES = [
  { path: '/impedance', title: 'Trace impedance', description: 'Find the right geometry for single-ended and differential traces.', category: 'Signal integrity', color: '#3d8fe0', kind: 'impedance' },
  { path: '/stackup', title: 'PCB stackup', description: 'Build your layer stack, choose materials and plan reference planes.', category: 'Stackup', color: '#c9a227', kind: 'stackup' },
  { path: '/s-parameter-viewer', title: 'S-parameter viewer', description: 'Explore return loss, insertion loss and your channel response.', category: 'RF & measurement', color: '#5fb0d8', kind: 'response' },
- { path: '/stackup-advisor', title: 'Stackup advisor', description: 'Find a board stack that fits your thickness, layers and impedance targets.', category: 'Stackup', color: '#c9a227', kind: 'advisor' },
  { path: '/trace-width', title: 'Trace width & current', description: 'Size copper traces for current, temperature rise and voltage drop.', category: 'Power & conductors', color: '#d08a3c', kind: 'trace' },
  { path: '/via', title: 'Via calculator', description: 'Check via current capacity, resistance and high-frequency parasitics.', category: 'Power & conductors', color: '#d08a3c', kind: 'via' },
  { path: '/pdn', title: 'PDN impedance', description: 'Set your target impedance and explore decoupling resonances.', category: 'Power integrity', color: '#b07ad8', kind: 'pdn' },
@@ -90,7 +89,7 @@ function Illustration({ kind }: { kind: typeof FEATURES[number]['kind'] }) {
    <path d="M70 163h13" stroke="currentColor" strokeWidth="2"/><text x="88" y="166" className="art-note">S21</text>
    <path d="M127 163h13" stroke="#b07ad8" strokeWidth="2"/><text x="145" y="166" className="art-note">S11</text>
   </>}
-  {kind === 'advisor' && <>
+  {kind === 'stackup' && <>
    <rect x="155" y="36" width="90" height="112" rx="8" fill="var(--art-slab)" fillOpacity=".5" stroke="currentColor" strokeOpacity=".75"/>
    {[101,200,299].map((x,i)=><g key={x} opacity={i===1?1:.5}>
     {[0,1,2,3].map(layer=><g key={layer}>

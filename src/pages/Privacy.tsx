@@ -1,106 +1,18 @@
-import { Link } from 'react-router-dom';
-import { Card } from '../components/shadcn/card';
-import { useDocumentMeta } from '../components/ToolPage';
-import { APP_NAME, LEGAL_UPDATED, OPERATOR } from '../config';
-import { ANALYTICS_ID } from '../lib/analytics';
+import {Link} from 'react-router-dom';
+import {Card} from '../components/shadcn/card';
+import {useDocumentMeta} from '../components/ToolPage';
+import {OPERATOR,LEGAL_UPDATED} from '../config';
 import ContactEmail from '../components/ContactEmail';
-
-export const PRIVACY_DESCRIPTION = 'How PCB Planner handles data: no account, calculations in your browser, cookie-free page counts, and Google Analytics only with your consent.';
-
-const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-
-export default function Privacy() {
-  useDocumentMeta('Privacy Policy', PRIVACY_DESCRIPTION);
-  const mail = <ContactEmail />;
-  return (
-    <article className="document-page about-page">
-      <Card className="mx-auto max-w-[860px] border border-line bg-sheet">
-        <div className="flex h-[24px] items-center bg-panel-head px-2 font-semibold">Privacy</div>
-        <div className="prose-doc about-copy px-5 py-5">
-          <h1>Privacy policy</h1>
-          <p className="text-faint">Last updated {date(LEGAL_UPDATED)}</p>
-
-          <h2>Who is responsible</h2>
-          <p>
-            {APP_NAME} (www.pcbplanner.com) is operated by {OPERATOR.name}, {OPERATOR.country}, who is the controller under the EU General Data Protection
-            Regulation (GDPR). Contact: {mail}.
-          </p>
-
-          <h2>In short</h2>
-          <ul>
-            <li>There are no accounts, forms, comments or payments. You can use every tool without giving any personal data.</li>
-            <li>Calculations run in your browser. Files you open, such as Gerber, ZIP, Touchstone and stackup files, are read locally and never uploaded.</li>
-            <li>Analytics run only if you accept them, and you can withdraw that at any time under Help › Analytics preferences.</li>
-            <li>No data is sold, used for advertising or used for automated decisions about you.</li>
-          </ul>
-
-          <h2>Hosting</h2>
-          <p>
-            The site is hosted by Vercel Inc. (USA). Like any web server, Vercel processes your IP address, browser user agent, the page requested and the time of the
-            request to deliver the site and protect it against abuse. The legal basis is our legitimate interest in running a secure website (Art. 6(1)(f) GDPR). These
-            server logs are kept by Vercel for a limited period under its own retention rules and are not used to identify you.
-          </p>
-
-          <h2>Analytics</h2>
-          <p>
-            <b>Cookie-free page counts.</b> Vercel Web Analytics (Vercel Inc., USA) counts page views without cookies and without storing or reading anything on
-            your device, recording the page, the referring website, the country, browser and device type. It is used to see which pages are read. The legal basis
-            is our legitimate interest in running and improving the site (Art. 6(1)(f) GDPR); you can object at any time by writing to the address below.
-          </p>
-          <p>
-            <b>Google Analytics, only with your consent.</b> When you first visit, a banner asks whether we may also use Google Analytics. It is not loaded and
-            sets no cookie unless you accept.
-          </p>
-          <ul>
-            <li>
-              <b>Google Analytics 4</b> (Google Ireland Limited; Google LLC, USA) counts page views and records the page, the referring website (its domain only),
-              your approximate location, browser and device type. It sets two cookies, <code>_ga</code> and <code>_ga_{ANALYTICS_ID.replace(/^G-/, '')}</code>, which
-              store a random identifier for up to two years (browsers may shorten this). Advertising features, Google Signals and ad personalisation are switched off.
-              Event data is kept for two months.
-            </li>
-          </ul>
-          <p>
-            Calculator inputs are not sent by either service: page views contain the page path only. The legal basis for Google Analytics is your consent (Art. 6(1)(a)
-            GDPR and the rules on device storage in the ePrivacy Directive). Withdrawing consent stops further Google Analytics measurement and deletes its cookies; it
-            does not affect measurement made before. Your choice is stored in your browser and asked again after twelve months.
-          </p>
-
-          <h2>Storage in your browser</h2>
-          <p>
-            The site stores the following in your browser so that the tools work as you expect. This is necessary for the features you use and needs no consent. It
-            stays on your device and is not sent to us.
-          </p>
-          <ul>
-            <li><b>Local storage:</b> favourite tools, custom stackups, the width of the properties panel, and your analytics choice.</li>
-            <li><b>Session storage</b> (cleared when the tab closes): theme and units, open tabs and panels, calculator inputs, A/B comparison baselines, search text and stackup drafts.</li>
-            <li><b>Offline cache:</b> a service worker stores the site's code so the calculators keep working without a network connection.</li>
-          </ul>
-          <p>Gerber layers and comparison data are kept only in the current tab's memory, including when switching tools. They are cleared on reload or with the viewer's Clear controls; file contents and filenames are not sent to analytics.</p>
-          <p>You can delete all of this at any time by clearing this site's data in your browser settings.</p>
-
-          <h2>Transfers outside the EU</h2>
-          <p>
-            Google and Vercel may process data in the United States. These transfers rely on the EU-US Data Privacy Framework or on the European Commission's Standard
-            Contractual Clauses, as described in their privacy terms:{' '}
-            <a href="https://business.safety.google/privacy/" target="_blank" rel="noopener noreferrer">Google</a>,{' '}
-            <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">Vercel</a>.
-          </p>
-
-          <h2>Your rights</h2>
-          <p>
-            Under the GDPR you can ask for access to, correction or deletion of your personal data, restrict or object to its processing, receive it in a portable form,
-            and withdraw your consent at any time. Because analytics data is pseudonymous and the site has no accounts, we may not be able to link it to you. Write to{' '}
-            {mail}. You also have the right to lodge a complaint with a supervisory authority; in Romania this is the ANSPDCP (
-            <a href="https://www.dataprotection.ro" target="_blank" rel="noopener noreferrer">www.dataprotection.ro</a>).
-          </p>
-
-          <h2>Changes</h2>
-          <p>
-            If the services or purposes described here change, this page is updated and the analytics question is asked again. See also the{' '}
-            <Link to="/terms">terms of use</Link>.
-          </p>
-        </div>
-      </Card>
-    </article>
-  );
-}
+import {useState} from 'react';
+import {readAnalyticsChoice,saveAnalyticsChoice} from '../lib/analytics';
+export const PRIVACY_DESCRIPTION='How PCB Planner handles hosting requests, optional page counts and local design files and storage.';
+export default function Privacy(){const [counts,setCounts]=useState(()=>readAnalyticsChoice()==='accepted');useDocumentMeta('Privacy policy',PRIVACY_DESCRIPTION);return <article className="document-page about-page"><Card className="mx-auto max-w-[860px] border border-line bg-sheet"><div className="prose-doc about-copy px-5 py-5">
+<h1>Privacy policy</h1><p>Updated {LEGAL_UPDATED}</p>
+<h2>Operator and contact</h2><p>PCB Planner is operated personally by {OPERATOR.name}, {OPERATOR.country}. The operator is the controller for personal data processed to run this website. Contact: <ContactEmail />.</p>
+<h2>Calculations and design files</h2><p>Calculations and parsing run in your browser. Files you choose in the KiCad project, Gerber or Touchstone tools are processed locally; the app does not upload their contents to a calculation server. There are no accounts, advertising, payments, contact forms or public user posts.</p><p>Calculator addresses can contain input settings. Opening or sharing such an address sends its URL to the web host and to anyone you share it with; it can also remain in browser history. Do not put personal, confidential or sensitive information in shared calculator settings. Uploaded board or measurement files are not attached to these links.</p>
+<h2>Hosting</h2><p>Vercel hosts the website and processes network information needed to deliver and protect it, including IP address, browser/request information, requested URL and request time. Our basis is the legitimate interest in operating a secure, functioning website (GDPR Article 6(1)(f)). Hosting and security data are retained according to Vercel's applicable service and security retention arrangements. We do not use hosting records to profile visitors.</p>
+<h2>Cookie-free page counts</h2><p>Vercel Web Analytics counts visits by default without an acceptance banner. Its purpose is to understand which tools are used and improve this free site. You can object and disable page counts below or from Help → Disable page counts. The calculators remain available. Disabling stops new page-count events; it does not undo earlier processing. Google Analytics is not loaded by this version.</p><p>Optional page counts record the page path, referral information, time and approximate country/browser/device information. We strip the query string and fragment from the event page URL, including campaign parameters. Do not send personal information in links or referring pages. Vercel describes its visitor counts as aggregated and cookie-free, with visitor hashes discarded after 24 hours. This is different from the retention of aggregate reporting data. To the extent this processing involves personal data, the basis relied on is our legitimate interest in understanding and improving this site (GDPR Article 6(1)(f)). No advertising or cross-site profiles are used. See <a href="https://vercel.com/docs/analytics/privacy-policy" target="_blank" rel="noopener noreferrer">Vercel's analytics privacy information</a>.</p>
+<p><button type="button" className="btn" aria-pressed={!counts} onClick={()=>{saveAnalyticsChoice(counts?'declined':'accepted');setCounts(!counts);}}>{counts?'Disable page counts on this browser':'Enable page counts on this browser'}</button></p><p role="status">Page counts are {counts?'enabled':'disabled'} on this browser.</p><h2>Storage on your device</h2><ul><li>Local storage: favourites, your saved custom stackups, layout preferences and the analytics choice. The page-count opt-out remains until you change it or clear site data.</li><li>Session storage: calculator inputs, comparison baselines, editor drafts, open tools and view settings. These normally clear when the browser session ends.</li><li>KiCad project storage: when IndexedDB is available, raw board and project text, filenames and layer-role settings persist locally so you can return to your work. Close the project to clear its saved project data; clearing this site's browser data removes all local copies. If persistent storage is unavailable, the app uses a temporary in-memory fallback.</li><li>Gerber and Touchstone contents are held in the active browser session's memory. Clear/close controls or reloading clear the respective in-memory file data.</li><li>The optional offline app cache stores application code and static resources. It contains no server-synced personal workspace.</li></ul><p>This storage supports the features you request. Clearing the site's data in browser settings removes saved work and preferences; export anything you want to keep first.</p>
+<h2>Recipients and international processing</h2><p>Vercel Inc. provides hosting and optional analytics and may process requests outside the EEA, including in the United States. Applicable safeguards are described in <a href="https://vercel.com/legal/dpa" target="_blank" rel="noopener noreferrer">Vercel's Data Processing Addendum</a> and <a href="https://vercel.com/legal/privacy-notice" target="_blank" rel="noopener noreferrer">privacy notice</a>. We do not sell visitor data or use it for advertising or automated decisions about you.</p>
+<h2>Your rights</h2><p>Where applicable, you can request access, correction, deletion, restriction or portability, object to processing based on legitimate interests, and withdraw consent. Contact <ContactEmail />. Aggregated analytics and the lack of accounts may mean we cannot associate a record with you. You can complain to the Romanian supervisory authority, <a href="https://www.dataprotection.ro" target="_blank" rel="noopener noreferrer">ANSPDCP</a>, or another competent supervisory authority.</p><p>See also the <Link to="/terms">terms of use</Link>.</p>
+</div></Card></article>;}

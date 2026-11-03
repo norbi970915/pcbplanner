@@ -1,5 +1,5 @@
 // Line design on a stackup layer: geometry conversion, closed-form first guess
-// and the field-solver root find used by the advisor and the stack manager.
+// and the field-solver root find used by the stackup editor.
 import { microstripHJ, striplineAsym } from './closedform';
 import { solve, type Accuracy, type Geometry } from './fieldsolver';
 import type { StackupGeometry } from './stackups';

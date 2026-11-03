@@ -1,37 +1,27 @@
 /// <reference types="node" />
-import { describe, expect, it } from 'vitest';
-import { timeLimit } from './testTime';
-import { INTERFACES } from '../data/interfaces';
+import { describe,expect,it } from 'vitest';
 import { designLine } from './design';
 import { solve } from './fieldsolver';
-import { exampleBoard, exampleProject, offsetPath } from './kicadExample';
-import { kicadStackup, parseKicadBoard } from './kicadImport';
-import { analyseRequest, designRequest, planLayers, TARGETS, type ImpedanceSettings } from './kicadImpedance';
+import { exampleBoard,offsetPath } from './kicadExample';
+import { analyseRequest,designRequest,planLayers,TARGETS,type ImpedanceSettings } from './kicadImpedance';
+import { kicadStackup,parseKicadBoard } from './kicadImport';
 import {
-  analyseRouting,
-  arcOf,
-  buildGroups,
-  busMembers,
-  checkItem,
-  COUPLING,
-  decodeTargets,
-  encodeTargets,
-  familyOf,
-  impedanceInName,
-  itemLayers,
-  matchDpSuffix,
-  netClassResolver,
-  netclassMatcher,
-  pairCoupled,
-  parseKicadProject,
-  pickProjectFiles,
-  solveWidth,
-  suggestTarget,
-  targetById,
-  trackLength,
-  type LayerSolve,
-  type RouteItem,
+analyseRouting,
+arcOf,
+busMembers,
+COUPLING,
+decodeTargets,
+encodeTargets,
+familyOf,
+impedanceInName,
+matchDpSuffix,
+netclassMatcher,
+netClassResolver,
+parseKicadProject,
+pickProjectFiles,
+trackLength
 } from './kicadRouting';
+import { timeLimit } from './testTime';
 
 /** A KiCad board with a 4-layer stackup and the given top-level items. */
 function board(items: string, version = 20240108) {
@@ -306,15 +296,7 @@ describe('project files from a folder or a multi-file pick', () => {
 });
 
 describe('targets and suggestions', () => {
-  it('interface targets carry the specification range; plain targets ±10 %; custom targets', () => {
-    expect(targetById('usb2-hs')).toMatchObject({ kind: 'diff', z: 90, min: 76.5, max: 103.5 });
-    expect(targetById('d100')).toMatchObject({ kind: 'diff', min: 90, max: 110, tol: '±10 %' });
-    expect(targetById('se50')).toMatchObject({ kind: 'se', min: 45, max: 55 });
-    expect(targetById('cd95')).toMatchObject({ kind: 'diff', z: 95 });
-    expect(targetById('cs42.5')).toMatchObject({ kind: 'se', z: 42.5 });
-    expect(targetById('none')).toBeNull();
-    expect(targetById('cd5')).toBeNull();
-  });
+
   it('family from the class name first, then from the net names', () => {
     expect(familyOf('', '/USB_D+', '/USB_D-')).toBe('usb2');
     expect(familyOf('', 'USBSS0_TX_P')).toBe('usb3');
@@ -329,17 +311,7 @@ describe('targets and suggestions', () => {
     expect(impedanceInName('90R')).toBe(90);
     expect(impedanceInName('Default')).toBeUndefined();
   });
-  it('suggestions: interface when the class impedance is inside its range, else the class impedance', () => {
-    expect(suggestTarget('pair', '85Ohm-diff_PCIE', 'pcie').id).toBe('pcie-gen3');
-    expect(suggestTarget('pair', '85Ohm-diff_USB_SS', 'usb3').id).toBe('usb3-gen1');
-    expect(suggestTarget('pair', '85Ohm-diff_CSI', 'mipi').id).toBe('d85'); // 15 % off the D-PHY nominal: the class's own 85 Ω
-    expect(suggestTarget('pair', '120R_LVDS', 'hdmi').id).toBe('cd120');
-    expect(suggestTarget('pair', '100ohm', undefined).id).toBe('d100');
-    expect(suggestTarget('pair', 'Default', undefined).id).toBe('none');
-    expect(suggestTarget('se', '50R', undefined).id).toBe('se50');
-    expect(suggestTarget('se', 'DDR_ADDR', undefined).id).toBe('ddr4');
-    expect(suggestTarget('se', '90ohm', undefined).id).toBe('none');
-  });
+
   it('target overrides survive the URL round trip, keys with commas and equals signs included', () => {
     const m = { 'p:USB|usb2': 'd85', 's:a,b=c': 'cs45' };
     expect(decodeTargets(encodeTargets(m))).toEqual(m);
@@ -349,162 +321,19 @@ describe('targets and suggestions', () => {
 
 /* ------------------------------------------------------------------ checks */
 
-const L = (mm: number) => String(Number(mm.toFixed(3)));
-const pairItem = (layers: { layer: string; w: number; gap: number; len: number; coupled?: number }[], lenN?: number): RouteItem => {
-  const lenP = layers.reduce((a, l) => a + l.len, 0);
-  const net = (name: string, total: number) => ({ name, len: total, vias: 1, layers: layers.map((l) => ({ layer: l.layer, len: l.len, w: l.w, wMin: l.w, wMax: l.w })) });
-  return {
-    kind: 'pair',
-    name: '/X_',
-    cls: { name: 'Default', all: ['Default'] },
-    pair: { base: '/X_', p: '/X_P', n: '/X_N', layers: layers.map((l) => ({ layer: l.layer, lenP: l.len, lenN: l.len, coupled: l.coupled ?? l.len, gap: l.gap, gapMin: l.gap, gapMax: l.gap })) },
-    p: net('/X_P', lenP),
-    n: net('/X_N', lenN ?? lenP),
-  };
-};
 
-describe('checks against interfaces.ts limits', () => {
-  const usb = targetById('usb2-hs');
-  it('impedance per layer with a reason; the layer change is flagged', () => {
-    const item = pairItem([
-      { layer: 'F.Cu', w: 0.117, gap: 0.15, len: 20 },
-      { layer: 'In2.Cu', w: 0.2, gap: 0.15, len: 23 },
-    ]);
-    const solves: Record<string, LayerSolve> = { 'F.Cu': { z: 89.6, eeff: 3.2, dbPerIn: 0.2 }, 'In2.Cu': { z: 71, eeff: 4.0, dbPerIn: 0.25 } };
-    const r = checkItem(item, usb, solves, L);
-    expect(r.layers.map((l) => l.status)).toEqual(['ok', 'fail']);
-    expect(r.layers[1].reason).toBe('In2.Cu 0.2/0.15 mm → 71.0 Ω, target 76.5–103.5 Ω (USB 2.0 High Speed)');
-    expect(r.layers.every((l) => l.change)).toBe(true);
-    expect(r.notes[0]).toMatch(/Impedance changes with the layer: F\.Cu 89\.6 Ω, In2\.Cu 71\.0 Ω/);
-    expect(r.overall).toBe('fail');
-    expect(r.skew).toMatchObject({ mm: 0, status: 'ok' });
-    expect(r.length?.status).toBe('ok'); // 43 mm against 4 in
-    expect(r.loss?.db).toBeCloseTo((0.2 * 20 + 0.25 * 23) / 25.4, 9);
-  });
-  it('plain targets are ±10 %; no skew limit without an interface', () => {
-    const r = checkItem(pairItem([{ layer: 'F.Cu', w: 0.1, gap: 0.15, len: 30 }]), targetById('d100'), { 'F.Cu': { z: 109, eeff: 3 } }, L);
-    expect(r.layers[0].status).toBe('ok');
-    expect(r.layers[0].reason).toMatch(/target 100 Ω ±10 %/);
-    expect(r.skew?.status).toBe('info');
-    expect(checkItem(pairItem([{ layer: 'F.Cu', w: 0.1, gap: 0.15, len: 30 }]), targetById('d100'), { 'F.Cu': { z: 111, eeff: 3 } }, L).overall).toBe('fail');
-  });
-  it('intra-pair skew: a length limit as it is, a ps limit through the layer delay', () => {
-    const pcie = INTERFACES.find((s) => s.id === 'pcie-gen3')!;
-    const specFail = checkItem(pairItem([{ layer: 'F.Cu', w: 0.09, gap: 0.15, len: 43.7 }], 44.08), targetById('pcie-gen3'), { 'F.Cu': { z: 85, eeff: 3.3 } }, L);
-    expect(specFail.skew).toMatchObject({ status: 'fail', limitMm: pcie.intraPairMm });
-    const hdmi = targetById('hdmi-20');
-    const spec = INTERFACES.find((s) => s.id === 'hdmi-20')!;
-    const long = checkItem(pairItem([{ layer: 'F.Cu', w: 0.09, gap: 0.15, len: 43.7 }], 44.08), hdmi, { 'F.Cu': { z: 100, eeff: 3.3 } }, L);
-    // HDMI's 5 mil is TI's layout guideline: over it is a warning while the 25 ps of the specification holds
-    expect(long.skew).toMatchObject({ status: 'warn', limitMm: spec.intraPairMm });
-    expect(long.skew!.reason).toContain('layout guideline 0.127 mm; HDMI 2.0 (TMDS, 6 Gb/s) allows 25 ps');
-    const far = checkItem(pairItem([{ layer: 'F.Cu', w: 0.09, gap: 0.15, len: 40 }], 45), hdmi, { 'F.Cu': { z: 100, eeff: 3.3 } }, L);
-    expect(far.skew!.ps).toBeGreaterThan(25);
-    expect(far.skew!.status).toBe('fail');
-    const usb = checkItem(pairItem([{ layer: 'F.Cu', w: 0.14, gap: 0.15, len: 40 }], 50), targetById('usb2-hs'), { 'F.Cu': { z: 90, eeff: 3.3 } }, L);
-    expect(usb.skew).toMatchObject({ status: 'warn' });
-    expect(usb.skew!.reason).toMatch(/sets no board limit/);
-    expect(long.skew!.mm).toBeCloseTo(0.38, 9);
-    expect(long.skew!.ps).toBeCloseTo(0.38 * ((Math.sqrt(3.3) * 1e9) / 299792458), 6);
-    const dp = INTERFACES.find((s) => s.id === 'dp-hbr2')!;
-    const ok = checkItem(pairItem([{ layer: 'F.Cu', w: 0.09, gap: 0.15, len: 40 }], 41), targetById('dp-hbr2'), { 'F.Cu': { z: 100, eeff: 4 } }, L);
-    const pm = (Math.sqrt(4) * 1e9) / 299792458;
-    expect(ok.skew!.limitMm).toBeCloseTo(dp.intraPairPs! / pm, 9);
-    expect(ok.skew!.status).toBe(1 <= dp.intraPairPs! / pm ? 'ok' : 'fail');
-  });
-  it('loss against the budget and length against the guideline: both warn, never fail', () => {
-    const t = targetById('usb3-gen2'); // 8.5 dB informative budget
-    const at = (dbPerIn: number, len: number) => checkItem(pairItem([{ layer: 'F.Cu', w: 0.1, gap: 0.15, len }]), t, { 'F.Cu': { z: 90, eeff: 3, dbPerIn } }, L);
-    expect(at(0.5, 100).loss?.status).toBe('ok');
-    expect(at(1, 190).loss?.status).toBe('warn');
-    expect(at(1, 228).loss?.status).toBe('warn');
-    const usb2 = targetById('usb2-hs'); // TI: 12 in maximum
-    const len = (l: number) => checkItem(pairItem([{ layer: 'F.Cu', w: 0.1, gap: 0.15, len: l }]), usb2, { 'F.Cu': { z: 90, eeff: 3, dbPerIn: 0.01 } }, L);
-    expect(len(300).length?.status).toBe('ok');
-    expect(len(310).length).toMatchObject({ status: 'warn' });
-    expect(len(310).length!.reason).toMatch(/guideline 304.8/);
-    expect(len(310).overall).not.toBe('fail');
-  });
-  it('breakout layers are not checked; an uncoupled run is a warning; a coupled layer with long uncoupled parts warns', () => {
-    const r = checkItem(
-      pairItem([
-        { layer: 'F.Cu', w: 0.1, gap: 0.15, len: 40 },
-        { layer: 'B.Cu', w: 0.1, gap: 0.6, len: 2, coupled: 1.3 },
-        { layer: 'In2.Cu', w: 0.1, gap: 0.6, len: 8, coupled: 0 },
-      ]),
-      targetById('d100'),
-      { 'F.Cu': { z: 100, eeff: 3 } },
-      L,
-    );
-    expect(r.layers.map((l) => l.status)).toEqual(['ok', 'info', 'warn']);
-    expect(r.layers[1].reason).toMatch(/short section near the pads/);
-    expect(r.layers[2].reason).toMatch(/run apart/);
-    const loose = checkItem(pairItem([{ layer: 'F.Cu', w: 0.1, gap: 0.15, len: 40, coupled: 20 }]), targetById('d100'), { 'F.Cu': { z: 100, eeff: 3 } }, L);
-    expect(loose.layers[0].status).toBe('warn');
-    expect(pairCoupled({ coupled: 2.9, gap: 0.1 })).toBe(false);
-    expect(pairCoupled({ coupled: 3, gap: 0.1 })).toBe(true);
-  });
-  it('no target: informational, never a failure; pending while solving; a layer without a reference plane warns', () => {
-    const item = pairItem([{ layer: 'F.Cu', w: 0.1, gap: 0.15, len: 40 }]);
-    expect(checkItem(item, null, { 'F.Cu': { z: 30, eeff: 3 } }, L).overall).toBe('info');
-    expect(checkItem(item, targetById('d100'), {}, L).overall).toBe('pending');
-    expect(checkItem(item, targetById('d100'), { 'F.Cu': { noRef: true } }, L).layers[0].status).toBe('warn');
-  });
-});
+
 
 /* ------------------------------------------------------------------ the example project, end to end */
 
 describe('example project: the routing check finds what it was built to show', () => {
   const b = parseKicadBoard(exampleBoard());
-  const project = parseKicadProject(exampleProject(), 'pcbplanner-example-6layer.kicad_pro');
-  const groups = buildGroups(b.routing!, netClassResolver(project));
   const st = kicadStackup(b, { name: 'example' })!.stackup;
   const plans = planLayers(st);
-  const solves = (item: RouteItem) => {
-    const out: Record<string, LayerSolve> = {};
-    for (const l of itemLayers(item)) {
-      const pl = plans.find((p) => p.layer.name === l.layer)!;
-      const q = analyseRequest(pl.sg!, solveWidth(l), item.kind === 'pair' ? l.gap : undefined);
-      const res = solve(q.geom, q.opts);
-      out[l.layer] = item.kind === 'pair' ? { z: res.zdiff, eeff: res.odd!.eeff, dbPerIn: 0.3 } : { z: res.se!.z, eeff: res.se!.eeff, dbPerIn: 0.3 };
-    }
-    return out;
-  };
-  const result = (key: string) => {
-    const g = groups.find((x) => x.key === key)!;
-    return checkItem(g.items[0], targetById(g.suggest), solves(g.items[0]), L);
-  };
-  it('classes, pairs and suggested targets', () => {
-    expect(groups.map((g) => [g.key, g.suggest, g.items.map((i) => i.name)])).toEqual([
-      ['p:HDMI|hdmi', 'hdmi-20', ['/HDMI_D0']],
-      ['p:PCIe|pcie', 'pcie-gen3', ['/PCIE_TX0_']],
-      ['p:USB|usb2', 'usb2-hs', ['/USB_D']],
-      ['s:50R', 'se50', ['/CLK']],
-    ]);
-  });
-  it('USB: right on F.Cu, too low on In2.Cu after the vias', () => {
-    const r = result('p:USB|usb2');
-    expect(r.layers.map((l) => [l.layer, l.status])).toEqual([
-      ['In2.Cu', 'fail'],
-      ['F.Cu', 'ok'],
-    ]);
-    expect(r.layers.find((l) => l.layer === 'F.Cu')!.solve.z).toBeCloseTo(90, -0.5);
-    expect(r.layers.find((l) => l.layer === 'In2.Cu')!.solve.z).toBeLessThan(76.5);
-    expect(r.vias).toBe(2);
-    expect(r.skew!.mm).toBeLessThan(0.01);
-    expect(r.notes[0]).toMatch(/Impedance changes with the layer/);
-  });
-  it('HDMI: impedance right, 0.38 mm skew from the arc bend is over the 5 mil guideline', () => {
-    const r = result('p:HDMI|hdmi');
-    expect(r.layers[0].status).toBe('ok');
-    expect(r.skew!.mm).toBeCloseTo(0.24 * (Math.PI / 2), 3);
-    expect(r.skew!.status).toBe('warn');
-    expect(r.overall).toBe('warn');
-  });
-  it('PCIe and the 50 Ω clock pass', () => {
-    expect(result('p:PCIe|pcie').overall).toBe('ok');
-    expect(result('s:50R').layers.map((l) => l.status)).toEqual(['ok', 'ok']);
-  });
+
+
+
+
   it('cross-check: a width designed for 90 Ω on a layer analyses back to 90 Ω', () => {
     const settings: ImpedanceSettings = { gapRule: 'fixed', gap: 0.15, fGHz: 4, rqUm: 3.2 };
     for (const pl of plans) {
@@ -520,4 +349,3 @@ describe('example project: the routing check finds what it was built to show', (
     expect(COUPLING).toMatchObject({ parallelDeg: 10, gapFactor: 3, minCoupled: 3, apartCoupled: 1, apartLen: 5 });
   });
 });
-

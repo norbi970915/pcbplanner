@@ -29,7 +29,7 @@ const L = (mm: number) => mm.toFixed(4);
 /** What /kicad-project builds before it solves: detected roles, kicadStackup, calcStackup with the mask switch, planLayers. */
 function pagePlans(mask: boolean, roles?: Record<string, 'plane' | 'signal'>) {
   const r = roles ?? Object.fromEntries(Object.entries(guessRoles(board)).map(([k, g]) => [k, g.role]));
-  const st = kicadStackup(board, { name: 'pcbplanner-example-6layer (KiCad)', roles: r })!.stackup;
+  const st = kicadStackup(board, { name: 'pcbplanner-training-6layer (KiCad)', roles: r })!.stackup;
   return planLayers(calcStackup(st, mask));
 }
 
@@ -93,9 +93,9 @@ describe('net classes, nets and pairs', () => {
   it('nets and pairs lists', () => {
     expect(nets(data).find((n) => n.name === '/USB_D+')).toMatchObject({ cls: 'USB', pair: '/USB_D', layers: ['In2.Cu', 'F.Cu'] });
     expect(pairs(data).map((p) => [p.name, p.cls, p.suggested?.id])).toEqual([
-      ['/HDMI_D0', 'HDMI', 'hdmi-20'],
-      ['/PCIE_TX0_', 'PCIe', 'pcie-gen3'],
-      ['/USB_D', 'USB', 'usb2-hs'],
+      ['/HDMI_D0', 'HDMI', undefined],
+      ['/PCIE_TX0_', 'PCIe', undefined],
+      ['/USB_D', 'USB', undefined],
     ]);
   });
 
@@ -172,7 +172,7 @@ describe('picker values and the Impedance Calculator', () => {
     const { r } = appliedZ('/USB_D', 'F.Cu');
     const g = layerGeometry(data, 'F.Cu')!;
     const l = pairSummary(data, '/USB_D')!.layers.find((x) => x.layer === 'F.Cu')!;
-    expect(r.patch).toMatchObject({ type: 'microstrip', h: g.sg.h, er: g.sg.er, t: g.sg.t, mask: true, c1: g.sg.mask!.c1, c2: g.sg.mask!.c2, erm: g.sg.mask!.er, etch: ETCH, acc: ACCURACY, mode: 'diff', target: 90 });
+    expect(r.patch).toMatchObject({ type: 'microstrip', h: g.sg.h, er: g.sg.er, t: g.sg.t, mask: true, c1: g.sg.mask!.c1, c2: g.sg.mask!.c2, erm: g.sg.mask!.er, etch: ETCH, acc: ACCURACY, mode: 'diff', target: 100 });
     expect(r.patch.w).toBeCloseTo(l.wSolve, 5);
     expect(r.patch.s).toBeCloseTo(l.gap!, 5);
   });

@@ -4,6 +4,9 @@
 import { execSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {createHash} from 'node:crypto';
+const fallback=JSON.parse(readFileSync('licenses/fallback-notices.json','utf8'));
+const fallbackText=(key)=>{const rec=fallback[key];if(!rec)throw new Error('Missing reviewed dependency notice: '+key);const data=readFileSync(rec.file);if(createHash('sha256').update(data).digest('hex')!==rec.sha256)throw new Error('Notice hash mismatch: '+key);return data.toString('utf8').trim();};
 
 let listing;
 try {
@@ -23,7 +26,7 @@ for (const dir of dirs) {
   const key = `${pkg.name}@${pkg.version}`;
   if (seen.has(key)) continue;
   const licenceFile = readdirSync(dir).find((f) => /^(licen[cs]e|copying)(\.(md|txt))?$/i.test(f));
-  const text = licenceFile ? readFileSync(join(dir, licenceFile), 'utf8').trim() : `License: ${typeof pkg.license === 'string' ? pkg.license : JSON.stringify(pkg.license ?? 'see package')}`;
+  const text = licenceFile ? readFileSync(join(dir, licenceFile), 'utf8').trim() : fallbackText(key);
   seen.set(key, { name: pkg.name, version: pkg.version, license: typeof pkg.license === 'string' ? pkg.license : '', text });
 }
 if (seen.size === 0) throw new Error('gen-licenses: no production dependencies found; is node_modules installed?');

@@ -1,22 +1,15 @@
-// Electrical clearance of high-voltage nets on a KiCad board against IPC-2221 Table 6-1.
-//
-// Every piece of copper on a layer becomes thick segments: a track is its centre line with half its width, a
-// via a point with half its diameter, a round pad a point with its radius, any other pad and every zone fill
-// the edges of its outline. The gap between two pieces is the distance between their segments less the two
-// half widths, measured exactly. For each net given a voltage, the closest copper of every other net on the
-// same layer is found and compared with the spacing Table 6-1 asks for the voltage between the two nets
-// (nets given no voltage are at 0 V): column B1 on inner layers, B2 (uncoated) or B4 (permanent polymer
-// coating) on the outer ones. Spacing through the laminate between layers is not checked.
-import { ipc2221Spacing, type SpacingColumn } from '../data/ipc2221Spacing';
+// Same-layer copper measurements against an explicit user-entered target. No standards lookup.
 import { padPolygon, type BoardDrawing } from './kicadDrawing';
 import { arcOf } from './kicadRouting';
 
-export type OuterCoating = 'B2' | 'B4';
+export type OuterCoating = 'user';
+type SpacingColumn = 'user';
 
 export interface ClearanceRequest {
   d: Pick<BoardDrawing, 'copper' | 'tracks' | 'vias' | 'pads' | 'fills'>;
   volts: { net: string; v: number }[]; // peak voltage of each high-voltage net, to the 0 V of the nets left out
-  outer: OuterCoating;
+  outer?: string;
+  requiredMm: number;
 }
 
 export interface ClearanceFinding {
@@ -36,7 +29,7 @@ export interface ClearanceFinding {
 export interface ClearanceResult {
   /** The closest approach of each high-voltage net to each other net on each layer (within the search). */
   pairs: ClearanceFinding[];
-  /** The pairs closer than the table allows, the worst margin first. */
+  /** The pairs closer than the user target allows, the worst margin first. */
   violations: ClearanceFinding[];
   /** Per high-voltage net and layer, its closest approach to any other net. */
   closest: ClearanceFinding[];
@@ -140,22 +133,21 @@ function layerSegments(d: ClearanceRequest['d']): Map<string, Seg[]> {
   return out;
 }
 
-const outerOf = (copper: string[], layer: string) => layer === copper[0] || layer === copper[copper.length - 1];
 
 export function checkClearance(req: ClearanceRequest): ClearanceResult {
   const { d } = req;
+  if (!Number.isFinite(req.requiredMm) || req.requiredMm <= 0 || req.requiredMm > 100) throw new Error('Enter a spacing target above 0 and at most 100 mm.');
   const volts = new Map(req.volts.filter((x) => Number.isFinite(x.v)).map((x) => [x.net, x.v]));
   const vOf = (net: string) => volts.get(net) ?? 0;
   const pairs = new Map<string, ClearanceFinding>();
   let checked = 0;
   const segs = layerSegments(d);
   for (const [layer, list] of segs) {
-    const column: SpacingColumn = outerOf(d.copper, layer) ? req.outer : 'B1';
+    const column: SpacingColumn = 'user';
     const hv = list.filter((s) => volts.has(s.net));
     if (!hv.length) continue;
-    // the widest gap the table could ask of this layer: the largest voltage difference to anything
-    const vs = [...volts.values(), 0];
-    const reach = ipc2221Spacing(Math.max(...vs) - Math.min(...vs), column) + 2; // and 2 mm more, to report the closest copper
+    // the widest gap the user target asks of this layer: the largest voltage difference to anything
+    const reach = req.requiredMm + 2; // and 2 mm more, to report the closest copper
     // a grid of the other pieces near the high-voltage copper
     let x0 = Infinity;
     let y0 = Infinity;
@@ -223,7 +215,7 @@ export function checkClearance(req: ClearanceRequest): ClearanceResult {
               layer,
               column,
               dv,
-              required: ipc2221Spacing(dv, column),
+              required: req.requiredMm,
               gap,
               x1: q.cx + ux * s.r,
               y1: q.cy + uy * s.r,

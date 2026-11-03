@@ -34,11 +34,9 @@ import {
   SheetDescription,
 } from './shadcn/sheet';
 import { ToolsNavigation } from './ToolsNavigation';
-import { GUIDES } from '../guides/registry';
 import {
   ANALYTICS_CONSENT_KEY,
   disableAnalytics,
-  enableAnalytics,
   isAnalyticsHost,
   readAnalyticsChoice,
   saveAnalyticsChoice,
@@ -57,14 +55,11 @@ const PANELS_KEY = 'pcbtk-panels';
 
 function beforeVercelSend(event: BeforeSendEvent): BeforeSendEvent | null {
   // automated browsers (the site's own end-to-end tests, crawlers driving a browser) are not visitors
-  if (typeof navigator !== 'undefined' && navigator.webdriver) return null;
+  if (readAnalyticsChoice() !== 'accepted' || (typeof navigator !== 'undefined' && navigator.webdriver)) return null;
   try {
     const url = new URL(event.url, window.location.origin);
-    // calculator inputs live in the query string and are never sent; campaign tags (utm_*) are kept so link sources can be measured
-    const keep = new URLSearchParams();
-    for (const [k, v] of url.searchParams) if (/^utm_(source|medium|campaign|content|term)$/.test(k)) keep.set(k, v.slice(0, 100));
-    const qs = keep.toString();
-    return { ...event, url: url.origin + url.pathname + (qs ? `?${qs}` : '') };
+    // Page-count events never include input query values, campaign values or fragments.
+    return { ...event, url: url.origin + url.pathname };
   } catch {
     return null;
   }
@@ -174,12 +169,7 @@ export function Layout() {
   const [headEl, setHeadEl] = useState<HTMLElement | null>(null);
   const [analyticsChoice, setAnalyticsChoice] =
     useState<AnalyticsChoice | null>(readAnalyticsChoice);
-  const [consentOpen, setConsentOpen] = useState(
-    () => readAnalyticsChoice() === null,
-  );
-  const consentButtonRef = useRef<HTMLButtonElement>(null);
   const mainRef = useRef<HTMLElement>(null);
-  const lastPageView = useRef<string | null>(null);
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
   const actions = useRef<ToolActions | null>(null);
   const setActions = useCallback((a: ToolActions | null) => {
@@ -191,71 +181,23 @@ export function Layout() {
   const path = loc.pathname;
   const focusMode = focusPath === path && ['/kicad-project', '/gerber-viewer'].includes(path);
   const toggleFocus = useCallback(() => setFocusPath(previous => previous === path ? null : path), [path]);
+  useEffect(() => { disableAnalytics(true); }, []);
   useEffect(() => {
     if (analyticsChoice === 'accepted') return;
     disableAnalytics(analyticsChoice === 'declined');
-    lastPageView.current = null;
   }, [analyticsChoice]);
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
       if (event.key !== ANALYTICS_CONSENT_KEY && event.key !== null) return;
       const choice = readAnalyticsChoice();
       setAnalyticsChoice(choice);
-      setConsentOpen(choice === null);
     };
+    const onPreference=()=>setAnalyticsChoice(readAnalyticsChoice());
+    window.addEventListener('pcbplanner-analytics-preference',onPreference);
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    return () => {window.removeEventListener('storage',onStorage);window.removeEventListener('pcbplanner-analytics-preference',onPreference);};
   }, []);
-  useEffect(() => {
-    if (consentOpen) consentButtonRef.current?.focus();
-  }, [consentOpen]);
-  useEffect(() => {
-    // Query parameters contain calculator inputs, and change while typing.
-    // Count route changes only; send a path-only location to Analytics.
-    if (analyticsChoice !== 'accepted' || !enableAnalytics()) return;
-    const timer = window.setTimeout(() => {
-      const pageLocation = window.location.origin + path;
-      if (lastPageView.current === pageLocation) return;
-      const gtag = (window as Window & { gtag?: (...args: unknown[]) => void })
-        .gtag;
-      if (!gtag) return;
-      const title =
-        toolByPath(path)?.title ??
-        GUIDES.find((guide) => guide.path === path)?.seoTitle ??
-        (path === '/'
-          ? 'PCB impedance, stackup and design calculators'
-          : path === '/tools'
-            ? 'All PCB Tools'
-            : path === '/schematic'
-              ? 'Schematic Design'
-              : path === '/guides'
-                ? 'PCB Design Guides'
-                : path === '/about'
-                  ? `About ${APP_NAME}`
-                  : document.title);
-      const pageTitle = title.endsWith(` – ${APP_NAME}`)
-        ? title
-        : `${title} – ${APP_NAME}`;
-      // our own pages as origin + path; other sites as their origin only (no paths or queries)
-      let pageReferrer = lastPageView.current ?? document.referrer;
-      if (pageReferrer) {
-        try {
-          const referrer = new URL(pageReferrer);
-          pageReferrer = referrer.origin === window.location.origin ? referrer.origin + referrer.pathname : referrer.origin;
-        } catch {
-          pageReferrer = '';
-        }
-      }
-      gtag('set', { page_location: pageLocation, page_title: pageTitle });
-      gtag('event', 'page_view', {
-        page_location: pageLocation,
-        page_title: pageTitle,
-        page_referrer: pageReferrer,
-      });
-      lastPageView.current = pageLocation;
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [path, analyticsChoice]);
+
   const known =
     path === '/' ||
     path === '/tools' ||
@@ -306,7 +248,6 @@ export function Layout() {
     if (choice === 'declined') disableAnalytics(true);
     saveAnalyticsChoice(choice);
     setAnalyticsChoice(choice);
-    setConsentOpen(false);
   };
   const tabId = (p: string) =>
     `tool-tab-${p === '/' ? 'home' : p.slice(1).replaceAll('/', '-')}`;
@@ -499,9 +440,7 @@ export function Layout() {
             <div className="menu-sep" />
             <Item onClick={run(() => navigate('/privacy'))}>Privacy policy</Item>
             <Item onClick={run(() => navigate('/terms'))}>Terms of use</Item>
-            <Item onClick={run(() => setConsentOpen(true))}>
-              Analytics preferences
-            </Item>
+            <Item onClick={run(()=>chooseAnalytics(analyticsChoice==='accepted'?'declined':'accepted'))}>{analyticsChoice==='accepted'?'Disable page counts':'Enable page counts'}</Item>
           </Menu>
           <Link
             to="/schematic"
@@ -696,8 +635,7 @@ export function Layout() {
             Panels
           </button>
         </div>
-        {/* Vercel Web Analytics sets no cookies and stores nothing on the device, so it counts every visit; only Google Analytics waits for consent */}
-        {isAnalyticsHost() && (
+                {isAnalyticsHost() && analyticsChoice === 'accepted' && (
           <Analytics
             mode="production"
             route={path}
@@ -705,54 +643,7 @@ export function Layout() {
             beforeSend={beforeVercelSend}
           />
         )}
-        {consentOpen && (
-          <aside
-            role="region"
-            aria-labelledby="analytics-consent-title"
-            className="fixed inset-x-0 bottom-0 z-50 border-t border-line-strong bg-chrome px-4 py-3 shadow-[0_-6px_24px_#0008]"
-          >
-            <div className="mx-auto flex max-w-[1100px] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="max-w-[75ch]">
-                <h2
-                  id="analytics-consent-title"
-                  className="font-semibold text-ink"
-                >
-                  Site analytics
-                </h2>
-                <p className="mt-1 text-muted">
-                  May we use Google Analytics to measure visits and pages
-                  viewed? It uses cookies. Page views are also counted without
-                  cookies by Vercel Web Analytics. You can change your choice
-                  under Help &gt; Analytics preferences.{' '}
-                  <Link to="/privacy">Privacy policy</Link>.
-                </p>
-                {analyticsChoice && (
-                  <p className="mt-1 text-faint">
-                    Current choice:{' '}
-                    {analyticsChoice === 'accepted' ? 'accepted' : 'declined'}.
-                  </p>
-                )}
-              </div>
-              <div className="flex shrink-0 gap-2">
-                <button
-                  ref={consentButtonRef}
-                  type="button"
-                  className="btn h-[30px] flex-1 sm:flex-none"
-                  onClick={() => chooseAnalytics('declined')}
-                >
-                  Decline
-                </button>
-                <button
-                  type="button"
-                  className="btn h-[30px] flex-1 sm:flex-none"
-                  onClick={() => chooseAnalytics('accepted')}
-                >
-                  Accept analytics
-                </button>
-              </div>
-            </div>
-          </aside>
-        )}
+
       </div>
     </ShellContext.Provider>
   );

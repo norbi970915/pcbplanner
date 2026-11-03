@@ -10,7 +10,7 @@ import { GROUP_COLORS, GROUPS, TOOLS } from './registry';
 export default function ToolsIndex() {
   useDocumentMeta(
     'PCB Design Calculators',
-    'PCB calculators: impedance field solver, trace width and current, vias, creepage and clearance, stackups, PDN, buck and boost converters, filters.',
+    'PCB calculators: impedance field solver, trace width and current, vias, stackups, PDN, buck and boost converters, filters.',
   );
   const { statusEl } = useShell();
   const [params] = useSearchParams(),

@@ -267,15 +267,15 @@ describe('the example project', () => {
     expect(isGroundName('/power/AGND')).toBe(true);
     expect(isGroundName('+3V3')).toBe(false);
   });
-  it('+3V3 on In4.Cu over GND on In3.Cu: the 80 × 60 mm board on the 0.6 mm core', () => {
+  it('+3V3 on In4.Cu over GND on In3.Cu: the 80 × 60 mm board on the 0.4 mm synthetic dielectric', () => {
     const pairs = planePairs(g, adj, '+3V3', 'GND');
     expect(pairs).toHaveLength(1);
     const p = pairs[0];
-    expect([p.powerLayer, p.groundLayer, p.d, p.er]).toEqual(['In4.Cu', 'In3.Cu', 0.6, 4.36]);
+    expect([p.powerLayer, p.groundLayer, p.d, p.er]).toEqual(['In4.Cu', 'In3.Cu', 0.4, 4]);
     expect(p.area).toBeCloseTo(4800, 9); // zones drawn 1 mm past the edge, clipped to the outline
-    expect(p.c * 1e12).toBeCloseTo(308.834, 3); // ε0 · 4.36 · 4800 mm² / 0.6 mm
+    expect(p.c * 1e12).toBeCloseTo(425.001, 3); // ε0 · 4 · 4800 mm² / 0.4 mm
     const f = pdnPlaneFields(pairs)!;
-    expect(f).toEqual({ pl: 80, pw: 60, pd: 0.6, er: 4.36 });
+    expect(f).toEqual({ pl: 80, pw: 60, pd: 0.4, er: 4 });
     expect(planeCapacitance(f.pl * f.pw, f.pd!, f.er!)).toBeCloseTo(p.c, 18);
     expect(planePairMessage(zoneNets(g, copper), '+3V3', 'GND', pairs)).toBeNull();
   });

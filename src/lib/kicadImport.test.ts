@@ -8,7 +8,8 @@ import { EXAMPLE_FILE, EXAMPLE_PRESET_ID, EXAMPLE_PROJECT_FILE, exampleBoard, ex
 import { boardNotes, guessRoles, kicadStackup, parseKicadBoard, parseSexpr, readStackup, type SNode } from './kicadImport';
 import { calcStackup, designRequest, impedanceLink, lossRequest, planLayers, TARGETS, toCsv, toText, type ImpedanceSettings } from './kicadImpedance';
 import { toKicad } from './stackupExport';
-import { geometryForLayer, PRESETS, type Stackup } from './stackups';
+import { geometryForLayer, type Stackup } from './stackups';
+import {TEST_STACKUPS as PRESETS,FOUR_PLY_TEST} from './stackupTestFixtures';
 
 const settings: ImpedanceSettings = { gapRule: 'fixed', gap: 0.127, fGHz: 4, rqUm: 3.2 };
 const stackupOf = (text: string, roles?: Record<string, 'signal' | 'plane'>) => kicadStackup(parseKicadBoard(text), { name: 'test', roles })!;
@@ -77,7 +78,7 @@ describe('stackup grammar (FormatBoardStackup / parseBoardStackup)', () => {
       ['Prepreg 2116', 0.1, 4.2, 0.02],
       ['Prepreg 1080', 0.08, 4, 0],
     ]);
-    expect(r.stackup.layers.find((l) => l.kind === 'mask')).toMatchObject({ t: 0.015, er: 3.3, df: 0.027 });
+    expect(r.stackup.layers.find((l) => l.kind === 'mask')).toMatchObject({ t: 0.015, er: 3.3, df: 0.02 });
     expect(r.stackup.layers.find((l) => l.name === 'F.Cu')?.t).toBe(0.035);
     const text = r.notes.map((n) => n.text).join('\n');
     expect(text).toMatch(/F\.Mask: no Dk/);
@@ -98,7 +99,7 @@ describe('stackup grammar (FormatBoardStackup / parseBoardStackup)', () => {
 
 describe('round trip with the KiCad export', () => {
   const counts = [2, 4, 6, 8, 10, 12];
-  const presets = [...counts.map((n) => PRESETS.find((s) => s.layers.filter((l) => l.kind === 'copper').length === n)!), PRESETS.find((s) => s.id === 'std-4l-8-1080-2')!];
+  const presets = [...counts.map((n) => PRESETS.find((s) => s.layers.filter((l) => l.kind === 'copper').length === n)!), FOUR_PLY_TEST];
   for (const preset of presets) {
     it(`${preset.id}: plies, thicknesses, Dk, Df and roles survive toKicad → import`, () => {
       const b = parseKicadBoard(toKicad(preset)[0].content);
@@ -308,11 +309,11 @@ describe('example board and impedance plan', () => {
     for (const pl of plans) {
       const req = lossRequest(r.stackup, pl, 0.15, 0.127, true, settings);
       expect(req.slabSpecs).toHaveLength(req.geom.slabs.length);
-      expect(req.slabSpecs.every((s) => s.df === 0.015 && s.f0 === 1e9)).toBe(true);
+      expect(req.slabSpecs.every((s) => s.df === 0.02 && s.f0 === 1e9)).toBe(true);
       expect(req.geom.slabs.every((sl, i) => sl.er < req.slabSpecs[i].dk)).toBe(true); // Dk falls with frequency
       expect(req.freqs).toEqual([4e9]);
     }
-    expect(lossRequest(r.stackup, plans[0], 0.15, undefined, false, settings).maskSpec).toMatchObject({ df: 0.027, dk: 3.8 });
+    expect(lossRequest(r.stackup, plans[0], 0.15, undefined, false, settings).maskSpec).toMatchObject({ df: 0.02, dk: 4 });
   });
   it('impedance link carries the explicit geometry and the designed line', () => {
     const pl = planLayers(r.stackup)[1];

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { FOILS, HURAY_SR, hurayRadius } from '../data/laminates';
 import { microstripHJ } from './closedform';
 import { MU0, RHO20 } from './copper';
 import { djordjevicSarkar } from './dielectric';
@@ -146,12 +145,7 @@ describe('Djordjevic–Sarkar laminate model', () => {
     expect(Math.abs(s.dk(1e9) / 3.69 - 1)).toBeLessThan(0.01);
     expect(Math.abs(s.dk(2e9) / 3.68 - 1)).toBeLessThan(0.01);
   });
-  it('library defaults match the foil preset', () => {
-    const ed = FOILS.find((f) => f.id === 'ed')!;
-    expect(ed.rq).toBe(3.2);
-    expect(hurayRadius(ed.rz)).toBeCloseTo(0.6651, 4);
-    expect(HURAY_SR).toBeCloseTo(4.887, 3);
-  });
+
   it('lossless material stays constant', () => {
     const l = djordjevicSarkar({ dk: 2.2, df: 0, f0: 1e9 });
     expect(l.dk(1e10)).toBe(2.2);

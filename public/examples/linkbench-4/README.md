@@ -54,3 +54,7 @@ The layout and schematic were created for PCB Planner. Standard KiCad library sy
 footprints and models are used. No third-party demo board design is included.
 `scripts/generate-linkbench-gerbers.py` in the PCB Planner source repository creates revision B
 from revision A, refills its zones, runs DRC/parity and exports both Gerber sets using KiCad 10.
+
+## Use of this example
+
+The original PCBPlanner schematic and layout may be used, modified and redistributed for any purpose. They are provided as engineering examples without warranty. Standard library assets remain under their applicable licenses, including the KiCad library design/output exception. This grant does not apply to unrelated third-party library collections.

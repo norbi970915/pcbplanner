@@ -1,13 +1,9 @@
-// The Clearance view of the KiCad project page: the nets you give a voltage are checked against the copper of
-// every other net on the same layer, with the spacing of IPC-2221 Table 6-1 for the voltage between them.
-// The places that are too close are listed and marked on the board, with a line across the gap. The engine
-// is kicadClearance.ts.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Panel, Row, Segmented } from '../ui';
+import { Panel, Row, NumField } from '../ui';
 import { parseNumericInput } from '../../lib/numericInput';
 import type { BoardDrawing } from '../../lib/kicadDrawing';
 import { projectDrawing } from '../../lib/kicadDrawingClient';
-import { decodeVolts, encodeVolts, type ClearanceFinding, type OuterCoating } from '../../lib/kicadClearance';
+import { decodeVolts, encodeVolts, type ClearanceFinding } from '../../lib/kicadClearance';
 import { checkClearanceInWorker } from '../../lib/kicadClearanceClient';
 import { netVoltage } from '../../lib/kicadPower';
 import type { KicadProjectData } from '../../lib/kicadProjectQueries';
@@ -58,15 +54,16 @@ export function KicadClearancePanel({ data, p, set }: { data: KicadProjectData; 
     return [...all].sort((a, b) => netVoltage(b) - netVoltage(a) || a.localeCompare(b));
   }, [d]);
   const volts = useMemo(() => decodeVolts(p.hvnets).filter((x) => nets.includes(x.net)), [p.hvnets, nets]);
-  const outer: OuterCoating = p.hvouter === 'B4' ? 'B4' : 'B2';
+  const requiredMm = p.hvspacing;
+  const targetOk = Number.isFinite(requiredMm) && requiredMm > 0 && requiredMm <= 100;
 
-  const key = `${encodeVolts(volts)}|${outer}`;
+  const key = `${encodeVolts(volts)}|${requiredMm}`;
   useEffect(() => {
-    if (!d || !volts.length) return;
+    if (!d || !volts.length || !targetOk) return;
     if (inputsCurrent && res?.board === data.board && res.key === key) return;
     const t = setTimeout(() => {
       setRes({ board: data.board, key });
-      checkClearanceInWorker({ d: { copper: d.copper, tracks: d.tracks, vias: d.vias, pads: d.pads, fills: d.fills }, volts, outer }).then(
+      checkClearanceInWorker({ d: { copper: d.copper, tracks: d.tracks, vias: d.vias, pads: d.pads, fills: d.fills }, volts, requiredMm }).then(
         (result) => setRes(prev => prev?.key === key ? { board: data.board, key, result } : prev),
         (e: unknown) => setRes(prev => prev?.key === key ? { board: data.board, key, error: e instanceof Error ? e.message : String(e) } : prev),
       );
@@ -105,22 +102,9 @@ export function KicadClearancePanel({ data, p, set }: { data: KicadProjectData; 
   const controls = (
     <div className="px-2.5 py-2">
       <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
-        <Row label="Outer layers">
-          <Segmented
-            label="Outer layers"
-            value={outer}
-            onChange={(v) => set({ hvouter: v })}
-            options={[
-              { value: 'B2', label: 'Bare (B2)' },
-              { value: 'B4', label: 'Coated (B4)' },
-            ]}
-          />
-        </Row>
+        <Row label="Your spacing target"><NumField label="Required spacing" value={requiredMm} onChange={v=>set({hvspacing:v})} unit="mm" /></Row>
       </div>
-      <p className="mt-1 text-muted">
-        Inner layers use column B1. Coated means a permanent polymer coating over the bare board (column B4); for an assembly with conformal coating or above 3050 m, use the Conductor
-        Spacing tool.
-      </p>
+      <p className="mt-1 text-muted">Enter your required spacing in millimetres. This is a same-layer geometry check against your target, not a voltage-to-clearance calculation or safety certification. No standards values are built in.</p>{!targetOk&&<p role="status">Enter a spacing target above 0 and at most 100 mm to run the check.</p>}
     </div>
   );
 
@@ -217,7 +201,7 @@ export function KicadClearancePanel({ data, p, set }: { data: KicadProjectData; 
           <p className="font-semibold">
             {result.violations.length ? (
               <span className="text-[var(--err-line)]">
-                {result.violations.length} {result.violations.length === 1 ? 'place is' : 'places are'} closer than IPC-2221 Table 6-1 allows
+                {result.violations.length} {result.violations.length === 1 ? 'place is' : 'places are'} closer than your spacing target
               </span>
             ) : (
               <span className="text-ok">Every high-voltage net keeps the Table 6-1 spacing to the other nets</span>
@@ -236,7 +220,7 @@ export function KicadClearancePanel({ data, p, set }: { data: KicadProjectData; 
                   >
                     <span className="text-[var(--err-line)]">{mm(v.gap)} mm</span> {netLeaf(v.net)} to {otherName(v.other)} on {v.layer}{' '}
                     <span className="text-faint">
-                      · needs {mm(v.required)} mm for {Math.round(v.dv)} V ({v.column})
+                      · needs {mm(v.required)} mm for {Math.round(v.dv)} V (user target)
                     </span>
                   </button>
                 </li>
@@ -271,7 +255,7 @@ export function KicadClearancePanel({ data, p, set }: { data: KicadProjectData; 
                       </td>
                       <td className={`text-right ${ok ? 'text-ok' : 'text-[var(--err-line)]'}`}>{mm(c.gap)} mm</td>
                       <td className="text-right">
-                        {mm(c.required)} mm <span className="text-faint">{c.column}</span>
+                        {mm(c.required)} mm <span className="text-faint">user target</span>
                       </td>
                     </tr>
                   );
@@ -287,7 +271,7 @@ export function KicadClearancePanel({ data, p, set }: { data: KicadProjectData; 
 
   return (
     <Panel title="Clearance" allowInvalid>
-      <div data-result-busy={volts.length > 0 && !now?.result && !now?.error || undefined} />
+      <div data-result-busy={targetOk && volts.length > 0 && !now?.result && !now?.error || undefined} />
       <div ref={box} className={full ? `flex h-full flex-col bg-[var(--panel)] text-ink${full === 'overlay' ? ' fixed inset-0 z-[200]' : ''}` : undefined}>
         <KicadPanelSettings title="Clearance setup" full={!!full}>
           {controls}
