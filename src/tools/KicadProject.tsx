@@ -9,7 +9,6 @@ import { KicadBoardPanel } from '../components/kicad/KicadBoardPanel';
 import { KicadCheckOverview } from '../components/kicad/KicadCheckOverview';
 import { KicadPowerPanel } from '../components/kicad/KicadPowerPanel';
 import { KicadThermalPanel } from '../components/kicad/KicadThermalPanel';
-import { KicadClearancePanel } from '../components/kicad/KicadClearancePanel';
 import { AnalysisProperties, BoardSummary, ImpedanceByLayerPanel, NoStackupNote, RoutingPanel } from '../components/kicad/KicadAnalysis';
 import { analysisStatus, KICAD_ANALYSIS_DEFAULTS, useKicadAnalysis } from '../components/kicad/useKicadAnalysis';
 import { useKicadFileLoader } from '../components/kicad/KicadFileLoader';
@@ -185,7 +184,8 @@ function UseInPanel() {
 }
 
 export default function KicadProject() {
-  const [p, set, reset] = useUrlState(KICAD_ANALYSIS_DEFAULTS);
+  const [inputsState, set, reset] = useUrlState(KICAD_ANALYSIS_DEFAULTS);
+  const p = { ...inputsState, view: ['overview', 'board', 'power', 'thermal'].includes(inputsState.view) ? inputsState.view : 'overview' };
   const [thermalDemo, setThermalDemo] = useState<ThermalDemoRequest | null>(null);
   const { kp, dropZone, inputs, busy, errors: loadErrors, chooseBoard, exampleActions } = useKicadFileLoader((view, loaded) => {
     const next = { ...KICAD_ANALYSIS_DEFAULTS, ...EXAMPLE_SCENARIO, view };
@@ -234,7 +234,7 @@ export default function KicadProject() {
     <ToolPage
       title="KiCad Project"
       focusView
-      description="Inspect a KiCad board’s stackup, routing, voltage drop, temperature and same-layer clearance. Open a .kicad_pcb or project folder; files stay in your browser."
+      description="Inspect a KiCad board’s stackup, routing, voltage drop and temperature. Open a .kicad_pcb or project folder; files stay in your browser."
       properties={properties}
       status={analysisStatus(a, busy, kp.boardName)}
       reportBusy={busy || a.solving || a.routingCheck.progress.done < a.routingCheck.progress.total || a.routingCheck.checked.some(c => c.res.overall === 'pending')}
@@ -278,7 +278,6 @@ export default function KicadProject() {
               ['board', 'Board'],
               ['power', 'Power'],
               ['thermal', 'Thermal'],
-              ['clearance', 'Clearance'],
             ] as const
           ).map(([v, label]) => (
             <button
@@ -299,8 +298,7 @@ export default function KicadProject() {
       {data && p.view === 'board' && !calc && <Notes items={['The board view needs the stackup of the board: load a board saved with KiCad 6 or later.']} />}
       {data && p.view === 'power' && <KicadPowerPanel data={data} p={p} set={set} />}
       {data && p.view === 'thermal' && <KicadThermalPanel data={data} p={p} set={set} demoRequest={thermalDemo} onDemoConsumed={() => setThermalDemo(null)} />}
-      {data && p.view === 'clearance' && <KicadClearancePanel data={data} p={p} set={set} />}
-      {data && !['board', 'power', 'thermal', 'clearance'].includes(p.view) && (
+      {data && !['board', 'power', 'thermal'].includes(p.view) && (
         <>
           <KicadCheckOverview data={data} a={a} p={p} set={set} />
           <Panel title="Project" allowInvalid>
@@ -420,7 +418,7 @@ export function Method() {
       <h2>Board view</h2>
       <p>
         The Board tab draws the board from the same file: the outline, and on each copper layer the zone fills as KiCad last filled them, the tracks and arcs, the pads of every footprint
-        in their shape and rotation, and the vias with their drill holes. Over the copper it draws the body of each part, its fabrication drawing (F.Fab or B.Fab, else the courtyard), named with its reference once the part is large enough on screen; the Power, Thermal and Clearance tabs draw these too, and always name and brighten the parts they are about (the source and loads of a DC drop, the heat sources, the parts on a high-voltage net). A pad's position is taken from its footprint's position and angle, as KiCad does. The routing check marks
+        in their shape and rotation, and the vias with their drill holes. Over the copper it draws the body of each part, its fabrication drawing (F.Fab or B.Fab, else the courtyard), named with its reference once the part is large enough on screen; the Power and Thermal tabs draw these too, and always name and brighten the source and loads of a DC drop or the heat sources. A pad's position is taken from its footprint's position and angle, as KiCad does. The routing check marks
         where it found something: a gap in a reference plane, a via stub over the guideline, a via without a ground via near it (with a dashed line to the nearest one), and the
         closest spacing to another signal. Choose a pair or net in the list, a marker on the board, or the board link in the routing check to highlight its copper and zoom to it;
         a click on a track highlights its net. Problems that belong to the whole route, such as impedance, skew or length, highlight the pair without a marker.
@@ -515,8 +513,6 @@ export function Method() {
         ambient within 4 %. Not modelled: custom design rules, KiCad's spoke angle and minimum spoke count, hatched fills and pads removed from unused layers. Fill the zones in KiCad,
         save and load the board again for the real copper.
       </p>
-      <h2>Spacing measurement</h2>
-      <p>Enter a spacing target to compare same-layer copper geometry. The check does not derive requirements from voltage, insulation category or a standard, and it does not establish safety compliance.</p>
       <h2>Net classes and pairs</h2>
       <p>
         The net class table lists the classes of the project file with their track width and differential-pair width and gap, and the number of routed nets (nets with tracks) and pairs for which

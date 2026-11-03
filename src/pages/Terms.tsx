@@ -31,7 +31,7 @@ export default function Terms() {
             on them, and confirm critical designs by measurement or testing.
           </p>
           <p>
-            Current, fusing, thermal and user-defined spacing results are model estimates, not safety certification. You must determine the requirements for your end product and verify them independently.
+            Current, fusing and thermal results are model estimates, not safety certification. You must determine the requirements for your end product and verify them independently.
           </p>
 
           <h2>No warranty, limited liability</h2>

@@ -5,7 +5,7 @@ import { Card } from './shadcn/card';
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext, type CarouselApi } from './shadcn/carousel';
 
 const FEATURES = [
- { path: '/kicad-project', title: 'KiCad project', description: 'Check routing, voltage drop, temperature and clearance from your board files.', category: 'Board review', color: '#c9a227', kind: 'kicad', action: 'Check a board' },
+ { path: '/kicad-project', title: 'KiCad project', description: 'Check routing, voltage drop and temperature from your board files.', category: 'Board review', color: '#c9a227', kind: 'kicad', action: 'Check a board' },
  { path: '/gerber-viewer', title: 'Gerber viewer', description: 'Inspect copper layers, compare two revisions and export the comparison view.', category: 'Fabrication', color: '#6cc28c', kind: 'gerber', action: 'Inspect Gerbers' },
  { path: '/impedance', title: 'Trace impedance', description: 'Find the right geometry for single-ended and differential traces.', category: 'Signal integrity', color: '#3d8fe0', kind: 'impedance' },
  { path: '/stackup', title: 'PCB stackup', description: 'Build your layer stack, choose materials and plan reference planes.', category: 'Stackup', color: '#c9a227', kind: 'stackup' },
@@ -35,7 +35,7 @@ function Illustration({ kind }: { kind: typeof FEATURES[number]['kind'] }) {
    <g stroke="var(--art-axis)" strokeWidth="2"><path d="M153 105v-5m8 5v-5m8 5v-5M153 139v5m8-5v5m8-5v5"/></g>
    {[{x:83,y:73},{x:83,y:81},{x:235,y:70},{x:235,y:78},{x:84,y:134},{x:236,y:133}].map((p,i)=><circle key={i} cx={p.x} cy={p.y} r="4" fill="var(--art-bg)" stroke="currentColor" strokeWidth="2"/>)}
    <circle cx="209" cy="73" r="13" stroke="#d17d74" strokeWidth="1.5" strokeDasharray="3 3"/>
-   {[{y:62,label:'ROUTING',color:'#d17d74'},{y:85,label:'POWER',color:'#6cc28c'},{y:108,label:'THERMAL',color:'#d08a3c'},{y:131,label:'CLEARANCE',color:'#c9a227'}].map(row=><g key={row.label}><circle cx="278" cy={row.y} r="3" fill={row.color}/><text x="289" y={row.y+3} className="art-note">{row.label}</text></g>)}
+   {[{y:62,label:'ROUTING',color:'#d17d74'},{y:85,label:'POWER',color:'#6cc28c'},{y:108,label:'THERMAL',color:'#d08a3c'}].map(row=><g key={row.label}><circle cx="278" cy={row.y} r="3" fill={row.color}/><text x="289" y={row.y+3} className="art-note">{row.label}</text></g>)}
    <text x="158" y="170" className="art-note" textAnchor="middle">REVIEW YOUR BOARD</text>
   </>}
   {kind === 'gerber' && <>

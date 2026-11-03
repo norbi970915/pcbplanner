@@ -171,3 +171,7 @@ This historical audit is superseded for the current release by the following imp
 - Updated privacy/local-file storage disclosures and original example reuse terms. Replaced maintenance deployment configuration with the regular build and removal notices for retired URLs.
 
 Validation: 1,194 unit tests passed, 2 existing tests skipped; 71 headless browser checks passed across all 56 active tools, user stackup persistence, KiCad/Altium/DRU imports, impedance handoff, opt-out controls and mobile layout. Final build and production checks are recorded in the release execution. Browser CAD checks exercise supported exports, not every native vendor-file variant.
+
+### 3 November follow-up: KiCad review scope
+
+Removed the KiCad Clearance tab, its input fields, calculation worker, dedicated tests, review cache and exported report section at the operator's request. The project review now covers routing, power and thermal estimates. KiCad remains the place to run board clearance DRC. Removed the duplicate KiCad Project link from the sidebar category; its top shortcut beside Gerber Viewer remains.

@@ -5,8 +5,6 @@ import { solveDcInWorker } from './kicadPowerClient';
 import { settingsFor } from './kicadPowerSettings';
 import { decodeSources } from './kicadThermal';
 import { solveThermalInWorker } from './kicadThermalClient';
-import { decodeVolts } from './kicadClearance';
-import { checkClearanceInWorker } from './kicadClearanceClient';
 import { estimatedFills } from './kicadZoneFillClient';
 import { unfilledNets } from './kicadZoneFill';
 import { zoneFillRules } from './kicadZoneFillRules';
@@ -56,7 +54,6 @@ export async function captureProjectReport(data: KicadProjectData, p: KicadAnaly
     ['Copper layers', d.copper.join(', ')], ['Routing assumptions', a.settingsLine],
     ['Power / thermal copper', selected.length ? `Estimated fill added for ${selected.join(', ')}; saved KiCad fills retained.` : 'Only copper saved in the file; no estimated fill.'],
     ['Zones without saved fill', unfilledNets(raw).map(x => `${x.net}: ${x.zones}`).join('; ') || 'None'],
-    ['Clearance copper', 'Only saved KiCad fills; estimated fill is excluded.'],
   ]);
   html += '<h3>Physical stackup</h3>' + (data.board.stackup ? reportTable(['Layer', 'Type', 'Thickness (mm)', 'Material', 'Dk / Df'], data.board.stackup.flatMap(l => l.subs.map(s => [l.name, l.type, s.t === undefined ? 'Not specified' : n(s.t, 4), s.material ?? '—', `${s.er ?? '—'} / ${s.df ?? '—'}`]))) : paragraph('No physical stackup is present in the file.'));
   html += '<h3>Net classes</h3>' + reportTable(['Class', 'Track width (mm)', 'Pair width / gap (mm)'], netClasses(data).map(c => [c.name, c.trackWidth ?? '—', `${c.dpWidth ?? '—'} / ${c.dpGap ?? '—'}`]));
@@ -119,15 +116,6 @@ export async function captureProjectReport(data: KicadProjectData, p: KicadAnaly
     if (map) html += gridImage(map.layer, map, map.temp, '°C');
   } else html += paragraph('Not configured: no positive part dissipation or configured copper-loss contribution. No thermal pass is implied.');
 
-  html += '<h3>Clearance</h3>';
-  const nets = new Set([...raw.pads, ...raw.tracks, ...raw.fills].map(x => x.net));
-  const volts = decodeVolts(p.hvnets).filter(x => nets.has(x.net));
-  if (volts.length && p.hvspacing > 0) {
-    const clearance = await checkClearanceInWorker({ d: raw, volts, requiredMm: p.hvspacing }, channel);
-    html += paragraph(`Configured peak voltages: ${volts.map(x => `${x.net} ${x.v} V`).join(', ')}. Unlisted nets are assumed to be 0 V. User-entered spacing ${p.hvspacing} mm; ${clearance.checked} copper pieces checked; ${clearance.violations.length} spacing findings. Only saved fills were checked.`);
-    html += reportTable(['Net', 'Other net', 'Layer', 'Gap (mm)', 'Required (mm)', 'Requirement source'], clearance.closest.map(x => [x.net, x.other || 'No net', x.layer, n(x.gap, 3), n(x.required, 3), x.column]));
-    html += paragraph('Same-layer copper clearance only. This does not check creepage, spacing through the laminate or compliance with an end-product safety standard.');
-  } else html += paragraph('Not configured: no net peak voltages entered. No clearance pass is implied.');
   if (a.notes.length) html += '<h3>Import notes and assumptions</h3>' + a.notes.map(paragraph).join('');
   return { ...snapshot, title: `${data.boardName.replace(/\.kicad_pcb$/i, '')} — project report`, inputs: [], results: html, resultsHeading: 'Project analysis', comparison: '', usesLocalData: true, preparing: false, blocked: null };
 }

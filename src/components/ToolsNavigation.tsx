@@ -28,6 +28,7 @@ export function ToolsNavigation({
     const tool = TOOLS.find((item) => item.path === path);
     return tool ? [tool] : [];
   });
+  const categoryTools = TOOLS.filter(tool => tool.path !== '/kicad-project');
   return (
     <nav className="tools-navigation" aria-label="Tools">
       <Link
@@ -115,12 +116,12 @@ export function ToolsNavigation({
             <CategoryIcon group={group} color={GROUP_COLORS[group]} />
             <span>{group}</span>
             <span className="group-count">
-              {TOOLS.filter((t) => t.group === group).length}
+              {categoryTools.filter((t) => t.group === group).length}
             </span>
             <ChevronRight size={12} />
           </summary>
           <div>
-            {TOOLS.filter((t) => t.group === group).map((t) => (
+            {categoryTools.filter((t) => t.group === group).map((t) => (
               <div className="nav-tool-row" key={t.path}>
                 <Link
                   className={'tool-link' + (path === t.path ? ' current' : '')}

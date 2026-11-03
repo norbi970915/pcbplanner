@@ -34,7 +34,7 @@ const RECENT_GUIDES = [...GUIDES]
   .slice(0, 3);
 const HOME_SEARCH_KEY = 'pcbplanner:home-search';
 const HOME_TASKS = [
-  { title: 'Check a KiCad board', to: '/kicad-project', description: 'Review routing, voltage drop, temperature and clearance.', icon: CircuitBoard, group: 'Stackup' },
+  { title: 'Check a KiCad board', to: '/kicad-project', description: 'Review routing, voltage drop and temperature.', icon: CircuitBoard, group: 'Stackup' },
   { title: 'Design a stackup', to: '/stackup', description: 'Choose layers, materials and impedance targets.', icon: Layers, group: 'Stackup' },
   { title: 'Inspect Gerbers', to: '/gerber-viewer', description: 'Inspect copper layers and compare board revisions.', icon: Files, group: 'Utilities' },
   { title: 'Find a calculator', to: '/tools', description: 'Browse tools for signals, power and components.', icon: Calculator, group: 'Electronics' },

@@ -199,12 +199,12 @@ export const TOOLS: ToolDef[] = [
   },
   {
     path: '/kicad-project',
-    metaDescription: 'KiCad PCB checker: stackup and impedance, routing checks, supply and return voltage drop, board temperature and same-layer clearance. Files stay local.',
+    metaDescription: 'KiCad PCB checker: stackup and impedance, routing checks, supply and return voltage drop, board temperature. Files stay local.',
     title: 'KiCad Project',
     seoTitle: 'KiCad PCB Checker: Impedance, Voltage Drop, Thermal',
     nav: 'KiCad project',
     group: 'Stackup',
-    summary: 'Inspect a .kicad_pcb or project folder: stackup and impedance, routing checks, power-net current and DC voltage drop, board temperature maps and same-layer clearance. Files stay in the browser; other calculators can import the project geometry.',
+    summary: 'Inspect a .kicad_pcb or project folder: stackup and impedance, routing checks, power-net current and DC voltage drop, board temperature maps. Files stay in the browser; other calculators can import the project geometry.',
     component: lazyPage(() => import('./KicadProject')),
   },
   {

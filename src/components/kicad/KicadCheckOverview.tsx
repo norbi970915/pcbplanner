@@ -2,7 +2,6 @@ import { Panel } from '../ui';
 import type { KicadProjectData } from '../../lib/kicadProjectQueries';
 import { decodeLoads } from '../../lib/kicadPower';
 import { decodeSources } from '../../lib/kicadThermal';
-import { decodeVolts } from '../../lib/kicadClearance';
 import { reviewInputKey, useKicadReviewSnapshot } from '../../state/kicadReviewState';
 import type { KicadAnalysis, KicadAnalysisInputs, SetKicadInputs } from './useKicadAnalysis';
 
@@ -60,20 +59,8 @@ export function KicadCheckOverview({ data, a, p, set }: { data: KicadProjectData
   }
   cards.push({ name: 'Thermal', status: thermalStatus, detail: thermalDetail, action: 'Open Thermal', open: () => set({ view: 'thermal' }) });
 
-  const clearance = saved.clearance;
-  let clearanceStatus: Status = 'Not run', clearanceDetail = 'Enter your own spacing target in Clearance.';
-  if (!decodeVolts(p.hvnets).length || !(p.hvspacing > 0)) { clearanceStatus = 'Needs inputs'; clearanceDetail = 'Assign nets and an explicit spacing target before checking.'; }
-  else if (clearance && clearance.inputs !== reviewInputKey('clearance', p)) { clearanceStatus = 'Out of date'; clearanceDetail = 'Selected nets or the spacing target changed. Open Clearance to recheck.'; }
-  else if (clearance) {
-    const s = clearance.value;
-    if (s.error) { clearanceStatus = 'Needs review'; clearanceDetail = s.error; }
-    else if (!s.result) { clearanceStatus = 'Running'; clearanceDetail = 'Checking same-layer copper spacing…'; }
-    else { const n = s.result.violations.length; clearanceStatus = n ? 'Needs review' : s.result.checked ? 'No findings' : 'Not checked'; clearanceDetail = `${n} spacing ${n === 1 ? 'finding' : 'findings'} across ${s.result.checked} checks. Same-layer copper clearance only; creepage is excluded.`; }
-  }
-  cards.push({ name: 'Clearance', status: clearanceStatus, detail: clearanceDetail, action: 'Open Clearance', open: () => set({ view: 'clearance' }) });
-
   return <Panel title="Check summary" allowInvalid>
-    <div className="grid gap-3 p-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3">
       {cards.map(c => <section key={c.name} aria-label={`${c.name} check`} className="flex min-w-0 flex-col gap-2 rounded border border-line p-3">
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{c.name}</h3><span className={c.status === 'Needs review' ? 'font-semibold text-[var(--err-line)]' : c.status === 'No findings' || c.status === 'Estimate ready' ? 'font-semibold text-ok' : 'font-semibold text-muted'} role="status">{c.status}</span></div>
         <p className="grow text-muted">{c.detail}</p><button type="button" className="btn self-start" onClick={c.open}>{c.action}</button>
