@@ -485,7 +485,7 @@ const SOURCES: DataSource[] = [
   {
     title: 'Skyworks (Silicon Labs) AN279, Estimating Period Jitter from Phase Noise (Rev. 0.1)',
     url: 'https://www.skyworksinc.com/-/media/Skyworks/SL/documents/public/application-notes/AN279.pdf',
-    note: 'L(f) = Sφ(f) / 2; extending a measured noise floor to the upper limit; the −54.46 dBc → 2.663 ps example at 160 MHz (tested). Its period-jitter weighting is not implemented here.',
+    note: 'Single-sideband phase noise and the effect of extrapolating a measured noise floor.',
   },
   {
     title: 'TI SBAA653A, Practical Clocking Considerations That Give Your Next High-Speed Converter Design an Edge (April 2025)',
@@ -495,7 +495,7 @@ const SOURCES: DataSource[] = [
   {
     title: 'TI SLWA034, Implementing a CDC7005 Low Jitter Clock Solution for High-Speed, High-IF ADC Devices (December 2004)',
     url: 'https://www.ti.com/lit/an/slwa034/slwa034.pdf',
-    note: '§2: total SNR from the jitter SNR and the ADC’s own SNR on a power basis; 78.9 dBFS and 72.4 dBFS give 71.5 dBFS (tested).',
+    note: 'Section 2 explains how to add the independent noise powers of a clock and converter.',
   },
   {
     title: 'ADI MT-001, Taking the Mystery out of the Infamous Formula “SNR = 6.02N + 1.76 dB”',
@@ -505,7 +505,7 @@ const SOURCES: DataSource[] = [
   {
     title: 'Renesas (IDT) AN-815, Understanding Jitter Units (Rev. A, 03/2014)',
     url: 'https://www.renesas.com/en/document/apn/815-understanding-jitter-units',
-    note: 'TJ = DJ + RJ; Table 1 RMS-to-peak-to-peak multipliers N (= 2Q) from BER 10⁻³ to 10⁻¹⁶, all reproduced by the tests; the 12 kHz – 20 MHz telecom band.',
+    note: 'Background on random and deterministic jitter and how a target error rate affects the timing budget.',
   },
   {
     title: 'Maxim HFAN-4.3.0, Jitter Specifications Made Easy (Rev. 1, 04/08)',
@@ -616,8 +616,7 @@ export function Method() {
         BER = ½ erfc(<i>Q</i> / √2), &nbsp; TJ = DJ + 2<i>Q</i> · RJ<sub>rms</sub>
       </div>
       <p>
-        <i>Q</i> is found by inverting the complementary error function numerically: 7.034 at 10<sup>−12</sup>, 6.706 at 10<sup>−11</sup>, so 2<i>Q</i> = 14.069 and 13.412, the
-        multipliers of Renesas AN-815 Table 1. Where a standard specifies its own multiplier, use that.
+        Enter the bit error probability for one tail. The calculator finds the distance from the mean that leaves this probability beyond it on a normal distribution. Doubling that distance accounts for both sides of the eye opening.
       </p>
       <p>
         A receiver&rsquo;s clock recovery follows slow jitter, so only jitter above its tracking corner closes the eye (HFAN-4.3.0 shows a 20 dB/decade high-pass at 625–637 kHz for

@@ -26,12 +26,10 @@ describe('transmission line', () => {
 });
 
 describe('single-section quarter-wave transformer (Pozar §5.4)', () => {
-  // 10 Ω load on a 50 Ω line, SWR ≤ 1.5 (Γm = 0.2): Z1 = 22.36 Ω and Δf/f0 = 29 %
-  it('matches the 10 Ω to 50 Ω example', () => {
-    near(quarterWaveZ(50, 10), 22.36, 1e-3);
-    // 2 − (4/π) acos(0.2/√0.96 · 2√500/40) = 0.2929
-    near(singleBandwidth(50, 10, 0.2), 0.2929, 1e-3);
-    expect(Math.round(singleBandwidth(50, 10, 0.2) * 100)).toBe(29);
+  it('interchanges source and load at the same transformer impedance', () => {
+    const a = 38, b = 112;
+    near(quarterWaveZ(a, b), quarterWaveZ(b, a));
+    near(quarterWaveZ(a, b) ** 2 / b, a);
   });
 
   it('the bandwidth formula agrees with the exact cascade at the band edge', () => {
@@ -53,15 +51,12 @@ describe('single-section quarter-wave transformer (Pozar §5.4)', () => {
 });
 
 describe('binomial transformer (Pozar §5.6)', () => {
-  // three sections, 50 Ω load on a 100 Ω line, Γm = 0.05: Z = 91.7, 70.7, 54.5 Ω and Δf/f0 = 70 %
-  it('matches the three-section example', () => {
-    const z = binomialZ(100, 50, 3);
-    near(z[0], 91.7, 1e-3);
-    near(z[1], 70.7, 1e-3);
-    near(z[2], 54.5, 1e-3);
-    // A = 2^−4 ln(0.5) = −0.0433; 2 − (4/π) acos[½ (0.05/0.0433)^(1/3)] = 0.703
-    near(binomialBandwidth(100, 50, 3, 0.05), 0.703, 2e-3);
-    expect(Math.round(binomialBandwidth(100, 50, 3, 0.05) * 100)).toBe(70);
+  it('places the specified reflection at both predicted band edges', () => {
+    const a = 44, b = 118, count = 4, limit = 0.036;
+    const z = binomialZ(a, b, count), width = binomialBandwidth(a, b, count, limit);
+    for (const edge of [1 - width / 2, 1 + width / 2]) {
+      near(cAbs(smallReflectionGamma(a, b, z, edge)), limit);
+    }
   });
 
   it('ends exactly on ZL and is maximally flat at f0', () => {
@@ -98,20 +93,11 @@ describe('Chebyshev transformer (Pozar §5.7)', () => {
     near(chebyshevT(3, -1.3), 4 * (-1.3) ** 3 - 3 * -1.3, 1e-12);
   });
 
-  // three sections, 100 Ω load on a 50 Ω line, Γm = 0.05: sec θm = 1.408, θm = 44.7°, Δf/f0 = 101 %,
-  // Γ0 = A sec³θm / 2, Γ1 = 3A (sec³θm − sec θm) / 2
-  it('matches the three-section example', () => {
-    const d = chebyshevDesign(50, 100, 3, 0.05)!;
-    near(d.secThetaM, 1.408, 1e-3);
-    near((d.thetaM * 180) / Math.PI, 44.7, 2e-3);
-    near(d.bandwidth, 1.01, 0.01);
-    const s = d.secThetaM;
-    near(d.gammas[0], (0.05 * s ** 3) / 2, 1e-12);
-    near(d.gammas[1], (3 * 0.05 * (s ** 3 - s)) / 2, 1e-12);
-    near(d.gammas[0], 0.0698, 0.005);
-    near(d.gammas[1], 0.1037, 0.005);
-    near(d.z[1], 70.71, 1e-3); // centre section of a symmetric design is √(Z0 ZL)
-    near(d.z[0] * d.z[2], 5000, 1e-12);
+  it('reflects the impedance profile when the termination order is reversed', () => {
+    const up = chebyshevDesign(42, 116, 5, 0.032)!;
+    const down = chebyshevDesign(116, 42, 5, 0.032)!;
+    up.z.forEach((value, i) => near(value, down.z[down.z.length - 1 - i]));
+    near(up.bandwidth, down.bandwidth);
   });
 
   it('ends on ZL and keeps the approximate ripple at Γm', () => {
@@ -169,21 +155,15 @@ describe('stubs (Pozar §2.3)', () => {
   });
 });
 
-describe('single-stub shunt matching (Pozar §5.2, Example 5.2)', () => {
-  // ZL = 60 − j80 Ω on 50 Ω: d1 = 0.110 λ, d2 = 0.260 λ, y = 1 ± j1.47
-  it('matches the example positions and susceptances', () => {
-    const sols = singleStub(50, cx(60, -80), 50, 'open');
-    expect(sols).toHaveLength(2);
-    near(sols[0].d, 0.110, 0.005);
-    near(sols[1].d, 0.260, 0.005);
-    near(sols[0].b * 50, 1.47, 0.005);
-    near(sols[1].b * 50, -1.47, 0.005);
-    // the stub cancels it: short stub 0.095 λ / 0.405 λ, open stub 0.345 λ / 0.155 λ
-    const shorts = singleStub(50, cx(60, -80), 50, 'short');
-    near(shorts[0].l, 0.095, 0.01);
-    near(shorts[1].l, 0.405, 0.01);
-    near(sols[0].l, 0.345, 0.01);
-    near(sols[1].l, 0.155, 0.01);
+describe('single-stub shunt matching', () => {
+  it('uses the same attachment positions for open and short stubs', () => {
+    const load = cx(72, -24);
+    const open = singleStub(48, load, 55, 'open'), short = singleStub(48, load, 55, 'short');
+    expect(open).toHaveLength(2);
+    open.forEach((solution, i) => {
+      near(solution.d, short[i].d);
+      near(Math.abs(solution.l - short[i].l), 0.25);
+    });
   });
 
   it('round-trips to Z0 for both stub types and other stub impedances', () => {

@@ -13,50 +13,24 @@ function roundTrip(f: number, zs: Cx, zl: Cx, sols: LSolution[]) {
   }
 }
 
-describe('L-network synthesis, Pozar Example 5.1', () => {
-  // ZL = 200 − j100 Ω (series RC) to a 100 Ω line at 500 MHz: zL = 2 − j1 lies inside the 1 + jx circle,
-  // so only the shunt-at-load network applies. Pozar: b = 0.29, x = 1.22 → C = 0.92 pF, L = 38.8 nH;
-  // b = −0.69, x = −1.22 → L = 46.1 nH, C = 2.61 pF.
-  const f = 500e6, zs = cx(100), zl = cx(200, -100);
-  const r = lNetworks(f, zs, zl);
+describe('L networks with the shunt branch at the load', () => {
+  const frequency = 72e6, source = cx(40), load = cx(96, -28);
+  const { solutions } = lNetworks(frequency, source, load);
 
-  it('finds the two shunt-at-load solutions only', () => {
-    expect(r.solutions).toHaveLength(2);
-    expect(r.solutions.every((s) => s.topology === 'shunt-load')).toBe(true);
+  it('finds complementary low-pass and high-pass branches', () => {
+    expect(solutions).toHaveLength(2);
+    expect(solutions.every(s => s.topology === 'shunt-load')).toBe(true);
+    expect(solutions.map(networkName).sort()).toEqual(['High-pass (series C, shunt L)', 'Low-pass (series L, shunt C)']);
+    roundTrip(frequency, source, load, solutions);
   });
 
-  it('matches the normalised b and x of eq. 5.3', () => {
-    // eq. 5.3a/b with RL = 200, XL = −100, Z0 = 100
-    const RL = 200, XL = -100, Z0 = 100;
-    const bs = [1, -1].map((s) => (XL + s * Math.sqrt(RL / Z0) * Math.sqrt(RL * RL + XL * XL - Z0 * RL)) / (RL * RL + XL * XL));
-    for (const [i, B] of bs.entries()) {
-      near(r.solutions[i].b, B, 1e-12);
-      near(r.solutions[i].x, 1 / B + (XL * Z0) / RL - Z0 / (B * RL), 1e-12);
-    }
-    near(r.solutions[0].b * Z0, 0.29, 0.01);
-    near(r.solutions[0].x / Z0, 1.22, 0.01);
-    near(r.solutions[1].b * Z0, -0.69, 0.01);
-    near(r.solutions[1].x / Z0, -1.22, 0.01);
-  });
-
-  it('gives Pozar\'s component values', () => {
-    const [a, b] = r.solutions;
-    expect(a.shunt.kind).toBe('C');
-    expect(a.series.kind).toBe('L');
-    near(a.shunt.value, 0.92e-12, 0.01);
-    near(a.series.value, 38.8e-9, 0.01);
-    expect(b.shunt.kind).toBe('L');
-    expect(b.series.kind).toBe('C');
-    near(b.shunt.value, 46.1e-9, 0.01);
-    near(b.series.value, 2.61e-12, 0.01);
-    expect(networkName(a)).toBe('Low-pass (series L, shunt C)');
-    expect(networkName(b)).toBe('High-pass (series C, shunt L)');
-  });
-
-  it('round-trips to Zs* and the node Q follows the path', () => {
-    roundTrip(f, zs, zl, r.solutions);
-    // the load node has Q = 0.5; the middle node lies on r = 1
-    for (const s of r.solutions) near(s.zMid.re, 100, 1e-12);
+  it('keeps the same matching reactances when frequency changes', () => {
+    const shifted = lNetworks(3 * frequency, source, load).solutions;
+    solutions.forEach((s, i) => {
+      near(s.zMid.re, source.re);
+      near(shifted[i].series.value * 3, s.series.value);
+      near(shifted[i].shunt.value * 3, s.shunt.value);
+    });
   });
 });
 

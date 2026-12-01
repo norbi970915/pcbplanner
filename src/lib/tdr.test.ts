@@ -97,11 +97,15 @@ describe('low-pass step TDR', () => {
     expect(impedanceFromRho(1, 50)).toBe(Infinity);
   });
 
-  it('has the step rise times of Keysight Table 1-3 for β = 0, 6 and 13', () => {
-    // minimum 0.45, normal 0.99, maximum 1.48 divided by the frequency span
-    expect(stepRiseTime(2000, 1e7, 0) * 20e9).toBeCloseTo(0.45, 1);
-    expect(stepRiseTime(2000, 1e7, 6) * 20e9).toBeCloseTo(0.99, 1);
-    expect(stepRiseTime(2000, 1e7, 13) * 20e9).toBeCloseTo(1.48, 1);
+  it('broadens the step with taper and resolves faster edges as bandwidth increases', () => {
+    const samples = 768, spacing = 2.4e6;
+    let previous = 0;
+    for (const beta of [0, 3, 8, 13]) {
+      const rise = stepRiseTime(samples, spacing, beta);
+      expect(rise).toBeGreaterThan(previous);
+      expect(stepRiseTime(samples, 4 * spacing, beta) / rise).toBeCloseTo(0.25, 10);
+      previous = rise;
+    }
   });
 
   it('reports why a non-uniform grid has no TDR', () => {

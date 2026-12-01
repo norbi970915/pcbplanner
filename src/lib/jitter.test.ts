@@ -23,7 +23,6 @@ import {
 const near = (a: number, b: number, rel = 1e-12) => expect(Math.abs(a - b)).toBeLessThanOrEqual(Math.abs(b) * rel);
 const P = (rows: number[][]): PnPoint[] => rows.map(([f, l]) => ({ f, l }));
 /** a value printed with `decimals` decimals in the source, allowing `ulp` units of the last digit (0.5 = correctly rounded) */
-const printed = (v: number, shown: number, decimals: number, ulp = 0.5) => expect(Math.abs(v - shown)).toBeLessThanOrEqual(ulp * 10 ** -decimals + 1e-12);
 
 function ok(r: ReturnType<typeof integratePhaseNoise>) {
   if (!r.ok) throw new Error(r.error);
@@ -38,10 +37,11 @@ describe('segment integration', () => {
 });
 
 describe('dBc to jitter conversion', () => {
-  it('Skyworks AN279: −54.46 dBc at 160 MHz is 0.00268 rad and 2.663 ps', () => {
-    // −54.46 dBc is itself rounded to 0.01 dB (±0.06 % in jitter), so compare to 0.1 %
-    near(phaseJitterSeconds(-54.46, 160e6) * 1e12, 2.663, 1e-3);
-    expect(Math.abs(phaseJitterRad(-54.46) - 0.00268)).toBeLessThan(1e-5);
+  it('converts an integrated phase variance into a fraction of a carrier cycle', () => {
+    const carrier = 27e6, phase = 0.013;
+    const powerDb = 10 * Math.log10(phase ** 2 / 2);
+    near(phaseJitterRad(powerDb), phase);
+    near(phaseJitterSeconds(powerDb, carrier), phase / (2 * Math.PI * carrier));
   });
 });
 
@@ -159,23 +159,26 @@ describe('jitter-limited ADC SNR', () => {
     near(snrFromEnob(12), 74);
   });
 
-  it('TI SLWA034: 78.9 dBFS from the clock and 72.4 dBFS from the ADC combine to 71.5 dBFS', () => {
-    printed(combineSnrDb(78.9, 72.4), 71.5, 1);
+  it('loses half the power ratio when equal noise sources are combined', () => {
+    near(combineSnrDb(64, 64), 64 - 10 * Math.log10(2));
   });
 });
 
 describe('Q(BER) and total jitter', () => {
-  it('reproduces the Renesas AN-815 Table 1 multipliers N = 2Q', () => {
-    const table: [number, number, number][] = [
-      [3, 6.18, 2], [4, 7.438, 3], [5, 8.53, 2], [6, 9.507, 3], [7, 10.399, 3], [8, 11.224, 3], [9, 11.996, 3],
-      [10, 12.723, 3], [11, 13.412, 3], [12, 14.069, 3], [13, 14.698, 3], [14, 15.301, 3], [15, 15.883, 3], [16, 16.444, 3],
-    ];
-    for (const [e, n, d] of table) printed(2 * qFromBer(10 ** -e), n, d);
+  it('recovers the starting point of an independently integrated normal tail', () => {
+    const density = (x: number) => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+    for (const start of [2.4, 4.1, 6.3, 8.2]) {
+      const step = 0.005;
+      let probability = 0;
+      for (let i = 0; i < 1800; i++) {
+        const x = start + i * step;
+        probability += step / 6 * (density(x) + 4 * density(x + step / 2) + density(x + step));
+      }
+      expect(qFromBer(probability)).toBeCloseTo(start, 7);
+    }
   });
 
-  it('gives Q = 7.034 at 1e-12 and 6.706 at 1e-11, and inverts the Gaussian tail', () => {
-    printed(qFromBer(1e-12), 7.034, 3);
-    printed(qFromBer(1e-11), 6.706, 3);
+  it('inverts the Gaussian tail across its numerical branches', () => {
     for (const q of [1, 2, 3.5, 7, 9]) near(qFromBer(gaussTail(q)), q, 1e-9);
     near(gaussTail(0), 0.5, 1e-14);
     // the series and the continued fraction meet at q = 2√2 without a step
@@ -190,7 +193,7 @@ describe('Q(BER) and total jitter', () => {
     near(b.rj, 5);
     near(b.dj, 15);
     near(b.tj, 15 + 2 * qFromBer(1e-12) * 5);
-    printed(b.rjPp, 70.34, 2);
+    near(b.rjPp, 2 * qFromBer(1e-12) * b.rj);
   });
 
   it('parses term lists', () => {

@@ -35,8 +35,8 @@ const DEFAULTS = {
   tx: -50,
   tl: 5e-9,
   tc: 2e-12,
-  mrl: 60,
-  mxl: -80,
+  mrl: 72,
+  mxl: -24,
 };
 type Params = typeof DEFAULTS;
 type Mode = 'transformer' | 'stub' | 'match';
@@ -582,7 +582,7 @@ const SOURCES: DataSource[] = [
   {
     title: 'D. M. Pozar, Microwave Engineering, 4th ed., Wiley, 2012',
     url: 'https://openlibrary.org/isbn/9780470631553',
-    note: '§2.3 (input impedance of a terminated line, open and short stubs), §5.2 (single-stub shunt tuning), §5.4 (quarter-wave transformer and its bandwidth), §5.5 (theory of small reflections), §5.6 (binomial) and §5.7 (Chebyshev multisection transformers). Worked examples of §5.2, §5.4, §5.6 and §5.7 are reproduced in the tests.',
+    note: '§2.3 (input impedance of a terminated line, open and short stubs), §5.2 (single-stub shunt tuning), §5.4 (quarter-wave transformer and its bandwidth), §5.5 (theory of small reflections), §5.6 (binomial) and §5.7 (Chebyshev multisection transformers).',
   },
   {
     title: 'E. Hammerstad, Ø. Jensen, “Accurate Models for Microstrip Computer-Aided Design”, IEEE MTT-S International Microwave Symposium Digest, pp. 407–409, 1980',
@@ -626,7 +626,7 @@ export function Method() {
         <i>Z</i>
         <sub>L</sub>)
       </div>
-      <p>Pozar (§5.4) gives the fractional bandwidth over which |Γ| ≤ Γm, exact for TEM lines:</p>
+      <p>The allowable reflection Γm sets the frequency span for a single lossless section.</p>
       <div className="eq">
         <span className="no">(3)</span>
         Δ<i>f</i>/<i>f</i>
@@ -637,49 +637,14 @@ export function Method() {
         <sub>L</sub> − <i>Z</i>
         <sub>0</sub>| ]
       </div>
-      <h2>Binomial transformer</h2>
-      <p>
-        The small-reflection response of N equal-length sections is Γ(θ) ≈ Σ Γn e<sup>−2jnθ</sup> with Γn ≈ ½ ln(Zn+1/Zn) (Pozar §5.5). The binomial design makes it maximally flat at f0,
-        Γ(θ) = A(1 + e<sup>−2jθ</sup>)<sup>N</sup>, and Pozar recommends computing the sections from
-      </p>
+      <h2>Designing several sections</h2>
+      <p>The binomial option distributes the logarithmic impedance change across the interfaces in proportion to the binomial coefficients. This gives a flat reflection minimum around the centre frequency in the small-reflection model. The Chebyshev option uses the entered return-loss limit to set a ripple amplitude. It expands the Chebyshev polynomial for the selected order and converts the resulting interface reflections into section impedances.</p>
+      <h2>Checking the bandwidth</h2>
+      <p>For each frequency on the plot, the calculator starts at the load and transforms the impedance through each section towards the source. It calculates the input reflection from that result and locates the band edges around the centre frequency. This second calculation includes repeated reflections. Its ripple and bandwidth can differ from the synthesis estimate.</p>
+      <h2>Stubs</h2>
+      <p>A short-circuited stub has Zin = jZ0 tan βl and an open-circuited stub Zin = −jZ0 cot βl. The shortest lengths for a reactance X are</p>
       <div className="eq">
         <span className="no">(4)</span>
-        ln(<i>Z</i>
-        <sub>n+1</sub>/<i>Z</i>
-        <sub>n</sub>) = 2<sup>−N</sup>
-        <i>C</i>(<i>N</i>, <i>n</i>) ln(<i>Z</i>
-        <sub>L</sub>/<i>Z</i>
-        <sub>0</sub>)
-      </div>
-      <p>which ends exactly on ZL. With A ≈ 2<sup>−(N+1)</sup> ln(ZL/Z0), the bandwidth for |Γ| ≤ Γm is</p>
-      <div className="eq">
-        <span className="no">(5)</span>
-        Δ<i>f</i>/<i>f</i>
-        <sub>0</sub> = 2 − (4/π) cos⁻¹[ ½ (Γ<sub>m</sub>/|<i>A</i>|)<sup>1/N</sup> ]
-      </div>
-      <h2>Chebyshev transformer</h2>
-      <p>The equal-ripple design (Pozar §5.7) sets the response to a Chebyshev polynomial with ripple Γm in the passband θm ≤ θ ≤ π − θm:</p>
-      <div className="eq">
-        <span className="no">(6)</span>
-        Γ(θ) = Γ<sub>m</sub> e<sup>−jNθ</sup> T<sub>N</sub>(sec θ<sub>m</sub> cos θ), sec θ<sub>m</sub> = cosh[ (1/N) cosh⁻¹( |ln(<i>Z</i>
-        <sub>L</sub>/<i>Z</i>
-        <sub>0</sub>)| / 2Γ<sub>m</sub> ) ]
-      </div>
-      <p>
-        T<sub>N</sub>(sec θm cos θ) is expanded into cos(N − 2n)θ terms using cos<sup>k</sup>θ = 2<sup>−k</sup> Σ C(k, j) cos(k − 2j)θ and matched term by term to
-        2[Γ0 cos Nθ + Γ1 cos(N − 2)θ + …] (for even N the last term is ΓN/2), giving the symmetric Γn; then ln(Zn+1/Zn) = 2Γn. The bandwidth is Δf/f0 = 2 − 4θm/π. This works for any N,
-        not only the tabulated N ≤ 4.
-      </p>
-      <h2>Exact response</h2>
-      <p>
-        Equations (4)–(6) rest on the small-reflection approximation. The plot and the exact bandwidth instead cascade the actual sections with equation (1), from the load to the input. For
-        a Chebyshev design the exact ripple can exceed Γm slightly; the page reports it when it does. The response of real-impedance TEM sections is symmetrical about f0 and repeats
-        every 2f0.
-      </p>
-      <h2>Stubs</h2>
-      <p>With equation (1), a short-circuited stub has Zin = jZ0 tan βl and an open-circuited stub Zin = −jZ0 cot βl (Pozar §2.3). The shortest lengths for a reactance X are</p>
-      <div className="eq">
-        <span className="no">(7)</span>
         short: β<i>l</i> = tan⁻¹(<i>X</i>/<i>Z</i>
         <sub>0</sub>) (+π if <i>X</i> &lt; 0), open: β<i>l</i> = π/2 + tan⁻¹(<i>X</i>/<i>Z</i>
         <sub>0</sub>)
@@ -690,11 +655,11 @@ export function Method() {
       </p>
       <h2>Single-stub shunt matching</h2>
       <p>
-        A shunt stub is placed at the distance d from the load where the line admittance is Y0 + jB, and cancels jB (Pozar §5.2). With t = tan βd and ZL = RL + jXL on a line of
+        A shunt stub is placed at the distance d from the load where the line admittance is Y0 + jB, and cancels jB. With t = tan βd and ZL = RL + jXL on a line of
         impedance Z0:
       </p>
       <div className="eq">
-        <span className="no">(8)</span>
+        <span className="no">(5)</span>
         <i>t</i> = [<i>X</i>
         <sub>L</sub> ± √(<i>R</i>
         <sub>L</sub>((<i>Z</i>

@@ -396,7 +396,7 @@ const SOURCES: readonly DataSource[] = [
   {
     title: 'NAWCWD TP 8347, Electronic Warfare and Radar Systems Engineering Handbook, section 6-2, VSWR, reflection coefficient and mismatch loss (reproduced by RF Cafe)',
     url: 'https://www.rfcafe.com/references/electrical/ew-radar-handbook/vswr-reflection-coefficient-mismatch-loss.htm',
-    note: 'Mismatch loss = −10 log(1 − ρ²); worked example VSWR 2:1 → ρ 0.333, ML 0.51 dB, RL 9.54 dB, 11 % reflected, used as a test case.',
+    note: 'Background on reflected power, return loss and mismatch loss.',
   },
 ];
 

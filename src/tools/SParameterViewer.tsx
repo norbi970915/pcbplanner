@@ -18,9 +18,9 @@ const PALETTE = ['var(--accent)', 'var(--copper)', 'var(--ok)', 'var(--err-line)
 const DASHES = [undefined, '7 4', '2 3', '9 3 2 3'];
 const APERTURES = [3, 5, 11, 21, 41];
 const WINDOWS = [
-  { beta: 0, label: 'Minimum (β = 0)' },
-  { beta: 6, label: 'Normal (β = 6)' },
-  { beta: 13, label: 'Maximum (β = 13)' },
+  { beta: 0, label: 'No taper (β = 0)' },
+  { beta: 6, label: 'Kaiser β = 6' },
+  { beta: 13, label: 'Kaiser β = 13' },
 ];
 
 type View = 'se' | 'mm';
@@ -900,7 +900,7 @@ export function Method() {
       <ol>
         <li>The data must lie on a harmonic grid f<sub>k</sub> = k·Δf from DC (or from Δf) to f<sub>max</sub>; points may deviate by 1 % of Δf to allow for rounding in the file. Other grids show no profile.</li>
         <li>Without a DC point, ρ(0) is extrapolated. The real part of the response of a real network is even in frequency and the imaginary part odd, so Re S = a + b f² is fitted through the first two points and Im S(0) = 0.</li>
-        <li>A Kaiser window with β = 0, 6 or 13 is applied about DC. With this implementation these give step rise times of 0.45, 0.99 and 1.47 / f<sub>max</sub>, matching the minimum, normal and maximum windows of [5, Table 1-3].</li>
+        <li>The window weights the measured frequencies before the inverse transform. Increasing β tapers the high-frequency end more strongly. The displayed rise time comes from the 10% and 90% crossings of a reference step computed on the same grid with that window.</li>
         <li>The spectrum is mirrored as S(−f) = S*(f) and inverse-transformed by FFT (zero-padded) to the impulse response; its running sum is the step response ρ(t), which settles at the windowed DC value.</li>
         <li>Z(t) = Z<sub>0</sub>(1 + ρ)/(1 − ρ), with Z<sub>0</sub> the port reference, 2R for SDD and R/2 for SCC.</li>
       </ol>

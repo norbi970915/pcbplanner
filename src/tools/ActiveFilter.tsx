@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { SiField } from '../components/SiField';
 import { ToolPage } from '../components/ToolPage';
 import { Big, Notes, NumField, Panel, Result, Section, Segmented, SelectField } from '../components/ui';
@@ -16,7 +16,6 @@ import {
   type FilterKind,
   type FilterResponse,
   type FilterTopology,
-  type Parts,
   type SectionCircuit,
   type SectionDesign,
 } from '../lib/activeFilter';
@@ -80,14 +79,9 @@ export default function ActiveFilter() {
   const notes: string[] = [];
   if (d) {
     const ripple = RIPPLE_DB[resp];
-    if (topo === 'sallen-key' && d.sections.some((s) => s.q >= 3)) notes.push('A section has Q ≥ 3. TI applies the unity-gain Sallen-Key to low-Q sections (Q < 3) and the MFB topology to high-Q sections.');
     const slow = d.sections.filter((s) => s.gbw !== null && s.gbw > p.gbw);
     if (slow.length) notes.push(`Section${slow.length > 1 ? 's' : ''} ${slow.map((s) => s.index + 1).join(', ')} need${slow.length > 1 ? '' : 's'} more than the entered GBW of ${si(p.gbw, 'Hz', 3)} (TI rule, below).`);
     if (kind === 'lowpass' && requiredSlewRate(p.vpp, p.fc) > p.sr * 1e6) notes.push(`A ${fmt(p.vpp, 3)} Vpp output at fc needs ${fmt(requiredSlewRate(p.vpp, p.fc) / 1e6, 3)} V/µs; the entered slew rate is ${fmt(p.sr, 3)} V/µs.`);
-    const rs = d.sections.flatMap((s) => Object.entries(s.std).filter(([n, v]) => n.startsWith('R') && (v < 1e3 || v > 100e3)));
-    if (rs.length) notes.push('Some resistors are outside the 1 kΩ to 100 kΩ range TI recommends (op amp output current below, resistor noise above). Change the resistance level or the capacitors.');
-    const cs = d.sections.flatMap((s) => Object.entries(s.std).filter(([n, v]) => n.startsWith('C') && v < 1e-9));
-    if (cs.length) notes.push('Some capacitors are below 1 nF, where op amp input and PCB capacitance start to shift the response (TI: Sallen-Key input capacitance matters above C1/400).');
     if (kind === 'highpass') notes.push("TI's bandwidth rules are written for low-pass sections. A high-pass passband ends where the op amp's own closed-loop gain falls, about GBW / noise gain; choose GBW well above the highest signal frequency.");
     if (Math.abs(d.gainReal / d.gainIdeal - 1) > 0.01) notes.push(`The passband gain with standard values is ${fmt(d.gainReal, 4)} V/V against ${fmt(d.gainIdeal, 4)} V/V ideal: the gain-setting ${kind === 'highpass' ? 'capacitors (C1/C2)' : 'resistors (R2/R1)'} are rounded independently.`);
     if (ripple > 0 && order > 1 && order % 2 === 0) notes.push(`Even-order Chebyshev: the passband peaks are ${fmt(ripple, 2)} dB above the DC gain, so the output can exceed the input by that much.`);
@@ -313,122 +307,79 @@ function ResponsePlot({ fs, ideal, real, fc, unit, floorAt, refLine }: { fs: num
 
 /* ------------------------------------------------------------------ schematics */
 
-const label = (n: string, v: number) => `${n} ${si(v, n.startsWith('R') ? 'Ω' : 'F', 3)}`;
+// Each pair gives the two nodes of one part. The op amp pins use the same node names.
+type Net = 'Input' | 'Junction' | 'Sense' | 'Return' | 'Output';
+type StageWiring = { parts: Record<string, [Net, Net]>; plus: Net; minus: Net };
+const WIRING: Record<SectionCircuit, StageWiring> = {
+  lp1: { parts: { R1: ['Input', 'Sense'], C1: ['Sense', 'Return'] }, plus: 'Sense', minus: 'Output' },
+  hp1: { parts: { C1: ['Input', 'Sense'], R1: ['Sense', 'Return'] }, plus: 'Sense', minus: 'Output' },
+  'lp-sk': {
+    parts: { R1: ['Input', 'Junction'], R2: ['Junction', 'Sense'], C1: ['Sense', 'Return'], C2: ['Junction', 'Output'] },
+    plus: 'Sense', minus: 'Output',
+  },
+  'hp-sk': {
+    parts: { C1: ['Input', 'Junction'], C2: ['Junction', 'Sense'], R1: ['Sense', 'Return'], R2: ['Junction', 'Output'] },
+    plus: 'Sense', minus: 'Output',
+  },
+  'lp-mfb': {
+    parts: { R1: ['Input', 'Junction'], R2: ['Junction', 'Output'], R3: ['Junction', 'Sense'], C1: ['Sense', 'Output'], C2: ['Junction', 'Return'] },
+    plus: 'Return', minus: 'Sense',
+  },
+  'hp-mfb': {
+    parts: { C1: ['Input', 'Junction'], C2: ['Junction', 'Output'], C3: ['Junction', 'Sense'], R1: ['Sense', 'Output'], R2: ['Junction', 'Return'] },
+    plus: 'Return', minus: 'Sense',
+  },
+};
 
-function Rh({ x, y, t }: { x: number; y: number; t: string }) {
+function StageConnections({ circuit }: { circuit: SectionCircuit }) {
+  const { parts, plus, minus } = WIRING[circuit];
+  const rows: [string, Net[]][] = [...Object.entries(parts), ['Amp +', [plus]], ['Amp −', [minus]], ['Amp out', ['Output']]];
+  const nets: Net[] = ['Input', 'Junction', 'Sense', 'Return', 'Output'];
+  const used = nets.filter(net => rows.some(([, ends]) => ends.includes(net)));
+  const x = (column: number) => 87 + 58 * column;
+  const y = (row: number) => 34 + 19 * row;
+  const height = y(rows.length - 1) + 10;
   return (
-    <g>
-      <rect x={x - 18} y={y - 6} width={36} height={12} fill="var(--sheet)" stroke="var(--ink)" strokeWidth={1.4} />
-      <text x={x} y={y - 10} textAnchor="middle" fontSize={11} fill="var(--ink)">{t}</text>
-    </g>
-  );
-}
-function Rv({ x, y, t, left = false }: { x: number; y: number; t: string; left?: boolean }) {
-  return (
-    <g>
-      <rect x={x - 6} y={y - 15} width={12} height={30} fill="var(--sheet)" stroke="var(--ink)" strokeWidth={1.4} />
-      <text x={left ? x - 10 : x + 10} y={y + 4} textAnchor={left ? 'end' : 'start'} fontSize={11} fill="var(--ink)">{t}</text>
-    </g>
-  );
-}
-function Ch({ x, y, t }: { x: number; y: number; t: string }) {
-  return (
-    <g>
-      <path d={`M${x - 3} ${y - 10}V${y + 10} M${x + 3} ${y - 10}V${y + 10}`} stroke="var(--ink)" strokeWidth={1.6} />
-      <text x={x} y={y - 13} textAnchor="middle" fontSize={11} fill="var(--ink)">{t}</text>
-    </g>
-  );
-}
-function Cv({ x, y, t, left = false }: { x: number; y: number; t: string; left?: boolean }) {
-  return (
-    <g>
-      <path d={`M${x - 10} ${y - 3}H${x + 10} M${x - 10} ${y + 3}H${x + 10}`} stroke="var(--ink)" strokeWidth={1.6} />
-      <text x={left ? x - 13 : x + 13} y={y + 4} textAnchor={left ? 'end' : 'start'} fontSize={11} fill="var(--ink)">{t}</text>
-    </g>
-  );
-}
-const gnd = (x: number, y: number) => `M${x - 8} ${y}H${x + 8} M${x - 5} ${y + 3}H${x + 5} M${x - 2} ${y + 6}H${x + 2}`;
-
-/** One section drawn after the TI SLOA088 figures (16-14, 16-16, 16-19, 16-25, 16-28, 16-29). */
-function StageSchematic({ circuit, v }: { circuit: SectionCircuit; v: Parts }) {
-  const minusTop = circuit === 'lp-mfb' || circuit === 'hp-mfb';
-  const w: string[] = ['M270 100H300'];
-  const parts: ReactNode[] = [];
-  // op amp: inputs at (210, 85) and (210, 115), output (270, 100); output node at x = 285
-  if (!minusTop) w.push('M210 115H200V145H285V100'); // unity-gain buffer
-  else w.push('M210 115H200V128', gnd(200, 128));
-  switch (circuit) {
-    case 'lp1':
-      w.push('M20 85H82', 'M118 85H210', 'M170 85V107', 'M170 113V128', gnd(170, 128));
-      parts.push(<Rh key="r" x={100} y={85} t={label('R1', v.R1)} />, <Cv key="c" x={170} y={110} t={label('C1', v.C1)} left />);
-      break;
-    case 'hp1':
-      w.push('M20 85H97', 'M103 85H210', 'M170 85V95', 'M170 125V132', gnd(170, 132));
-      parts.push(<Ch key="c" x={100} y={85} t={label('C1', v.C1)} />, <Rv key="r" x={170} y={110} t={label('R1', v.R1)} left />);
-      break;
-    case 'lp-sk':
-      w.push('M20 85H37', 'M73 85H122', 'M158 85H210', 'M100 85V35H137', 'M143 35H285V100', 'M180 85V107', 'M180 113V128', gnd(180, 128));
-      parts.push(<Rh key="r1" x={55} y={85} t={label('R1', v.R1)} />, <Rh key="r2" x={140} y={85} t={label('R2', v.R2)} />, <Ch key="c2" x={140} y={35} t={label('C2', v.C2)} />, <Cv key="c1" x={180} y={110} t={label('C1', v.C1)} left />);
-      break;
-    case 'hp-sk':
-      w.push('M20 85H52', 'M58 85H137', 'M143 85H210', 'M100 85V35H122', 'M158 35H285V100', 'M180 85V95', 'M180 125V132', gnd(180, 132));
-      parts.push(<Ch key="c1" x={55} y={85} t={label('C1', v.C1)} />, <Ch key="c2" x={140} y={85} t={label('C2', v.C2)} />, <Rh key="r2" x={140} y={35} t={label('R2', v.R2)} />, <Rv key="r1" x={180} y={110} t={label('R1', v.R1)} left />);
-      break;
-    case 'lp-mfb':
-      w.push('M20 85H37', 'M73 85H122', 'M158 85H210', 'M100 85V107', 'M100 113V128', gnd(100, 128), 'M100 85V22H172', 'M208 22H285V100', 'M185 85V55H237', 'M243 55H285');
-      parts.push(
-        <Rh key="r1" x={55} y={85} t={label('R1', v.R1)} />,
-        <Rh key="r3" x={140} y={85} t={label('R3', v.R3)} />,
-        <Cv key="c2" x={100} y={110} t={label('C2', v.C2)} />,
-        <Rh key="r2" x={190} y={22} t={label('R2', v.R2)} />,
-        <Ch key="c1" x={240} y={55} t={label('C1', v.C1)} />,
-      );
-      break;
-    case 'hp-mfb':
-      w.push('M20 85H52', 'M58 85H137', 'M143 85H210', 'M100 85V100', 'M100 130V136', gnd(100, 136), 'M100 85V22H237', 'M243 22H285V100', 'M185 85V55H207', 'M243 55H285');
-      parts.push(
-        <Ch key="c1" x={55} y={85} t={label('C1', v.C1)} />,
-        <Ch key="c3" x={140} y={85} t={label('C3', v.C3)} />,
-        <Rv key="r2" x={100} y={115} t={label('R2', v.R2)} />,
-        <Ch key="c2" x={240} y={22} t={label('C2', v.C2)} />,
-        <Rh key="r1" x={225} y={55} t={label('R1', v.R1)} />,
-      );
-      break;
-  }
-  return (
-    <svg viewBox="0 0 330 160" className="block h-auto w-full max-w-[420px]" role="img" aria-label={`${CIRCUIT_LABEL[circuit]} section with component values`}>
-      <path d={w.join(' ')} fill="none" stroke="var(--ink)" strokeWidth={1.4} />
-      <path d="M210 70V130L270 100Z" fill="var(--sheet)" stroke="var(--ink)" strokeWidth={1.4} />
-      <text x={216} y={90} fontSize={13} fill="var(--ink)">{minusTop ? '−' : '+'}</text>
-      <text x={216} y={120} fontSize={13} fill="var(--ink)">{minusTop ? '+' : '−'}</text>
-      <circle cx={20} cy={85} r={3} fill="var(--accent)" />
-      <circle cx={300} cy={100} r={3} fill="var(--accent)" />
-      <circle cx={285} cy={100} r={2.5} fill="var(--ink)" />
-      <text x={20} y={73} textAnchor="middle" fontSize={11} fill="var(--accent)">in</text>
-      <text x={300} y={88} textAnchor="middle" fontSize={11} fill="var(--accent)">out</text>
-      {parts}
+    <svg viewBox={`0 0 ${x(used.length - 1) + 30} ${height}`} className="mx-3 my-2 block h-auto w-[calc(100%-1.5rem)] max-w-[390px]" role="img" aria-label={`${CIRCUIT_LABEL[circuit]} wiring matrix. Connections are listed in the following table.`}>
+      {used.map((net, i) => <g key={net}>
+        <text x={x(i)} y={15} textAnchor="middle" fill="currentColor" fontSize={10}>{net}</text>
+        <line x1={x(i)} x2={x(i)} y1={22} y2={height - 4} stroke="var(--line)" />
+      </g>)}
+      {rows.map(([part, ends], i) => <g key={part}>
+        <text x={7} y={y(i) + 3} fontSize={11} fill="currentColor">{part}</text>
+        <line x1={53} x2={x(Math.max(...ends.map(net => used.indexOf(net))))} y1={y(i)} y2={y(i)} stroke="var(--line)" />
+        {ends.map(net => <circle key={net} cx={x(used.indexOf(net))} cy={y(i)} r={3.5} fill="var(--accent)" />)}
+      </g>)}
     </svg>
   );
 }
 
 function StageCard({ s }: { s: SectionDesign }) {
-  const names = Object.keys(s.std).sort();
+  const wiring = WIRING[s.circuit];
   return (
     <div className="min-w-0 border-b border-line py-2">
       <div className="px-3 font-semibold">
         Section {s.index + 1}: {CIRCUIT_LABEL[s.circuit]}
         {s.real.gain < 0 ? `, gain −${fmt(Math.abs(s.real.gain), 4)}` : ''}
       </div>
-      <StageSchematic circuit={s.circuit} v={s.std} />
+      <StageConnections circuit={s.circuit} />
       <table className="tbl">
+        <caption className="px-3 py-1 text-left text-muted">Stage connections · Return is signal ground</caption>
+        <thead><tr><th>Part</th><th>Between nodes</th><th className="v">Selected</th></tr></thead>
         <tbody>
-          {names.map((n) => (
-            <tr key={n}>
-              <td>{n}</td>
-              <td className="v font-semibold">{si(s.std[n], n.startsWith('R') ? 'Ω' : 'F', 3)}</td>
-              <td className="v text-faint">{n.startsWith('R') ? `calc. ${si(s.exact[n], 'Ω', 4)}` : ''}</td>
-            </tr>
-          ))}
+          {Object.entries(wiring.parts).map(([name, [from, to]]) => {
+            const unit = name.startsWith('R') ? 'Ω' : 'F';
+            return (
+              <tr key={name}>
+                <th scope="row">{name}</th>
+                <td>{from} ↔ {to}</td>
+                <td className="v">{si(s.std[name], unit, 3)}
+                  {unit === 'Ω' && <small className="block text-faint">calc. {si(s.exact[name], unit, 4)}</small>}
+                </td>
+              </tr>
+            );
+          })}
+          <tr><th scope="row">Op amp</th><td colSpan={2}>+ at {wiring.plus} · − at {wiring.minus} · out at Output</td></tr>
           {s.minRatio > 0 && (
             <tr>
               <td>C2/C1</td>
@@ -447,84 +398,22 @@ function StageCard({ s }: { s: SectionDesign }) {
 export function Method() {
   return (
     <>
-      <h2>Cascaded sections</h2>
-      <p>
-        An nth-order filter is a cascade of second-order sections and, for odd n, one first-order section. Each low-pass section has the transfer function A0 / (1 + a s + b s²) with s normalised to the
-        corner, s = jf/fc; a first-order section has b = 0. The high-pass equivalent replaces s by 1/s. The coefficients set the pole positions; the pole quality of a section is Q = √b / a. As in TI's
-        design method the sections are ordered by rising Q, with the first-order section first, so that a high-Q section does not saturate on a signal it has already amplified.
-      </p>
-      <h2>Coefficients</h2>
-      <p>
-        The coefficients are computed from the poles, then checked against TI SLOA088 tables 16-4 to 16-9 for orders 1 to 8 (all agree to the four printed decimals except three misprints noted below):
-      </p>
-      <ul>
-        <li>Butterworth: poles on the unit circle at angles (2k − 1)π/2n; a = 2 sin((2k − 1)π/2n), b = 1.</li>
-        <li>
-          Chebyshev (0.5, 1, 2, 3 dB ripple): ε = √(10^(r/10) − 1), poles −sinh(μ) sin θk ± j cosh(μ) cos θk with μ = asinh(1/ε)/n. These are normalised to the ripple band edge; they are rescaled so the
-          gain at fc is 3.01 dB below the DC gain. For odd n that frequency is cosh(acosh(1/ε)/n) times the band edge; for even n, where DC sits at a ripple trough, cosh(acosh(√(1 + 2ε²)/ε)/n).
-        </li>
-        <li>Bessel: roots of the reverse Bessel polynomial θn(s), found numerically and rescaled so the gain at fc is −3.01 dB.</li>
-      </ul>
-      <p>
-        So fc is the −3.01 dB frequency for every response, as in the TI tables; for a Chebyshev filter it lies above the edge of the ripple band, which is shown separately. The even-order Chebyshev filter
-        has its DC gain at a ripple trough, so its passband peaks are the ripple value above the DC gain.
-      </p>
-      <h2>Section circuits and design equations (TI SLOA088 sections 16.3, 16.4)</h2>
-      <p>The first-order sections are an RC network buffered by a voltage follower: R1 = a / (2π fc C1) for the low-pass and R1 = 1 / (2π fc a C1) for the high-pass.</p>
-      <p>Unity-gain Sallen-Key low-pass (figure 16-16), C1 to ground, C2 in the feedback path. Given C1, C2 must satisfy the first condition for real resistors:</p>
-      <div className="eq"><span className="no">(1)</span>C2 ≥ C1 · 4b / a², R1,2 = (a C2 ∓ √(a² C2² − 4 b C1 C2)) / (4π fc C1 C2)</div>
-      <p>Multiple-feedback low-pass (figure 16-19) with passband gain A0 = −R2/R1:</p>
-      <div className="eq"><span className="no">(2)</span>C2 ≥ C1 · 4b(1 − A0) / a², R2 = (a C2 − √(a² C2² − 4 b C1 C2 (1 − A0))) / (4π fc C1 C2), R1 = R2 / (−A0), R3 = b / (4π² fc² C1 C2 R2)</div>
-      <p>Unity-gain Sallen-Key high-pass (figure 16-28) with C1 = C2 = C:</p>
-      <div className="eq"><span className="no">(3)</span>R1 = 1 / (π fc C a), R2 = a / (4π fc C b)</div>
-      <p>Multiple-feedback high-pass (figure 16-29) with C1 = C3 = C and passband gain A∞ = −C/C2:</p>
-      <div className="eq"><span className="no">(4)</span>R1 = (1 − 2A∞) / (2π fc C a), R2 = a / (2π fc b C2 (1 − 2A∞))</div>
-      <p>
-        TI prints b = (2C + C2) / (ωc R1 C C2) for this circuit, which repeats the expression for a. Nodal analysis of figure 16-29 gives H(s) = −(C1/C2) / (1 + (C1 + C2 + C3)/(s C2 C3 R1) + 1/(s² C2 C3 R1 R2)),
-        so b = 1 / (ωc² R1 R2 C C2); TI's resistor equations (4) agree with this corrected b.
-      </p>
-      <h2>Choosing components</h2>
-      <p>
-        C1 is either the entered capacitor or, from the resistance level R0, the standard value nearest 1 / (2π f0 R0 √m), where f0 is the section's natural frequency and m the capacitor ratio C2/C1 the
-        section uses (the minimum of (1) or (2) for the low-pass circuits, 1/|A∞| for the MFB high-pass, otherwise 1). The two resistors that set f0 then have a geometric mean near R0. C2 of the low-pass sections is the next
-        standard value at or above the minimum of (1) or (2), and C2 of the MFB high-pass is the standard value nearest C/|A∞|, which sets the realised gain; for that circuit the automatic choice takes, among
-        the series values within √10 of the target C1, the one whose C1/C2 comes closest to |A∞|. The resistors are then calculated exactly for
-        these capacitors and rounded to the nearest value of the resistor series. The solid curves, f0 and Q actual use the rounded values; nothing else is adjusted. TI recommends resistors from 1 kΩ to
-        100 kΩ and capacitors from 1 nF upward, preferably C0G (NP0) ceramic or film.
-      </p>
-      <h2>Response</h2>
-      <p>
-        Each section is evaluated exactly as gain · s^m / (d0 + d1 s + d2 s²) from its component values. The magnitude and phase are the products and sums over the sections (an inverting MFB section adds
-        −180°), and the group delay is the sum of d1 (d0 + d2 ω²) / ((d0 − d2 ω²)² + d1² ω²) over the sections. The corner with standard values is the highest frequency (lowest for a high-pass) where the
-        gain is 3.01 dB below the passband gain. The op amp is ideal in these curves.
-      </p>
-      <h2>Op amp requirements (TI SLOA088 section 16.8.4)</h2>
-      <p>TI asks for open-loop gain 40 dB above the peak gain of each section, which gives these minimum unity-gain bandwidths for a low-pass section of gain A:</p>
-      <div className="eq"><span className="no">(5)</span>first order: fT = 100 · A · fc; Q &lt; 1: fT = 100 · A · fc · k; Q &gt; 1: fT = 100 · A · (fc / a) · √((Q² − 0.5) / (Q² − 0.25))</div>
-      <p>
-        k = fci/fc is the ratio of the section's own −3.01 dB frequency to fc (the k column of the TI tables). For a first-order section the tool uses its own corner fc/a in place of fc. A section with Q = 1
-        exactly uses the Q &lt; 1 rule. The slew rate for full-power output at fc is SR = π · Vpp · fc. TI gives no corresponding rule for high-pass filters.
-      </p>
-      <h2>Sensitivity</h2>
-      <p>
-        TI gives the approximate sensitivity of Q and fc of a Sallen-Key or MFB section to each R and C as ±0.5 %/% (section 16.8.2). The errors add up across the sections, and TI shows an 8th-order
-        Butterworth turning into a Chebyshev-like response with 0.35 dB of peaking through capacitor tolerance alone. Compare the dashed and solid curves, and use tighter tolerances for high-Q and
-        high-order filters.
-      </p>
-      <h2>Differences from the TI document</h2>
-      <ul>
-        <li>Table 16-6 (0.5 dB), n = 3: a2 is printed 0.0640; the poles and the printed Q = 1.71 give 0.6402.</li>
-        <li>Table 16-7 (1 dB), n = 7: b4 is printed 1.0432; the poles and the printed k = 1.520 give 1.0423.</li>
-        <li>Table 16-8 (2 dB), n = 8: Q4 is printed 18.39; the printed a4 and b4 give 18.70.</li>
-        <li>Example 16-2 prints R1 = 1.26 kΩ and R2 = 1.30 kΩ. TI's own equation with C1 = 22 nF, C2 = 150 nF gives 1.235 kΩ and 1.333 kΩ (same sum); only these give back a = 1.065, b = 1.9305.</li>
-      </ul>
+      <h2>How the response is built</h2>
+      <p>The corner input sets the half-power frequency relative to the passband reference. Butterworth poles give a flat magnitude response, Bessel poles give a flat low-frequency group delay, and Chebyshev poles trade passband ripple for a steeper transition. For Chebyshev designs the calculator also reports the ripple band edge.</p>
+      <p>Each pole pair becomes one section with a normalized denominator 1 + a·s + b·s² and Q = √b / a. An unpaired real pole becomes a buffered RC section. The calculator places that section first, then orders the pairs by increasing Q. High-pass synthesis uses the reciprocal frequency substitution.</p>
+      <h2>From poles to parts</h2>
+      <p>In the wiring matrix, dots in the same column share a node. Each stage lists the two nodes of every passive component and the connections of its op amp. Node names are local to the stage. Connect its Output to the next stage’s Input. In a multiple-feedback stage the signal changes polarity.</p>
+      <p>With a fixed C1, synthesis starts from your capacitance. In automatic mode the resistance-level input sets the scale. Low-pass capacitor pairs must give a real-valued resistor solution. In the multiple-feedback high-pass design the capacitor ratio also sets the gain. The calculator solves for resistance using the chosen capacitors, then rounds the resistors to your series.</p>
+      <h2>Reading the plots</h2>
+      <p>The dashed curve uses the target poles. The solid curve uses the selected parts, with each stage evaluated as an ideal op amp circuit. The reported corner is measured on the resulting cascade. Component tolerance, parasitic capacitance and op amp roll-off can move the measured response on a board.</p>
+      <h2>Checking the amplifier</h2>
+      <p>The low-pass bandwidth estimate applies the 40 dB open-loop gain margin described by Kugelstadt. It is calculated for each section, and the result panel shows the highest requirement. Slew rate is a separate large-signal check. A sine wave of peak-to-peak amplitude Vpp at frequency f has a maximum slope of π·f·Vpp.</p>
       <h2>References</h2>
       <ol>
         <li>
-          <a href="https://www.ti.com/lit/ml/sloa088/sloa088.pdf" target="_blank" rel="noopener noreferrer">
+          <a href="https://e2echina.ti.com/cfs-file/__key/telligent-evolution-components-attachments/00-52-01-00-00-04-59-46/OP-amp-for-everyone.pdf#page=287" target="_blank" rel="noopener noreferrer">
             TI SLOA088, Active Filter Design Techniques (T. Kugelstadt), excerpted from Op Amps for Everyone, SLOD006
           </a>
-          <div className="text-[12px] text-muted">Sections 16.2–16.4 (transfer functions, figures 16-12 to 16-29, design equations, examples 16-1 to 16-4), 16.8.2–16.8.4 (sensitivity, component values, op amp selection), 16.9 (tables 16-4 to 16-9).</div>
         </li>
         <li>IEC 60063, Preferred number series for resistors and capacitors (E6, E12, E24, E96).</li>
       </ol>

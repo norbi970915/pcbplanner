@@ -34,8 +34,7 @@ export function lineVerdict(delayS: number, trS: number): { ratio: number; kind:
 /**
  * A serpentine (meander) that adds length to a trace: bumps of height h (the trace's excursion from its path,
  * centre line), legs a gap apart (edge to edge) of a trace w wide, every 90° corner made of two 45° bends with a
- * diagonal d (TI SPRACP4A Figure 2-16: bends of 135° or more, the diagonal at least 1.5 w; d = 0 for square
- * corners). One bump replaces 2(gap + w) of straight path with two legs and the top and bottom runs, so it adds
+ * diagonal d (zero for square corners). One bump replaces 2(gap + w) of straight path with two legs and the top and bottom runs, so it adds
  * 2h, less (√2 − 1)·d at each of its four corners. All in mm.
  */
 export function serpentine(add: number, h: number, w: number, gap: number, d = 1.5 * w) {
@@ -49,10 +48,8 @@ export function serpentine(add: number, h: number, w: number, gap: number, d = 1
     added: bumps * perBump,
     sectionLength: bumps * pitch,
     pitch,
-    /** TI SPRACP4A Figure 2-16: parallel runs at least 5 trace widths apart. */
-    gapOk: gap >= 5 * w - 1e-9,
     /** The corners fit: a straight part is left on the legs and on the top and bottom runs. */
-    fits: h - 2 * m >= -1e-9 && gap + w - 2 * m >= -1e-9,
+    fits: d >= 0 && h > 0 && w > 0 && gap >= 0 && h - 2 * m >= -1e-9 && gap + w - 2 * m >= -1e-9,
   };
 }
 

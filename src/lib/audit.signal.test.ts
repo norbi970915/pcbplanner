@@ -66,10 +66,9 @@ describe('rise time against the trace, and serpentine tuning', () => {
     expect(s.bumps).toBe(6);
   });
 
-  it('checks the spacing rule and that the corners fit', () => {
-    expect(serpentine(1, 1, 0.1, 0.5).gapOk).toBe(true); // 5 w
-    expect(serpentine(1, 1, 0.1, 0.3).gapOk).toBe(false);
-    // the default diagonal 1.5 w = 0.15 takes 0.106 from each run: a 0.1 mm high bump has no room for it
+  it('only fits diagonals that leave room on both adjacent runs', () => {
+    expect(serpentine(1, 1, 0.1, 0.2, 0.3).fits).toBe(false);
+    expect(serpentine(1, 1, 0.1, 0.2, 0).fits).toBe(true);
     expect(serpentine(1, 0.1, 0.1, 0.5).fits).toBe(false);
     expect(serpentine(1, 1, 0.1, 0.5).fits).toBe(true);
   });

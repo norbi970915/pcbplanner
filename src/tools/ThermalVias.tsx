@@ -147,7 +147,7 @@ export function Method() {
       <h2>References</h2>
       <ol>
         <li>Texas Instruments SLMA002, “PowerPAD Thermally Enhanced Package.”</li>
-        <li>Texas Instruments SNVA183, “AN-2020 Thermal Design by Insight, Not Hindsight.”</li>
+        <li><a href="https://www.ti.com/lit/pdf/snva419">Texas Instruments AN-2020, Thermal Design by Insight, Not Hindsight (SNVA419)</a>.</li>
       </ol>
     </>
   );

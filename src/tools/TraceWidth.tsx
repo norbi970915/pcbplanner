@@ -253,12 +253,11 @@ export function Method() {
       </div>
       <p>
         <i>A</i> is in square mils and Δ<i>T</i> in °C. <i>k</i> is 0.048 for external and 0.024 for internal layers. Solved for the rise: Δ<i>T</i> = ( <i>I</i> / (<i>k</i> · <i>A</i>
-        <sup>0.725</sup>) )<sup>1/0.44</sup>. The IPC-2221 curves go back to 1950s data and are usually considered valid up to about 35 A, widths up to 400 mil and ΔT of 10–100 °C.
+        <sup>0.725</sup>) )<sup>1/0.44</sup>. Use the layer where the conductor actually runs when selecting k.
       </p>
       <h2>IPC-2152 (curve fit)</h2>
       <p>
-        IPC-2152 (2009) replaced the old curves with new measurements, published as charts. This tool uses the regression that Brooks and Adam fitted to the IPC-2152 external data, not IPC's
-        copyrighted charts:
+        The external-layer option estimates temperature rise from the Brooks–Adam regression. Enter conductor width W and finished copper thickness Th in mils in the expression below. The calculator handles unit conversion for the input fields.
       </p>
       <div className="eq">
         <span className="no">(2)</span>Δ<i>T</i> = 215.3 · <i>I</i>
@@ -267,9 +266,7 @@ export function Method() {
         <sup>−1.0</sup>&nbsp;&nbsp;(W, Th in mil)
       </div>
       <p>
-        One equation fits the 2 oz and 3 oz external data. It was compared with the IPC-2152 curves for widths of 5–200 mil, up to 20 A and 100 °C, and reads about 5–10 % high on wide, hot
-        traces. The IPC-2152 test conditions (an isolated trace in still air on a plane-less board) are close to worst case. Copper planes, pours and board thickness lower the real temperature,
-        and IPC-2152 gives modifiers for them. For those effects, thermal simulation is the reliable method.
+        Current enters the fit as a squared term. Doubling current at fixed dimensions therefore multiplies the predicted rise by four. Board copper distribution, cooling and adjacent heat sources can change the measured temperature. The regression alone cannot establish compliance with a temperature limit.
       </p>
       <Sources items={IPC2152_SOURCES} />
     </>

@@ -331,7 +331,7 @@ const SOURCES: DataSource[] = [
   {
     title: 'D. M. Pozar, Microwave Engineering, 4th ed., Wiley, 2012',
     url: 'https://openlibrary.org/isbn/9780470631553',
-    note: '§2.4 (Smith chart, Γ = (z − 1)/(z + 1)), §5.1 (L-section matching, eqs. for Fig. 5.2a and 5.2b, Example 5.1 used in the tests), §5.9 (Bode–Fano limit).',
+    note: '§2.4 (Smith chart, Γ = (z − 1)/(z + 1)), §5.1 (L-section matching), §5.9 (Bode–Fano limit).',
   },
   {
     title: 'K. Kurokawa, “Power Waves and the Scattering Matrix”, IEEE Trans. Microwave Theory Tech., vol. 13, no. 2, pp. 194–202, 1965',
@@ -361,11 +361,10 @@ export function Method() {
         <sub>s</sub> − j<i>X</i>
         <sub>s</sub>
       </div>
-      <p>For a real source (Xs = 0) this is Pozar's L-section problem of matching ZL to a line of impedance Z0 = Rs. The load must have some resistance; a purely reactive load cannot absorb power, so it cannot be matched.</p>
+      <p>Set Xs to zero for a resistive source. A match that delivers real power needs a load with positive resistance.</p>
       <h2>Two topologies</h2>
       <p>
-        <b>Shunt part next to the load</b> (Pozar Fig. 5.2a). The shunt susceptance B moves the load admittance YL = GL + jBL until the real part of its inverse equals Rs, then the series
-        reactance X cancels what is left:
+        <b>Shunt part next to the load</b>. Start in admittance. Choose a shunt susceptance that brings the transformed resistance to Rs. A series element then sets the input reactance to −Xs.
       </p>
       <div className="eq">
         <span className="no">(2)</span>
@@ -378,8 +377,7 @@ export function Method() {
         <sub>L</sub> + j<i>B</i>)]
       </div>
       <p>
-        It exists when GL·Rs ≤ 1. <b>Series part next to the load</b> (Pozar Fig. 5.2b). With the target admittance Yt = 1/Zs* = Gt + jBt, the series reactance moves the load until the
-        real part of its admittance equals Gt, then the shunt part adds the missing susceptance:
+        The first arrangement needs GL·Rs ≤ 1. <b>Series part next to the load.</b> Here the series element adjusts the branch conductance to the target Gt. The remaining susceptance difference determines the shunt element.
       </p>
       <div className="eq">
         <span className="no">(3)</span>
@@ -392,9 +390,7 @@ export function Method() {
         <sub>L</sub> + j<i>X</i>)]
       </div>
       <p>
-        It exists when RL·Gt ≤ 1. With a real source these reduce to Pozar's equations: the first case is the load inside the r = 1 (1 + jx) circle, or outside it with enough reactance that
-        its conductance is below 1/Z0; the second is RL &lt; Z0. When both apply there are four networks, otherwise two. When a square root is zero, or a part comes out as zero, the
-        network has one part (for example RL = Rs only needs the load reactance cancelled) and duplicates are dropped. Each result is checked by computing Zin from the parts.
+        This second arrangement needs RL·Gt ≤ 1. The square roots can yield two solutions per arrangement. At a boundary, coincident solutions are shown once. A zero-valued correction leaves a one-element match. The calculator evaluates the input impedance of each result.
       </p>
       <h2>Component values</h2>
       <p>

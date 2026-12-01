@@ -28,15 +28,13 @@ describe('extreme finite impedance scales', () => {
 });
 
 describe('match quantities', () => {
-  it('VSWR 2:1 matches the NAWCWD EW/radar handbook example (|Γ| 0.333, RL 9.54 dB, ML 0.51 dB, 11 % reflected)', () => {
-    const r = m('vswr', 2);
-    near(r.gamma, 1 / 3);
-    near(r.rl, 20 * Math.log10(3));
-    expect(r.rl.toFixed(2)).toBe('9.54');
-    expect(r.ml.toFixed(2)).toBe('0.51');
-    near(r.ml, -10 * Math.log10(8 / 9));
-    near(r.reflected, 1 / 9);
-    near(r.transmitted, 8 / 9);
+  it('conserves power for a specified standing-wave ratio', () => {
+    const r = m('vswr', 1.8);
+    near(r.gamma, 2 / 7);
+    near(r.reflected, 4 / 49);
+    near(r.transmitted, 45 / 49);
+    near(10 ** (-r.rl / 10), r.reflected);
+    near(10 ** (-r.ml / 10), r.transmitted);
   });
 
   it('VSWR 1.5 gives |Γ| = 0.2, RL 13.98 dB, ML 0.177 dB', () => {

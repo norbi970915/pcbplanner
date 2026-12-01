@@ -7,7 +7,7 @@ import { useSettings } from '../state/settings';
 import { useUrlState } from '../state/useUrlState';
 
 type Src = 'direct' | 'microstrip' | 'stripline';
-const DEFAULTS = { src: 'direct', eeff: 3.2, er: 4.2, w: 0.2, h: 0.1, t: 0.035, len: 100, lenB: 98, skew: 5, tr: 100, f: 1000, msrc: 'mismatch', madd: 2, mh: 1, mw: 0.1, mg: 0.5 };
+const DEFAULTS = { src: 'direct', eeff: 3.2, er: 4.2, w: 0.2, h: 0.1, t: 0.035, len: 100, lenB: 98, skew: 5, tr: 100, f: 1000, msrc: 'mismatch', madd: 2, mh: 1, mw: 0.1, mg: 0.5, diagonalWidths: 1.5 };
 
 const VERDICT = {
   lumped: { label: 'Lumped', note: 'Its delay is within 1/6 of the rise time: reflections settle within the edge, and impedance and termination hardly matter.' },
@@ -19,16 +19,19 @@ const VERDICT = {
 };
 
 /** A serpentine of a few bumps, to scale in its own frame, with its dimensions named. */
-function SerpentineSketch({ h, w, gap }: { h: number; w: number; gap: number }) {
+function SerpentineSketch({ h, w, gap, diagonal }: { h: number; w: number; gap: number; diagonal: number }) {
   const n = 3;
   const p = gap + w; // leg pitch
   const unit = 100 / Math.max(h + 2 * p, 2 * n * p + 2 * p);
   const x0 = 26; // room on the left for the height dimension
   const y0 = 10 + h * unit;
+  const cut = diagonal * unit / Math.SQRT2;
   let d = `M ${x0 - p * unit} ${y0}`;
   for (let i = 0; i < n; i++) {
     const x = x0 + 2 * i * p * unit;
-    d += ` L ${x} ${y0} L ${x} ${y0 - h * unit} L ${x + p * unit} ${y0 - h * unit} L ${x + p * unit} ${y0}`;
+    const top = y0 - h * unit, right = x + p * unit;
+    d += ` L ${x - cut} ${y0} L ${x} ${y0 - cut} L ${x} ${top + cut} L ${x + cut} ${top}`;
+    d += ` L ${right - cut} ${top} L ${right} ${top + cut} L ${right} ${y0 - cut} L ${right + cut} ${y0}`;
   }
   d += ` L ${x0 + 2 * n * p * unit} ${y0}`;
   const width = x0 + 2 * n * p * unit + 10;
@@ -60,7 +63,8 @@ export default function Timing() {
   const verdict = ok && p.tr > 0 && p.len > 0 ? lineVerdict(tpd * p.len * 1e-12, trS) : null;
   const mismatch = Math.abs(p.len - p.lenB);
   const toAdd = p.msrc === 'enter' ? p.madd : mismatch;
-  const serp = serpentine(toAdd, p.mh, p.mw, p.mg);
+  const diagonal = p.mw * p.diagonalWidths;
+  const serp = serpentine(toAdd, p.mh, p.mw, p.mg, diagonal);
 
   const properties = (
     <>
@@ -106,7 +110,8 @@ export default function Timing() {
         {p.msrc === 'enter' && <LenField label="Length to add" symbol="ΔL" value={p.madd} onChange={(v) => set({ madd: v })} units={['mm', 'mil', 'in']} />}
         <LenField label="Bump height" symbol="H" value={p.mh} onChange={(v) => set({ mh: v })} hint="How far the trace swings out from its path, centre line to centre line." />
         <LenField label="Trace width" symbol="W" value={p.mw} onChange={(v) => set({ mw: v })} />
-        <LenField label="Gap between legs" symbol="S" value={p.mg} onChange={(v) => set({ mg: v })} hint="Edge to edge between the parallel runs of the serpentine. TI's guideline is at least 5 trace widths." />
+        <LenField label="Gap between legs" symbol="S" value={p.mg} onChange={(v) => set({ mg: v })} hint="Clear space between adjacent parallel legs." />
+        <NumField label="Corner diagonal" symbol="d/W" value={p.diagonalWidths} onChange={(diagonalWidths) => set({ diagonalWidths })} unit="× W" allowZero hint="Length of the diagonal segment in trace widths. Enter zero for square bends." />
       </Section>
       <Section title="Edge Rate and Frequency">
         <NumField label="Rise time (10–90 %)" symbol="tr" value={p.tr} onChange={(v) => set({ tr: v })} unit="ps" />
@@ -166,16 +171,15 @@ export default function Timing() {
           <table className="tbl">
             <tbody>
               <Result label="Length to add" value={L(toAdd)} sub={`${fmt(toAdd * tpd, 4)} ps at this delay${p.msrc === 'enter' ? '' : ', the mismatch of the two traces'}`} />
-              <Result label="Added per bump" value={serp.perBump > 0 ? L(serp.perBump) : '—'} sub="2H, less (√2 − 1)·d at each of the 4 corners, d = 1.5 W" />
-              <Result label="Bumps needed" value={serp.perBump > 0 ? String(serp.bumps) : '—'} strong sub={serp.bumps ? `adds ${L(serp.added)} (${fmt(serp.added * tpd, 4)} ps)` : undefined} />
-              <Result label="Serpentine section" value={L(serp.sectionLength)} sub={`along the route, ${L(serp.pitch)} per bump; ${L(p.mh + p.mw)} wide`} />
+              <Result label="Added per bump" value={serp.fits && serp.perBump > 0 ? L(serp.perBump) : '—'} sub="2H, less (√2 − 1)·d at each of the 4 corners, d is the entered corner diagonal" />
+              <Result label="Bumps needed" value={serp.fits && serp.perBump > 0 ? String(serp.bumps) : '—'} strong sub={serp.fits && serp.bumps ? `adds ${L(serp.added)} (${fmt(serp.added * tpd, 4)} ps)` : undefined} />
+              <Result label="Serpentine section" value={serp.fits ? L(serp.sectionLength) : '—'} sub={`along the route, ${L(serp.pitch)} per bump; ${L(p.mh + p.mw)} wide`} />
             </tbody>
           </table>
           <div className="px-2.5 pb-2">
-            <SerpentineSketch h={Math.max(p.mh, 0.01)} w={Math.max(p.mw, 0.001)} gap={Math.max(p.mg, 0.001)} />
-            {!serp.gapOk && <p className="text-[var(--accent-ink)]">The gap is under 5 trace widths ({L(5 * p.mw)}): the legs couple, and the coupled serpentine arrives earlier than its length says.</p>}
-            {!serp.fits && <p className="text-[var(--accent-ink)]">The bump is too small for its 45° corners: make H and S + W at least {L(2 * (1.5 * p.mw) / Math.SQRT2)}.</p>}
-            <p className="text-muted">Put the serpentine near the end where the mismatch arises, with bends of 135° or more.</p>
+            {serp.fits && <SerpentineSketch h={p.mh} w={p.mw} gap={p.mg} diagonal={diagonal} />}
+            {!serp.fits && <p className="text-[var(--accent-ink)]">The bump is too small for its 45° corners: make H and S + W at least {L(2 * diagonal / Math.SQRT2)}.</p>}
+            <p className="text-muted">Check the gap against your interface and fabrication requirements. Coupling between nearby legs can change the delay.</p>
           </div>
         </Panel>
         <Panel title="Wavelength on the Board">
@@ -228,9 +232,7 @@ export function Method() {
       </p>
       <h2>Serpentine tuning</h2>
       <p>
-        A serpentine adds length with bumps of height <i>H</i>: each replaces 2(<i>S</i> + <i>W</i>) of straight route with two legs of <i>H</i> and the runs across, so it adds 2<i>H</i>.
-        Each of its four corners is two 45° bends with a diagonal <i>d</i> = 1.5 <i>W</i> (TI: bends of 135° or more, the diagonal at least 1.5 trace widths [6]), and a chamfered
-        corner is (√2 − 1)·<i>d</i> shorter than a square one:
+        Follow the centre line of one bump. Its two legs add twice the height H to the straight route. At each of the four corners a diagonal of length d replaces two straight segments with a combined length of √2·d. With d = 0 the corners are square.
       </p>
       <div className="eq">
         <span className="no">(3)</span>
@@ -239,8 +241,7 @@ export function Method() {
         <sub>bump</sub>⌉,&nbsp;&nbsp; section = 2<i>N</i>(<i>S</i> + <i>W</i>)
       </div>
       <p>
-        Keep the parallel runs at least 5 trace widths apart [6]: closer, the legs couple, part of the signal crosses between them, and the serpentine delays less than its length.
-        Match a differential pair by adding the serpentine near the end where the mismatch arises [6]. The delay of a serpentine is taken as that of a straight trace of its length.
+        The pitch uses the edge gap S plus the trace width W for each leg. The count rounds up to whole bumps, so the added length can exceed the requested mismatch. Delay uses the propagation velocity above. The geometry calculation excludes coupling between legs.
       </p>
       <h2>References</h2>
       <ol>
@@ -256,8 +257,7 @@ export function Method() {
           https://resources.altium.com/p/can-we-all-stop-quoting-critical-length-rule
         </li>
         <li>
-          Texas Instruments SPRACP4A, “Jacinto7 AM6x, TDA4x, and DRA8x High-Speed Interface Design Guidelines,” June 2024: §2.3 (serpentine near the mismatched end), §2.14 and
-          Figure 2-16 (bends of 135° or more, diagonal at least 1.5 × trace width, parallel runs at least 5 × trace width apart). https://www.ti.com/lit/an/spracp4/spracp4.pdf
+          <a href="https://www.ti.com/lit/an/spracp4/spracp4.pdf">Texas Instruments SPRACP4, Jacinto7 high-speed interface design guidelines</a>, device-specific routing guidance.
         </li>
       </ol>
     </>

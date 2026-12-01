@@ -143,7 +143,7 @@ export default function Buck() {
       <div className="grid gap-3 xl:grid-cols-2">
         <Panel title="Inductor and Current">
           <table className="tbl"><tbody>
-            <Result label="Calculated inductance" value={si(r.base.lCalc, 'H', 4)} sub={`SLVA477B estimate for ${fmt(p.rr)} % ripple at ${fmt(p.vnom)} V; confirm the IC's recommended L range.`} />
+            <Result label="Calculated inductance" value={si(r.base.lCalc, 'H', 4)} sub={`SLVA477 estimate for ${fmt(p.rr)} % ripple at ${fmt(p.vnom)} V; confirm the IC's recommended L range.`} />
             <Result label="Minimum inductance" value={si(r.lMin, 'H', 4)} sub={`After −${fmt(p.ltol)} % tolerance`} />
             <Result label="Maximum ripple current" value={current(r.worstRipple.dIl)} unit="A" sub={`At ${fmt(r.worstRipple.vin)} V`} />
             <Result label="Maximum peak current" value={current(r.peak.iSwMax)} unit="A" sub={`At ${fmt(r.peak.vin)} V. The saturation rating must exceed this.`} />
@@ -264,7 +264,7 @@ function Waveform({ p, fs }: { p: BuckPoint; fs: number }) {
 export function Method() {
   return <>
     <h2>Model and operating limits</h2>
-    <p>This is a preliminary continuous-conduction buck design based on TI SLVA477B. Efficiency is a user estimate: D = Vout/(ηVin), so the converter also covers its own losses.
+    <p>This is a preliminary continuous-conduction buck design based on TI SLVA477. Efficiency is a user estimate: D = Vout/(ηVin), so the converter also covers its own losses.
       This efficiency-adjusted duty is a sizing approximation, not a device-specific switching simulation. In a buck the inductor's average current equals the load current at every input voltage.</p>
     <p>The initial inductance follows TI: ΔIestimate = ripple ratio × Iout; L = Vout(Vin,nom − Vout)/(ΔIestimate fs,min Vin,nom).
       Enter the actual part value before finalising a design. Current screening uses Lmin = L(1 − tolerance) and fs,min. Inductance reduction under DC current, temperature and saturation must be included in the effective minimum value you choose.</p>
@@ -292,7 +292,7 @@ export function Method() {
       MOSFET conduction/switching loss, inductor core loss and thermal behaviour are not separately modelled.</p>
     <h2>References</h2>
     <ol>
-      <li><a href="https://www.ti.com/lit/an/slva477b/slva477b.pdf" target="_blank" rel="noopener noreferrer">TI SLVA477B — Basic Calculation of a Buck Converter's Power Stage</a>, 2015. Equation 1 of the main text is used; the appendix prints η in the numerator.</li>
+      <li><a href="https://www.ti.com/lit/pdf/slva477" target="_blank" rel="noopener noreferrer">TI SLVA477 — Basic Calculation of a Buck Converter's Power Stage</a>, continuous-conduction power-stage sizing.</li>
       <li>R. W. Erickson, D. Maksimović, <i>Fundamentals of Power Electronics</i>, Springer — input-capacitor RMS current including the inductor ripple.</li>
     </ol>
   </>;

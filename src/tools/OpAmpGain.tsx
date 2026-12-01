@@ -579,7 +579,7 @@ const REFS: { title: string; url: string; note: string }[] = [
   { title: 'ADI MT-048, Op Amp Noise Relationships: 1/f Noise, RMS Noise, and Equivalent Noise Bandwidth (Rev. 0, 10/08)', url: 'https://www.analog.com/media/en/training-seminars/tutorials/MT-048.pdf', note: 'Equivalent noise bandwidth of a single pole, 1.57 fc (figure 4).' },
   { title: 'ADI MT-049, Op Amp Total Output Noise Calculations for Single-Pole System (Rev. 0, 10/08)', url: 'https://www.analog.com/media/en/training-seminars/tutorials/MT-049.pdf', note: 'Six noise sources, their gains to the output (figure 2) and the RTI expression with BW = 1.57 fCL (figure 1).' },
   { title: 'ADI MT-068, Difference and Current Sense Amplifiers (Rev. 0, 10/08)', url: 'https://www.analog.com/media/en/training-seminars/tutorials/MT-068.pdf', note: 'Four-resistor difference amplifier (figure 1) and worst-case CMR with resistor tolerance (eq. 1, 2).' },
-  { title: 'TI SLOA088, Active Filter Design Techniques (Op Amps for Everyone, chapter 16), section 16.8.4', url: 'https://www.ti.com/lit/ml/sloa088/sloa088.pdf', note: 'Slew rate for full-power output, SR = π · Vpp · f.' },
+  { title: 'TI SLOA088, Active Filter Design Techniques (Op Amps for Everyone, chapter 16), section 16.8.4', url: 'https://e2echina.ti.com/cfs-file/__key/telligent-evolution-components-attachments/00-52-01-00-00-04-59-46/OP-amp-for-everyone.pdf#page=321', note: 'Slew rate for full-power output, SR = π · Vpp · f.' },
 ];
 
 export function Method() {

@@ -76,10 +76,7 @@ export function Method() {
       <p>
         <i>A</i> is the cross-section in circular mils, <i>T</i>
         <sub>m</sub> the melting point of copper (1084.6 °C), <i>T</i>
-        <sub>a</sub> the ambient temperature and <i>t</i> the pulse duration in seconds. The equation assumes all the heat stays in the conductor. That holds for short pulses. For longer
-        pulses heat escapes into the laminate and planes, so a real trace survives more current than predicted. That makes the result conservative when you check that a trace survives a fault. For a trace
-        meant to act as a fuse it is the opposite: the real trace takes longer to open than predicted, and it is not a rated protective device, so use a rated fuse
-        wherever a safety standard requires overcurrent protection.
+        <sub>a</sub> the starting temperature and <i>t</i> the pulse duration in seconds. The model puts all resistive heating into the copper until it reaches its melting temperature. On a board, neighbouring copper and laminate can carry heat away. An estimated time to melting does not predict when a fault will clear. Use the specified protective device when checking an overcurrent requirement.
       </p>
       <h2>References</h2>
       <ol>
