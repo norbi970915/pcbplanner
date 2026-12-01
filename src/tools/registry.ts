@@ -488,7 +488,7 @@ export const TOOLS: ToolDef[] = [
     title: 'Requirements',
     nav: 'Requirements',
     group: 'Utilities',
-    summary: 'Save board reviews and revisions, check measurements against project limits, and export the results.',
+    summary: 'Review schematics, PCB layout and fabrication files, then inspect and test delivered boards. Save revisions and export results.',
     component: lazyPage(() => import('./Requirements')),
   },
   {

@@ -37,7 +37,7 @@ export default function Requirements() {
   return (
     <ToolPage
       title="Requirements"
-      description="Review board requirements by category, check measurements against project limits, and export the results for your website."
+      description="Review the schematic and PCB layout, check fabrication files, inspect delivered boards and record first-power measurements."
       onReset={reset}
       status={status}
       properties={
@@ -86,7 +86,7 @@ export function Method() {
       <p>Use Saved reviews to open any board or revision stored in this browser. New board starts a separate checklist. New revision copies the selected board’s checks, class, units and limits. Take fresh measurements and record new decisions for that revision. To export earlier results, select the earlier review.</p>
       <p>Choose Prototype for a first build or Production for the full manufacturing and release review. These PCB Planner classes select the starting checks. You supply the acceptance limits for either class.</p>
       <p>When the same board is ready for production, choose <strong>Move to Production</strong> in its Prototype checklist. Your limits, notes, results and custom checks carry forward. The additional production checks start pending.</p>
-      <p>The board review covers power, signal integrity, thermal performance, fabrication, assembly and release. Work through one category at a time or show the whole review. Edit the prompts to match your design and add custom checks where needed.</p>
+      <p>Start with the schematic and PCB layout. Before ordering, open the fabrication files and check what the shop will receive. When the bare PCBs arrive, inspect the pads and holes and check continuity on the unpowered board. After assembly, verify polarity before first power, then record input current, rail voltages and startup behavior. Use the stage filter to work through one part of the review at a time.</p>
       <p>For a numeric check, enter the limits from your project, part or board shop. You can save limits before measuring and record the conditions in the evidence note. The check stays pending until it has a measurement and at least one limit. Use N/A for a check outside this board’s scope.</p>
       <p>One failed check makes the board review fail. Pending checks keep it incomplete. A board passes when every applicable check passes and at least one check applies. Mark an excluded check N/A and record the reason in its note.</p>
       <p>The HTML report and embeddable table capture the board name, revision, selected review class, date, checks, results and evidence at export time. You can host the downloaded file or paste the HTML into a project page. Your editable checklist stays in this browser.</p>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Panel } from './ui';
-import { categories, checklistHtml, expandChecklist, validMeasurement, measurementText, moveToProduction, newChecklist, newRevision, outcome, outcomes, reviewClasses, summarize, type CheckItem, type Measurement, type Outcome } from '../lib/boardChecklist';
+import { checklistHtml, expandChecklist, groupedChecks, validMeasurement, measurementText, moveToProduction, newChecklist, newRevision, outcome, outcomes, reviewClasses, summarize, templateCategories, type CheckItem, type Measurement, type Outcome } from '../lib/boardChecklist';
 import { useBoardReviews } from '../state/useBoardReviews';
 import { parseNumericInput } from '../lib/numericInput';
 import { downloadBlob } from '../lib/resultImage';
@@ -73,7 +73,7 @@ export function BoardChecklist({ current }: { current: Measurement | null }) {
       <div className="grid gap-3 sm:grid-cols-2">{reviewClasses.map(name =>
         <div key={name} className="grid content-start gap-1">
           <button type="button" className="btn justify-self-start" onClick={() => { library.create(newChecklist(name)); setChoosingClass(false); }}>Start {name.toLowerCase()} review</button>
-          <p>{name === 'Prototype' ? '18 checks for bench bring-up, first measurements and artwork review.' : '42 checks covering bring-up, assembly variants, thermal testing and release files.'}</p>
+          <p>{name === 'Prototype' ? '24 checks from schematic and layout review through bare-board inspection and first power-up.' : '42 checks across the same stages, including component ratings, fabrication tolerances and board-level interface tests.'}</p>
         </div>)}</div>
       {library.active && <div><button className="btn" onClick={() => setChoosingClass(false)}>Back to current review</button></div>}
     </div>
@@ -93,7 +93,8 @@ function ActiveChecklist({ current, library, onNewBoard }: {
   const [notice, setNotice] = useState('');
   const board = state.board;
   const { status, counts } = summarize(board.items);
-  const groups = [...new Set(board.items.map(item => item.category))];
+  const byCategory = groupedChecks(board);
+  const groups = [...byCategory.keys()];
   const activeCategory = groups.includes(filter) ? filter : '';
   const date = () => new Date().toISOString().slice(0, 10) + ' UTC';
   function saveItem(item: CheckItem) {
@@ -146,15 +147,15 @@ function ActiveChecklist({ current, library, onNewBoard }: {
         <button className="btn" onClick={() => setEditor({ numeric: false })}>Add checklist item</button>
         <button className="btn" onClick={() => setEditor({ numeric: true, seed: current ?? undefined })}>{current ? 'Add current numeric result' : 'Add numeric check'}</button>
       </div>
-      {board.templateVersion !== 2 && <div><button className="btn" onClick={() => change(expandChecklist)}>Add expanded review checks</button></div>}
-      {groups.length > 1 && <label className="max-w-xs">Show category<select className={field} value={activeCategory} onChange={e => setFilter(e.target.value)}>
-        <option value="">All categories</option>{groups.map(c => <option key={c}>{c}</option>)}
+      {board.templateVersion === undefined && <div><button className="btn" onClick={() => change(expandChecklist)}>Add expanded review checks</button></div>}
+      {groups.length > 1 && <label className="max-w-xs">{board.templateVersion === 3 ? 'Show stage' : 'Show category'}<select className={field} value={activeCategory} onChange={e => setFilter(e.target.value)}>
+        <option value="">{board.templateVersion === 3 ? 'All stages' : 'All categories'}</option>{groups.map(c => <option key={c}>{c}</option>)}
       </select></label>}
       {groups.filter(c => !activeCategory || c === activeCategory).map(category => {
-        const items = board.items.filter(item => item.category === category);
-        const pending = summarize(items).counts.Pending;
+        const items = byCategory.get(category)!;
+        const stage = summarize(items);
         return <section key={category} aria-label={category} className="board-check-group">
-        <h3>{category} <small className="font-normal text-muted">· {items.length - pending} of {items.length} reviewed</small></h3>
+        <h3>{category} <small className="font-normal text-muted">· {items.length - stage.counts.Pending} of {items.length} reviewed{board.templateVersion === 3 && ' · ' + stage.status}</small></h3>
         {items.map(item => {
           const result = outcome(item);
           return <div key={item.id} className="board-check-row" data-result={result}>
@@ -188,6 +189,6 @@ function ActiveChecklist({ current, library, onNewBoard }: {
         }}>Copy HTML</button></div></div>}
       {notice && <p role="status">{notice}</p>}
     </div>
-    {editor && <CheckEditor initial={editor.item} numeric={editor.numeric} seed={editor.seed} choices={[...new Set([...categories, ...groups])]} onClose={() => setEditor(null)} onSave={saveItem} />}
+    {editor && <CheckEditor initial={editor.item} numeric={editor.numeric} seed={editor.seed} choices={[...new Set([...templateCategories(board), ...groups])]} onClose={() => setEditor(null)} onSave={saveItem} />}
   </Panel>;
 }

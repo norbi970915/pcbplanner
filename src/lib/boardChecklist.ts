@@ -1,6 +1,7 @@
 import { escapeHtml } from './calculationReport';
 import { checkRequirement } from './requirements';
 import { fmt } from './units';
+import { pcbReviewStages, type ReviewPrompt } from './pcbReviewTemplate';
 
 export const outcomes = ['Pending', 'Pass', 'Fail', 'N/A'] as const;
 export type Outcome = typeof outcomes[number];
@@ -18,13 +19,12 @@ export interface BoardChecklist {
   board: string;
   revision: string;
   items: CheckItem[];
-  templateVersion?: 2;
+  templateVersion?: 2 | 3;
   reviewClass?: ReviewClass;
 }
 
 // The first row in each group keeps its original ID so existing reviews can adopt the additions.
-type Prompt = [id: string, title: string, unit?: string];
-const reviewPrompts: Record<string, Prompt[]> = {
+const legacyPrompts: Record<string, ReviewPrompt[]> = {
   Power: [
     ['starter-0', 'Check rail voltage at the load under peak current.'],
     ['power-ripple', 'Measure peak-to-peak supply ripple at the most sensitive load.', 'mV'],
@@ -81,16 +81,33 @@ const reviewPrompts: Record<string, Prompt[]> = {
   ],
 };
 
-export const categories = Object.keys(reviewPrompts);
-function templateItems(): CheckItem[] {
-  return Object.entries(reviewPrompts).flatMap(([category, prompts]) => prompts.map(([id, title, unit]): CheckItem => {
+export function templateCategories(board: BoardChecklist) {
+  return Object.keys(board.templateVersion === 3 ? pcbReviewStages : legacyPrompts);
+}
+
+export function groupedChecks(board: BoardChecklist) {
+  const groups = new Map<string, CheckItem[]>();
+  if (board.templateVersion === 3) {
+    for (const stage of templateCategories(board)) groups.set(stage, []);
+  }
+  for (const item of board.items) {
+    const group = groups.get(item.category);
+    if (group) group.push(item);
+    else groups.set(item.category, [item]);
+  }
+  for (const [name, items] of groups) if (!items.length) groups.delete(name);
+  return groups;
+}
+
+function itemsFor(category: string, prompts: ReviewPrompt[]): CheckItem[] {
+  return prompts.map(([id, title, unit]): CheckItem => {
     const base = { id, title, category, note: '' };
     return unit === undefined ? { ...base, kind: 'manual', status: 'Pending' }
       : { ...base, kind: 'numeric', measurement: { unit, value: null, uncertainty: 0, min: null, max: null } };
-  }));
+  });
 }
 
-const prototypeChecks = new Set([
+const legacyPrototypeIds = new Set([
   'starter-0', 'power-ripple', 'power-startup',
   'starter-1', 'si-return', 'si-overshoot',
   'starter-2', 'thermal-junction', 'thermal-path',
@@ -100,23 +117,30 @@ const prototypeChecks = new Set([
 ]);
 
 export function newChecklist(reviewClass: ReviewClass = 'Production'): BoardChecklist {
-  const items = templateItems();
-  return { board: '', revision: '', templateVersion: 2, reviewClass,
-    items: reviewClass === 'Prototype' ? items.filter(item => prototypeChecks.has(item.id)) : items };
+  const items = Object.entries(pcbReviewStages).flatMap(([stage, prompts]) =>
+    itemsFor(stage, reviewClass === 'Prototype' ? prompts.prototype : [...prompts.prototype, ...prompts.productionOnly]));
+  return { board: '', revision: '', templateVersion: 3, reviewClass, items };
+}
+
+function legacyItems() {
+  return Object.entries(legacyPrompts).flatMap(([group, prompts]) => itemsFor(group, prompts));
 }
 
 export function expandChecklist(board: BoardChecklist): BoardChecklist {
-  if (board.templateVersion === 2) return board;
+  if (board.templateVersion !== undefined) return board;
   const ids = new Set(board.items.map(item => item.id));
-  const additions = templateItems().filter(item => !item.id.startsWith('starter-') && !ids.has(item.id));
+  const additions = legacyItems().filter(item => !item.id.startsWith('starter-') && !ids.has(item.id));
   return { ...board, templateVersion: 2, items: [...board.items, ...additions] };
 }
 
 export function moveToProduction(board: BoardChecklist): BoardChecklist {
   if (board.reviewClass !== 'Prototype') return board;
   const existing = new Set(board.items.map(item => item.id));
-  const additions = templateItems().filter(item => !prototypeChecks.has(item.id) && !existing.has(item.id));
-  return { ...board, reviewClass: 'Production', templateVersion: 2, items: [...board.items, ...additions] };
+  const extra = board.templateVersion === 3
+    ? Object.entries(pcbReviewStages).flatMap(([stage, prompts]) => itemsFor(stage, prompts.productionOnly))
+    : legacyItems().filter(item => !legacyPrototypeIds.has(item.id));
+  return { ...board, reviewClass: 'Production', templateVersion: board.templateVersion ?? 2,
+    items: [...board.items, ...extra.filter(item => !existing.has(item.id))] };
 }
 
 export function evaluate(m: Measurement) {
@@ -169,7 +193,8 @@ const reportColors: Record<Outcome, { text: string; row: string }> = {
 export function checklistHtml(checklist: BoardChecklist, standalone: boolean, date: string) {
   const { counts, status } = summarize(checklist.items);
   const title = [checklist.board.trim() || 'Board checklist', checklist.revision.trim()].filter(Boolean).join(' · ');
-  const rows = checklist.items.map(item => {
+  const items = checklist.templateVersion === 3 ? [...groupedChecks(checklist).values()].flat() : checklist.items;
+  const rows = items.map(item => {
     const evidence = [item.kind === 'numeric' ? measurementText(item.measurement) : '', item.note].filter(Boolean).map(escapeHtml).join('<br>');
     const result = outcome(item);
     const colors = reportColors[result];

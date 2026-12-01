@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categories, checklistHtml, expandChecklist, moveToProduction, newChecklist, newRevision, outcome, readChecklist, summarize, type CheckItem, type Outcome } from './boardChecklist';
+import { checklistHtml, expandChecklist, groupedChecks, moveToProduction, newChecklist, newRevision, outcome, readChecklist, summarize, templateCategories, type CheckItem, type Outcome } from './boardChecklist';
 
 const manual = (status: Outcome): CheckItem => ({ id: 'm', category: 'Power', title: 'Rail check', note: '', kind: 'manual', status });
 const numeric: CheckItem = {
@@ -26,32 +26,36 @@ describe('board design review', () => {
     const board = {
       ...original, board: 'Sensor', revision: 'B',
       items: [
-        ...original.items.filter(item => item.id !== 'power-ripple' && item.id !== 'starter-0'),
-        { ...numeric, id: 'power-ripple', title: 'Analog rail at J1', note: 'Scope capture 7' },
+        ...original.items.filter(item => item.id !== 'bench-voltage' && item.id !== 'sch-pinmap'),
+        { ...numeric, id: 'bench-voltage', title: 'Analog rail at J1', note: 'Scope capture 7' },
         { ...manual('N/A'), id: 'custom-case-fit' },
       ],
     };
     const production = moveToProduction(board);
     expect(production).toMatchObject({ board: 'Sensor', revision: 'B', reviewClass: 'Production' });
     expect(production.items.slice(0, board.items.length)).toEqual(board.items);
-    expect(production.items.some(item => item.id === 'starter-0')).toBe(false);
+    expect(production.items.some(item => item.id === 'sch-pinmap')).toBe(false);
     const additions = production.items.slice(board.items.length);
     const prototypeIds = new Set(original.items.map(item => item.id));
     expect(additions).toEqual(newChecklist('Production').items.filter(item => !prototypeIds.has(item.id)));
-    expect(summarize(additions).counts.Pending).toBe(24);
+    expect(summarize(additions).counts.Pending).toBe(18);
     expect(summarize(production.items).counts).toMatchObject({ Fail: 1, 'N/A': 1 });
     expect(readChecklist(JSON.stringify(production))).toEqual(production);
     expect(moveToProduction(production)).toBe(production);
-    const partial = { ...board, items: [...board.items, { ...manual('Pass'), id: 'power-inrush' }] };
-    expect(moveToProduction(partial).items.filter(item => item.id === 'power-inrush')).toEqual([partial.items.at(-1)]);
+    const partial = { ...board, items: [...board.items, { ...manual('Pass'), id: 'sch-current' }] };
+    expect(moveToProduction(partial).items.filter(item => item.id === 'sch-current')).toEqual([partial.items.at(-1)]);
   });
 
   it('starts each review class with fresh pending checks and exports the selected class', () => {
     const prototype = newChecklist('Prototype');
     const production = newChecklist('Production');
-    expect(prototype.items).toHaveLength(18);
+    expect(prototype.items).toHaveLength(24);
     expect(production.items).toHaveLength(42);
-    for (const category of categories) expect(prototype.items.filter(item => item.category === category)).toHaveLength(3);
+    const stages = ['Schematic', 'PCB layout', 'Fabrication files', 'Bare-board inspection', 'Assembled-board bring-up'];
+    expect([...groupedChecks(prototype).keys()]).toEqual(stages);
+    expect([...groupedChecks(production).keys()]).toEqual(stages);
+    const promotedHtml = checklistHtml(moveToProduction(prototype), false, 'today');
+    expect(promotedHtml.lastIndexOf('<td>Schematic</td>')).toBeLessThan(promotedHtml.indexOf('<td>PCB layout</td>'));
     expect(production.items.map(item => item.id)).toEqual(expect.arrayContaining(prototype.items.map(item => item.id)));
     for (const board of [prototype, production]) {
       expect(summarize(board.items).counts.Pending).toBe(board.items.length);
@@ -73,10 +77,9 @@ describe('board design review', () => {
     const { items } = newChecklist();
     expect(new Set(items.map(item => item.id)).size).toBe(42);
     expect(summarize(items).counts.Pending).toBe(42);
-    expect(categories).toHaveLength(6);
-    for (const category of categories) expect(items.filter(item => item.category === category)).toHaveLength(7);
+    expect(templateCategories(newChecklist())).toHaveLength(5);
     const measurements = items.filter(item => item.kind === 'numeric');
-    expect(measurements).toHaveLength(15);
+    expect(measurements).toHaveLength(10);
     for (const item of measurements) expect(item.measurement).toMatchObject({ min: null, max: null, value: null, uncertainty: 0 });
     for (const items of [[], [manual('N/A')]]) expect(summarize(items).status).toBe('No applicable checks');
     expect(summarize([manual('Pass'), manual('N/A')]).status).toBe('Passed');
@@ -102,6 +105,17 @@ describe('board design review', () => {
     expect(upgraded.items.some(item => item.id === 'starter-1')).toBe(false);
     expect(expandChecklist(upgraded)).toBe(upgraded);
     expect(readChecklist(JSON.stringify(upgraded))).toEqual(upgraded);
+  });
+
+  it('continues earlier saved prototypes using their original production additions', () => {
+    const board = { ...newChecklist('Prototype'), templateVersion: 2 as const, items: [manual('Pass'), numeric] };
+    expect(newRevision(board, '2').templateVersion).toBe(2);
+    const production = moveToProduction(readChecklist(JSON.stringify(board)));
+    expect(production.items).toHaveLength(26);
+    expect(production.items.slice(0, 2)).toEqual(board.items);
+    expect(production.items.some(item => item.id === 'power-inrush')).toBe(true);
+    expect(production.items.some(item => item.id === 'sch-current')).toBe(false);
+    expect(expandChecklist(production)).toBe(production);
   });
 
   it('saves and exports partial checks and supports excluding a measurement', () => {
