@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { crystalPullPpm, driftSecondsPerDay, freqErrorFromPpm } from './electronics';
-import { agingPpm, CLOCK_TOLERANCES, compliance, linkOffsetPpm, loadPull, ppmBudget, toleranceById, uartMaxMismatch, type BudgetTerm } from './ppmBudget';
+import { agingPpm, IDEAL_UART_LIMIT, compliance, linkOffsetPpm, loadPull, ppmBudget, uartMaxMismatch, type BudgetTerm } from './ppmBudget';
 
 const near = (a: number, b: number, rel = 1e-12) => expect(Math.abs(a - b)).toBeLessThanOrEqual(Math.abs(b) * rel + 1e-15);
 const tol = (key: string, ppm: number): BudgetTerm => ({ key, label: key, ppm, kind: 'tol' });
@@ -72,34 +72,20 @@ describe('load-capacitance pulling', () => {
 describe('two-ended links and interfaces', () => {
   it('adds the errors of two independent clocks', () => {
     expect(linkOffsetPpm(50, -30)).toBe(80);
-    // USB 2.0 §11.7.1.3: two 500 ppm clocks may differ by 1000 ppm
     expect(linkOffsetPpm(500, 500)).toBe(1000);
-  });
-
-  it('carries the specification values', () => {
-    const v = Object.fromEntries(CLOCK_TOLERANCES.map((t) => [t.id, t.ppm]));
-    expect(v['usb-hs']).toBe(500);
-    expect(v['usb-fs']).toBe(2500);
-    expect(v['usb-ls']).toBe(15000);
-    expect(v['eth-1000t']).toBe(100);
-    expect(v['eth-100tx']).toBe(50);
-    expect(v.rmii).toBe(50);
-    expect(v.pcie).toBe(300);
-    expect(v.sata).toBe(350);
-    for (const t of CLOCK_TOLERANCES) if (t.id !== 'uart') expect(t.sources.length).toBeGreaterThan(0);
   });
 
   it('derives the ideal UART limit, (½ − 1/16) / 9.5 ≈ 4.6 % for 8N1', () => {
     near(uartMaxMismatch(9, 16), 0.4375 / 9.5);
-    near(toleranceById('uart')!.ppm, 46052.631578947, 1e-9);
+    near(IDEAL_UART_LIMIT.ppm, 46052.631578947, 1e-9);
   });
 
   it('checks one clock, or the sum of both ends for a link limit', () => {
-    const usb = toleranceById('usb-hs')!;
-    expect(compliance(usb, 480, 9999).pass).toBe(true);
-    expect(compliance(usb, -520, 0).pass).toBe(false);
-    near(compliance(usb, -520, 0).margin, -20);
-    const uart = toleranceById('uart')!;
+    const perClock = { id: 'each', label: 'Entered clock limit', scope: 'each' as const, ppm: 500, detail: '' };
+    expect(compliance(perClock, 480, 9999).pass).toBe(true);
+    expect(compliance(perClock, -520, 0).pass).toBe(false);
+    near(compliance(perClock, -520, 0).margin, -20);
+    const uart = IDEAL_UART_LIMIT;
     const c = compliance(uart, 20000, 30000);
     expect(c.error).toBe(50000);
     expect(c.pass).toBe(false);

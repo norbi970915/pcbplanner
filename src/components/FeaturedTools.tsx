@@ -5,8 +5,7 @@ import { Card } from './shadcn/card';
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext, type CarouselApi } from './shadcn/carousel';
 
 const FEATURES = [
- { path: '/kicad-project', title: 'KiCad project', description: 'Check routing, voltage drop and temperature from your board files.', category: 'Board review', color: '#c9a227', kind: 'kicad', action: 'Check a board' },
- { path: '/gerber-viewer', title: 'Gerber viewer', description: 'Inspect copper layers, compare two revisions and export the comparison view.', category: 'Fabrication', color: '#6cc28c', kind: 'gerber', action: 'Inspect Gerbers' },
+ { path: '/gerber-viewer', title: 'Gerber Compare', description: 'Inspect copper layers, compare two revisions and export the comparison view.', category: 'Fabrication', color: '#6cc28c', kind: 'gerber', action: 'Compare Gerbers' },
  { path: '/impedance', title: 'Trace impedance', description: 'Find the right geometry for single-ended and differential traces.', category: 'Signal integrity', color: '#3d8fe0', kind: 'impedance' },
  { path: '/stackup', title: 'PCB stackup', description: 'Build your layer stack, choose materials and plan reference planes.', category: 'Stackup', color: '#c9a227', kind: 'stackup' },
  { path: '/s-parameter-viewer', title: 'S-parameter viewer', description: 'Explore return loss, insertion loss and your channel response.', category: 'RF & measurement', color: '#5fb0d8', kind: 'response' },
@@ -27,17 +26,6 @@ function Illustration({ kind }: { kind: typeof FEATURES[number]['kind'] }) {
   </defs>
   <rect width="400" height="180" fill={'url(#'+kind+'-grid)'} />
   <ellipse cx="205" cy="110" rx="165" ry="110" fill={'url(#'+kind+'-glow)'} />
-  {kind === 'kicad' && <>
-   <rect x="64" y="46" width="190" height="108" rx="9" fill="var(--art-slab)" stroke="currentColor" strokeOpacity=".7"/>
-   <path d="M83 73h43l20 20h39l23-23h27M83 81h39l20 20h47l23-23h23" stroke="#d17d74" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-   <path d="M84 134h42l20-20h55l19 19h16" stroke="#6cc28c" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round"/>
-   <rect x="148" y="109" width="26" height="26" rx="3" fill="var(--art-bg)" stroke="var(--art-axis)"/>
-   <g stroke="var(--art-axis)" strokeWidth="2"><path d="M153 105v-5m8 5v-5m8 5v-5M153 139v5m8-5v5m8-5v5"/></g>
-   {[{x:83,y:73},{x:83,y:81},{x:235,y:70},{x:235,y:78},{x:84,y:134},{x:236,y:133}].map((p,i)=><circle key={i} cx={p.x} cy={p.y} r="4" fill="var(--art-bg)" stroke="currentColor" strokeWidth="2"/>)}
-   <circle cx="209" cy="73" r="13" stroke="#d17d74" strokeWidth="1.5" strokeDasharray="3 3"/>
-   {[{y:62,label:'ROUTING',color:'#d17d74'},{y:85,label:'POWER',color:'#6cc28c'},{y:108,label:'THERMAL',color:'#d08a3c'}].map(row=><g key={row.label}><circle cx="278" cy={row.y} r="3" fill={row.color}/><text x="289" y={row.y+3} className="art-note">{row.label}</text></g>)}
-   <text x="158" y="170" className="art-note" textAnchor="middle">REVIEW YOUR BOARD</text>
-  </>}
   {kind === 'gerber' && <>
    {[{x:56,label:'REV A'},{x:214,label:'REV B'}].map(board=><g key={board.label}>
     <rect x={board.x} y="48" width="130" height="100" rx="8" fill="var(--art-slab)" stroke="var(--art-outline)"/>

@@ -146,7 +146,7 @@ export default function GerberViewer(){
     {layouts.A.example&&(!compareWorkflow||layouts.B.example)&&<div className="border border-line bg-sheet px-3 py-2" data-testid="gerber-example">
       <b>LinkBench-4 {compareWorkflow?'revision comparison':'demonstration board'}</b>
       <p className="mt-1 text-muted">{compareWorkflow?'Revision B reroutes the LANE0 pair, widens the 5 V feed from 0.4 to 0.8 mm, adds two ground vias and extends the supply pour. Compare top copper, then the other matching layers.':'Inspect the four copper layers, top silkscreen and board outline of this four-layer differential interconnect.'}</p>
-      <p className="mt-1 text-faint">{compareWorkflow?'Orange is A only; blue is B only; grey is shared geometry. Differences only hides the shared copper. ':''}<a href="/examples/linkbench-4/LinkBench-4-example.zip" download>Download the boards and Gerbers</a></p>
+      <p className="mt-1 text-faint">{compareWorkflow?'Orange is A only; blue is B only; grey is shared geometry. Differences only hides the shared copper. ':''}<a href="/examples/linkbench-4/LinkBench-4-example.zip" download>Download both Gerber revisions</a></p>
     </div>}
     <Notes kind="error" items={error?[error]:[]}/>
     <div ref={workspace} className={fullscreen?'gerber-fullscreen-workspace':undefined} role={fullscreen?'dialog':undefined} aria-modal={fullscreen?true:undefined} aria-label={fullscreen?'Fullscreen Gerber workspace':undefined}>

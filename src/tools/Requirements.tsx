@@ -1,0 +1,88 @@
+import { Link } from 'react-router-dom';
+import { ToolPage } from '../components/ToolPage';
+import { Panel, Result, Section, SelectField, TextField } from '../components/ui';
+import { parseNumericInput } from '../lib/numericInput';
+import { checkRequirement } from '../lib/requirements';
+import { fmt } from '../lib/units';
+import { useUrlState } from '../state/useUrlState';
+
+const DEFAULTS = { rule: 'range', value: '', uncertainty: '', min: '', max: '', unit: '' };
+const RULES = [
+  { value: 'range', label: 'Allowed range' },
+  { value: 'min', label: 'Minimum' },
+  { value: 'max', label: 'Maximum' },
+] as const;
+
+export default function Requirements() {
+  const [p, set, reset] = useUrlState(DEFAULTS);
+  const rule = p.rule === 'min' || p.rule === 'max' ? p.rule : 'range';
+  const showMin = rule !== 'max';
+  const showMax = rule !== 'min';
+  const value = parseNumericInput(p.value);
+  const uncertainty = p.uncertainty.trim() ? parseNumericInput(p.uncertainty) : 0;
+  const min = showMin ? parseNumericInput(p.min) : null;
+  const max = showMax ? parseNumericInput(p.max) : null;
+  const missingOrInvalid = value === null || uncertainty === null || uncertainty < 0 ||
+    (showMin && min === null) || (showMax && max === null);
+  const result = missingOrInvalid ? null : checkRequirement(value, uncertainty, min, max);
+  const message = min !== null && max !== null && min > max
+    ? 'The maximum must be at least as large as the minimum.'
+    : missingOrInvalid ? 'Enter a value and the applicable limits in the same units.' : 'The inputs are outside the supported numeric range.';
+  const status = result ? (result.meets ? 'Meets entered limits' : 'Outside entered limits') : 'Waiting for valid inputs';
+  const unit = p.unit.trim().slice(0, 20);
+  const display = (n: number) => unit ? `${fmt(n, 6)} ${unit}` : fmt(n, 6);
+  const invalid = (text: string) => !!text.trim() && parseNumericInput(text) === null;
+
+  return (
+    <ToolPage
+      title="Design Requirements Checker"
+      description="Check a measured or estimated value and its uncertainty against limits from your project, datasheet or fabricator."
+      onReset={reset}
+      status={status}
+      properties={
+        <Section title="Requirement and value">
+          <SelectField label="Limit type" value={rule} options={[...RULES]} onChange={(v) => set({ rule: v })} />
+          <TextField label="Measured or estimated value" value={p.value} invalid={invalid(p.value)} onChange={(v) => set({ value: v })} />
+          <TextField label="Uncertainty ±" value={p.uncertainty} placeholder="0" invalid={invalid(p.uncertainty) || (uncertainty !== null && uncertainty < 0)} onChange={(v) => set({ uncertainty: v })} />
+          {showMin && <TextField label="Minimum allowed" value={p.min} invalid={invalid(p.min)} onChange={(v) => set({ min: v })} />}
+          {showMax && <TextField label="Maximum allowed" value={p.max} invalid={invalid(p.max)} onChange={(v) => set({ max: v })} />}
+          <TextField label="Unit (optional)" value={p.unit.slice(0, 20)} placeholder="mV, mm, Ω…" onChange={(v) => set({ unit: v.slice(0, 20) })} />
+        </Section>
+      }
+      method={<Method />}
+    >
+      <Panel title="Requirement result">
+        <div className="space-y-2 px-2.5 py-2">
+          {result ? (
+            <>
+              <p className="font-semibold" role="status">{status}</p>
+              <table className="tbl"><tbody>
+                <Result label="Worst-case margin" value={display(result.margin)} />
+                <Result label="Value including uncertainty" value={`${display(result.low)} to ${display(result.high)}`} />
+                {result.lowerMargin !== null && <Result label="Margin above minimum" value={display(result.lowerMargin)} />}
+                {result.upperMargin !== null && <Result label="Margin below maximum" value={display(result.upperMargin)} />}
+              </tbody></table>
+            </>
+          ) : <p role="status">{message}</p>}
+        </div>
+      </Panel>
+      <Panel title="Try an example">
+        <p className="flex flex-wrap gap-3 px-2.5 py-2">
+          <Link to="/requirements?rule=max&value=62&uncertainty=8&max=80&unit=mV">Voltage drop</Link>
+          <Link to="/requirements?rule=min&value=0.24&uncertainty=0.02&min=0.2&unit=mm">Copper spacing</Link>
+          <Link to="/requirements?rule=range&value=48&uncertainty=2&min=45&max=55&unit=%CE%A9">Trace impedance</Link>
+        </p>
+      </Panel>
+    </ToolPage>
+  );
+}
+
+export function Method() {
+  return (
+    <>
+      <p>Enter the value and its symmetric uncertainty in the same units as the limits. The unit label is for display.</p>
+      <p>The lower margin is value − uncertainty − minimum. The upper margin is maximum − value − uncertainty. The smaller applicable margin determines the result. A zero margin meets an inclusive limit.</p>
+      <p>The examples use invented limits. Use the requirements and operating conditions that apply to your design. The checker evaluates the numbers you enter, including their stated uncertainty.</p>
+    </>
+  );
+}

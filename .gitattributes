@@ -1,0 +1,2 @@
+# The notice generator verifies the original bytes against upstream SHA-256 hashes.
+licenses/upstream/*.txt text eol=lf

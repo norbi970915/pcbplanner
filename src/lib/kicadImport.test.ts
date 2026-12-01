@@ -251,15 +251,15 @@ describe('large files', () => {
 
 describe('example board and impedance plan', () => {
   const text = exampleBoard();
-  const path = join('public', 'examples', EXAMPLE_FILE);
-  const proPath = join('public', 'examples', EXAMPLE_PROJECT_FILE);
+  const path = join('fixtures', 'kicad', EXAMPLE_FILE);
+  const proPath = join('fixtures', 'kicad', EXAMPLE_PROJECT_FILE);
   it.runIf(!!process.env.WRITE_KICAD_EXAMPLE)('write the example board and project', () => {
     writeFileSync(path, text);
     writeFileSync(proPath, exampleProject());
   });
-  it('public/examples holds the generated example board and project', () => {
-    expect(readFileSync(path, 'utf8')).toBe(text);
-    expect(readFileSync(proPath, 'utf8')).toBe(exampleProject());
+  it('fixtures hold the generated example board and project', () => {
+    expect(readFileSync(path, 'utf8').replaceAll('\r\n', '\n')).toBe(text);
+    expect(readFileSync(proPath, 'utf8').replaceAll('\r\n', '\n')).toBe(exampleProject());
   });
   const b = parseKicadBoard(text);
   const r = kicadStackup(b, { name: 'example' })!;

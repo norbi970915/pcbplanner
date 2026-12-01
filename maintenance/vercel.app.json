@@ -7,11 +7,6 @@
   "trailingSlash": false,
   "redirects": [
     {
-      "source": "/kicad-impedance",
-      "destination": "/kicad-project",
-      "permanent": true
-    },
-    {
       "source": "/",
       "has": [
         {
@@ -41,15 +36,6 @@
         {
           "key": "Cache-Control",
           "value": "no-cache"
-        }
-      ]
-    },
-    {
-      "source": "/guides/feed.xml",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "application/atom+xml; charset=utf-8"
         }
       ]
     },
@@ -139,7 +125,7 @@
       ]
     },
     {
-      "source": "/guides/glass-weave-skew",
+      "source": "/kicad-project",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -148,7 +134,7 @@
       ]
     },
     {
-      "source": "/guides/bob-smith-termination",
+      "source": "/kicad-impedance",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -157,7 +143,7 @@
       ]
     },
     {
-      "source": "/guides/rgmii-clock-delay",
+      "source": "/examples/pcbplanner-training-6layer.:ext",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -166,7 +152,7 @@
       ]
     },
     {
-      "source": "/guides/prepreg-glass-styles",
+      "source": "/examples/linkbench-4/LinkBench-4.:ext(kicad_pcb|kicad_pro|kicad_sch)",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -175,7 +161,7 @@
       ]
     },
     {
-      "source": "/guides/pth-hole-pad-size",
+      "source": "/examples/linkbench-4/rev-b/:path*",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -184,7 +170,7 @@
       ]
     },
     {
-      "source": "/guides/pcie-routing-guidelines",
+      "source": "/guides",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -193,43 +179,7 @@
       ]
     },
     {
-      "source": "/guides/choosing-a-pcb-stackup",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
-      "source": "/guides/pcie-gen3-routing",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
-      "source": "/guides/ac-coupling-capacitors",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
-      "source": "/guides/usb3-85-or-90-ohm",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
-      "source": "/guides/creepage-clearance-mains",
+      "source": "/guides/:path*",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -268,50 +218,6 @@
       "destination": "/410"
     },
     {
-      "source": "/guides/glass-weave-skew",
-      "destination": "/410"
-    },
-    {
-      "source": "/guides/bob-smith-termination",
-      "destination": "/410"
-    },
-    {
-      "source": "/guides/rgmii-clock-delay",
-      "destination": "/410"
-    },
-    {
-      "source": "/guides/prepreg-glass-styles",
-      "destination": "/410"
-    },
-    {
-      "source": "/guides/pth-hole-pad-size",
-      "destination": "/410"
-    },
-    {
-      "source": "/guides/pcie-routing-guidelines",
-      "destination": "/410"
-    },
-    {
-      "source": "/guides/choosing-a-pcb-stackup",
-      "destination": "/410"
-    },
-    {
-      "source": "/guides/pcie-gen3-routing",
-      "destination": "/410"
-    },
-    {
-      "source": "/guides/ac-coupling-capacitors",
-      "destination": "/410"
-    },
-    {
-      "source": "/guides/usb3-85-or-90-ohm",
-      "destination": "/410"
-    },
-    {
-      "source": "/guides/creepage-clearance-mains",
-      "destination": "/410"
-    },
-    {
       "source": "/pcb-materials/:path*",
       "destination": "/410"
     },
@@ -321,6 +227,34 @@
     },
     {
       "source": "/examples/pcbplanner-example-6layer.:ext",
+      "destination": "/410"
+    },
+    {
+      "source": "/kicad-project",
+      "destination": "/410"
+    },
+    {
+      "source": "/kicad-impedance",
+      "destination": "/410"
+    },
+    {
+      "source": "/examples/pcbplanner-training-6layer.:ext",
+      "destination": "/410"
+    },
+    {
+      "source": "/examples/linkbench-4/LinkBench-4.:ext(kicad_pcb|kicad_pro|kicad_sch)",
+      "destination": "/410"
+    },
+    {
+      "source": "/examples/linkbench-4/rev-b/:path*",
+      "destination": "/410"
+    },
+    {
+      "source": "/guides",
+      "destination": "/410"
+    },
+    {
+      "source": "/guides/:path*",
       "destination": "/410"
     }
   ]

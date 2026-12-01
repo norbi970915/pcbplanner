@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { CategoryIcon } from '../components/CategoryIcon';
@@ -9,13 +9,11 @@ import {
   Search,
   ArrowRight,
   X,
-  BookOpen,
-  Check,
   ExternalLink,
   ChevronRight,
   Compass,
-  CircuitBoard,
-  Layers,
+  Activity,
+  ListChecks,
   Files,
   Calculator,
 } from 'lucide-react';
@@ -23,28 +21,18 @@ import { Card, CardContent, CardHeader } from '../components/shadcn/card';
 import { Button } from '../components/shadcn/button';
 import { Input } from '../components/shadcn/input';
 import { Badge } from '../components/shadcn/badge';
-import { NEWS } from '../data/news';
 import { useShell } from '../state/shell';
-import { GUIDES } from '../guides/registry';
 import { searchEntries, type SearchEntry } from '../lib/siteSearch';
 import { GROUP_COLORS, GROUPS, TOOLS } from './registry';
 
-const RECENT_GUIDES = [...GUIDES]
-  .sort((a, b) => b.date.localeCompare(a.date))
-  .slice(0, 3);
 const HOME_SEARCH_KEY = 'pcbplanner:home-search';
 const HOME_TASKS = [
-  { title: 'Check a KiCad board', to: '/kicad-project', description: 'Review routing, voltage drop and temperature.', icon: CircuitBoard, group: 'Stackup' },
-  { title: 'Design a stackup', to: '/stackup', description: 'Choose layers, materials and impedance targets.', icon: Layers, group: 'Stackup' },
-  { title: 'Inspect Gerbers', to: '/gerber-viewer', description: 'Inspect copper layers and compare board revisions.', icon: Files, group: 'Utilities' },
-  { title: 'Find a calculator', to: '/tools', description: 'Browse tools for signals, power and components.', icon: Calculator, group: 'Electronics' },
+  { title: 'Browse calculators', to: '/tools', description: 'Find tools for signals, power, heat and components.', icon: Calculator, group: 'Electronics' },
+  { title: 'Check requirements', to: '/requirements', description: 'Compare results and uncertainty against your limits.', icon: ListChecks, group: 'Utilities' },
+  { title: 'Calculate impedance', to: '/impedance', description: 'Solve trace impedance from your geometry and material properties.', icon: Activity, group: 'Signal integrity' },
+  { title: 'Compare Gerbers', to: '/gerber-viewer', description: 'Inspect layers and highlight changes between two revisions.', icon: Files, group: 'Utilities' },
 ] as const;
-const newsDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+const TOOL_ENTRIES: SearchEntry[] = TOOLS.map(tool => ({ path: tool.path, title: tool.title, description: tool.summary, kind: 'Tool', group: tool.group, keywords: tool.nav }));
 
 function Heading({
   children,
@@ -62,8 +50,8 @@ function Heading({
 }
 export default function Home() {
   useDocumentMeta(
-    'PCB impedance, stackup and design calculators',
-    'PCB design calculators: impedance field solver, stackup editor, trace width, via, thermal, crosstalk, PDN and electronics tools. Runs in your browser.',
+    'PCB and Electronics Calculators',
+    'Browser-based calculators for PCB and electronics engineers. Calculate impedance, trace width, power and temperature, check your limits and compare Gerbers.',
   );
   const { statusEl, openGuidance } = useShell();
   const [query, setQuery] = useState(() => {
@@ -100,14 +88,8 @@ export default function Home() {
     window.addEventListener('keydown', focusSearch);
     return () => window.removeEventListener('keydown', focusSearch);
   }, []);
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const entries: SearchEntry[] = [
-    ...TOOLS.map(tool => ({ path: tool.path, title: tool.title, description: tool.summary, kind: 'Tool' as const, group: tool.group, keywords: tool.nav })),
-    ...GUIDES.map(guide => ({ path: guide.path, title: guide.title, description: guide.description, kind: 'Guide' as const, group: guide.category, keywords: guide.seoTitle })),
-  ];
-  const matches = searchEntries(entries, query);
-  const toolMatches = matches.filter(entry => entry.kind === 'Tool').map(entry => TOOLS.find(tool => tool.path === entry.path)!);
-  const guideMatches = matches.filter(entry => entry.kind === 'Guide').map(entry => GUIDES.find(guide => guide.path === entry.path)!);
+  const hasQuery = !!query.trim();
+  const toolMatches = searchEntries(TOOL_ENTRIES, query).map(entry => TOOLS.find(tool => tool.path === entry.path)!);
 
   return (
     <>
@@ -125,16 +107,15 @@ export default function Home() {
           <CardContent className="welcome-content">
             <div className="home-start-header">
               <div>
-                <div className="eyebrow">YOUR PCB DESIGN WORKBENCH</div>
                 <h1>
                   {APP_NAME}
                   <span className="title-dot">.</span>
                 </h1>
-                <p className="intro">Plan a stackup, review your board, or find the calculation you need.</p>
+                <p className="intro">Engineering calculators for PCB and electronics design. Check your requirements and compare Gerber revisions in your browser.</p>
               </div>
               <div className="home-find">
                 <div className="search-label">
-                  <label htmlFor="home-search">Find a tool or guide</label>
+                  <label htmlFor="home-search">Find a tool</label>
                   <span>Press <kbd>/</kbd> to search</span>
                 </div>
                 <div className="search-box">
@@ -152,8 +133,8 @@ export default function Home() {
                         e.currentTarget.blur();
                       }
                     }}
-                    placeholder="Try impedance, via current, USB, buck…"
-                    aria-controls={words.length ? 'search-results' : undefined}
+                    placeholder="Try trace width…"
+                    aria-controls={hasQuery ? 'search-results' : undefined}
                   />
                   {query && (
                     <Button
@@ -178,8 +159,8 @@ export default function Home() {
                 </div>
               </div>
             </div>
-            {!words.length && <>
-              <nav className="home-task-grid" aria-label="Start a PCB task">
+            {!hasQuery && <>
+              <nav className="home-task-grid" aria-label="Find an engineering tool">
                 {HOME_TASKS.map(task => <Link className="home-task" to={task.to} key={task.to}>
                   <task.icon size={22} aria-hidden="true" style={{ color: GROUP_COLORS[task.group] }} />
                   <h3>{task.title}</h3>
@@ -187,25 +168,24 @@ export default function Home() {
                   <span className="home-task-action">Get started <ArrowRight size={14} aria-hidden="true" /></span>
                 </Link>)}
               </nav>
-              <p className="home-local-note">KiCad and Gerber files stay in your browser. Both tools include an example to try.</p>
             </>}
           </CardContent>
         </Card>
-        {words.length ? (
+        {hasQuery ? (
           <Card id="search-results">
             <Heading
               action={
                 <span className="section-meta" role="status" aria-live="polite">
-                  {toolMatches.length} tools · {guideMatches.length} guides
+                  {toolMatches.length} {toolMatches.length === 1 ? 'tool' : 'tools'}
                 </span>
               }
             >
               Search results
             </Heading>
-            {!toolMatches.length && !guideMatches.length && (
+            {!toolMatches.length && (
               <div className="empty-state">
                 <Search size={28} />
-                <h3>No matching tools or guides</h3>
+                <h3>No matching tools</h3>
                 <p>
                   Try a broader term, or{' '}
                   <Link to="/tools">browse all tools</Link>.
@@ -231,24 +211,6 @@ export default function Home() {
                       </div>
                       <span className="result-type">{t.group}</span>
                       <p>{t.summary}</p>
-                    </Link>
-                  ))}
-                </div>
-              </>
-            )}
-            {guideMatches.length > 0 && (
-              <>
-                <h3 className="result-heading">Guides</h3>
-                <div className="result-grid">
-                  {guideMatches.map((g) => (
-                    <Link className="result-item" to={g.path} key={g.path}>
-                      <div className="result-title">
-                        <BookOpen size={16} />
-                        <h4>{g.title}</h4>
-                        <ArrowRight size={14} />
-                      </div>
-                      <span className="result-type">Guide</span>
-                      <p>{g.description}</p>
                     </Link>
                   ))}
                 </div>
@@ -300,42 +262,6 @@ export default function Home() {
                 })}
               </div>
             </section>
-            <Card>
-              <Heading
-                action={
-                  <Link className="section-link" to="/guides">
-                    All guides <ArrowRight size={13} />
-                  </Link>
-                }
-              >
-                Recent guides
-              </Heading>
-              <div className="guide-grid">
-                {RECENT_GUIDES.map((g) => (
-                  <Link className="guide-card" key={g.path} to={g.path}>
-                    <div className="guide-category">
-                      <BookOpen size={14} />
-                      <span>{g.category}</span>
-                    </div>
-                    <h3>{g.title}</h3>
-                    <p>{g.description}</p>
-                    <div className="guide-footer">
-                      <ArrowRight size={15} />
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </Card>
-            <Card className="welcome-news home-news" aria-labelledby="home-news-heading">
-              <Heading action={<span className="section-meta">Latest updates</span>}><span id="home-news-heading">What's new</span></Heading>
-              {NEWS.slice(0, 2).map(item => <div className="news-item" key={item.title}>
-                <div className="news-icon"><Check size={17} aria-hidden="true" /></div>
-                <div>
-                  <div className="news-title"><h3>{item.title}</h3><time dateTime={item.date}>{newsDate(item.date)}</time></div>
-                  <p>{item.text}{'links' in item && item.links?.map(link => <Fragment key={link.to}>{' '}<Link to={link.to}>{link.label}</Link></Fragment>)}</p>
-                </div>
-              </div>)}
-            </Card>
           </>
         )}
         <div className="content-footer">

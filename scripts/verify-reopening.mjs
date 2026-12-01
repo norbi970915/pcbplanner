@@ -1,15 +1,66 @@
-import {existsSync,readdirSync,readFileSync} from 'node:fs';
-import {join} from 'node:path';
-const assert=(ok,message)=>{if(!ok)throw new Error(message);};
-const deleted=['src/data/fabStackups.ts','src/data/iec60664.ts','src/data/ipc2221Spacing.ts','src/data/bgaLand.ts','src/data/threads.ts','src/data/flexStackups.ts','src/tools/StackupAdvisor.tsx','src/tools/CreepageClearance.tsx','src/tools/ConductorSpacing.tsx','src/tools/BgaLand.tsx','src/tools/Padstack.tsx','src/lib/advisor.ts','maintenance/index.html'];
-for(const file of deleted)assert(!existsSync(file),'Retired source remains: '+file);
-const retired=['stackup-advisor','creepage-clearance','conductor-spacing','bga-land','padstack','pcb-materials','interface-rules'];
-for(const route of retired)assert(!existsSync('dist/'+route+'.html'),'Retired page emitted: '+route);
-const walk=d=>readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(join(d,e.name)):[join(d,e.name)]);
-const forbidden=['std-6l-16-1080','std-4l-8-1080','VISHAY_10K','TDK_8016_RATIO','MURATA_XH103_K','s1141-2116','psr4000bn','googletagmanager.com','G-YJ44N72Z8H'];
-for(const file of walk('dist').filter(p=>/\.(js|html|json|txt)$/i.test(p))){const text=readFileSync(file,'utf8');for(const marker of forbidden)assert(!text.includes(marker),'Retired data/tracker marker '+marker+' in '+file);}
-const sitemap=readFileSync('dist/sitemap.xml','utf8');for(const route of retired)assert(!sitemap.includes('/'+route),'Retired sitemap entry: '+route);
-const notices=readFileSync('dist/third-party-notices.txt','utf8');assert(notices.includes('Copyright (c) David Jerleke'),'Embla notice missing');assert(notices.includes('Copyright (c) 2022 WorkOS'),'Radix notice missing');assert(notices.includes('Anton Korzunov'),'scroll-bar notice missing');assert(!/^License: MIT\s*$/m.test(notices),'Unresolved generic MIT placeholder');
-const config=JSON.parse(readFileSync('vercel.json','utf8'));assert(config.buildCommand==='npm run build','Maintenance still configured');assert(existsSync('dist/privacy.html')&&existsSync('dist/terms.html'),'Legal pages missing');
-const pages=walk('dist').filter(p=>p.endsWith('.html'));const broken=new Set();for(const file of pages){const html=readFileSync(file,'utf8');for(const m of html.matchAll(/href="(\/[^"<>]*)"/g)){const url=new URL(m[1].replaceAll('&amp;','&'),'https://www.pcbplanner.com');let p=decodeURIComponent(url.pathname);if(p==='/'||p.startsWith('/_vercel/'))continue;if(!existsSync('dist'+p)&&!existsSync('dist'+p+'.html'))broken.add(p);}}assert(!broken.size,'Broken emitted links: '+[...broken].join(', '));
-console.log('PASS: removed sources and datasets absent, no Google tracker, complete notices, clean sitemap, '+pages.length+' HTML pages with valid local links.');
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { unzipSync } from 'fflate';
+
+const retiredSources = [
+  'src/data/fabStackups.ts', 'src/data/iec60664.ts', 'src/data/ipc2221Spacing.ts', 'src/data/bgaLand.ts',
+  'src/data/threads.ts', 'src/data/flexStackups.ts', 'src/tools/StackupAdvisor.tsx',
+  'src/tools/CreepageClearance.tsx', 'src/tools/ConductorSpacing.tsx',
+  'src/tools/BgaLand.tsx', 'src/tools/Padstack.tsx', 'src/lib/advisor.ts', 'src/tools/KicadProject.tsx',
+];
+for (const file of retiredSources) assert(!existsSync(file), 'Retired source remains: ' + file);
+
+const appConfig = JSON.parse(readFileSync('maintenance/vercel.app.json', 'utf8'));
+assert.equal(appConfig.buildCommand, 'npm run build', 'The saved app configuration must build the calculators');
+const retiredPages = appConfig.rewrites.filter(({ destination }) => destination === '/410')
+  .map(({ source }) => source).filter(route => !route.includes(':'));
+const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
+assert(!existsSync('dist/guides') && !sitemap.includes('https://www.pcbplanner.com/guides'), 'A retired guide or feed was published');
+for (const route of retiredPages) {
+  assert(!existsSync('dist' + route + '.html'), 'Retired page emitted: ' + route);
+  assert(!sitemap.includes('https://www.pcbplanner.com' + route + '<'), 'Retired sitemap entry: ' + route);
+}
+for (const route of ['requirements', 'gerber-viewer', 'privacy', 'terms']) {
+  assert(existsSync('dist/' + route + '.html'), 'Required page missing: ' + route);
+}
+
+const walk = dir => readdirSync(dir, { withFileTypes: true })
+  .flatMap(entry => entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]);
+const files = walk('dist');
+assert(!files.some(path => /[\\/]og[\\/]guides(?:-|\.png)/i.test(path)), 'Retired guide artwork was published');
+assert(!files.some(path => /\.kicad_(pcb|pro|sch)$/i.test(path)), 'A KiCad project example was published');
+assert(!files.some(path => /kicad(?:ProjectStore|Tracks\.worker|Drawing\.worker|Thermal\.worker|Power\.worker)/i.test(path)), 'A KiCad project bundle was published');
+const gerberArchive = Object.keys(unzipSync(readFileSync('dist/examples/linkbench-4/LinkBench-4-example.zip')));
+assert(gerberArchive.length === 13 && gerberArchive.includes('README.md') &&
+  gerberArchive.every(path => path === 'README.md' || /^gerbers\/rev-[ab]\/LinkBench-4-[\w_]+\.g(?:tl|bl|[12]|to|m1)$/.test(path)),
+  'The Gerber example must contain its readme and twelve artwork files');
+
+const retiredMarkers = [
+  'std-6l-16-1080', 'std-4l-8-1080', 'VISHAY_10K', 'TDK_8016_RATIO', 'MURATA_XH103_K',
+  's1141-2116', 'psr4000bn', 'googletagmanager.com', 'G-YJ44N72Z8H',
+  'USB full-speed-only device', 'Drill Size Conversion Chart', 'From KiCad Project', '/guides/feed.xml', 'Recent guides',
+];
+for (const file of files.filter(path => /\.(js|html|json|txt)$/i.test(path))) {
+  const contents = readFileSync(file, 'utf8');
+  for (const marker of retiredMarkers) assert(!contents.includes(marker), `Retired marker "${marker}" in ${file}`);
+}
+
+const notices = readFileSync('dist/third-party-notices.txt', 'utf8');
+for (const marker of ['David Jerleke', '2022 WorkOS', 'Anton Korzunov', 'shadcn', 'gerber-to-svg browser bundle']) {
+  assert(notices.includes(marker), 'Third-party notice missing: ' + marker);
+}
+assert(!/^License: MIT\s*$/m.test(notices), 'Unresolved generic MIT placeholder');
+
+const pages = files.filter(path => path.endsWith('.html'));
+const broken = new Set();
+for (const file of pages) {
+  for (const match of readFileSync(file, 'utf8').matchAll(/href="(\/[^"<>]*)"/g)) {
+    const url = new URL(match[1].replaceAll('&amp;', '&'), 'https://www.pcbplanner.com');
+    const path = decodeURIComponent(url.pathname);
+    if (path === '/' || path.startsWith('/_vercel/')) continue;
+    if (!existsSync('dist' + path) && !existsSync('dist' + path + '.html')) broken.add(path);
+  }
+}
+assert(!broken.size, 'Broken emitted links: ' + [...broken].join(', '));
+console.log(`Verified ${pages.length} pages, retired routes and datasets, Gerber download, third-party notices and local links.`);

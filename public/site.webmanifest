@@ -1,7 +1,7 @@
 {
   "name": "PCB Planner",
   "short_name": "PCB Planner",
-  "description": "PCB impedance field solver, stackup advisor, thermal, PDN and design calculators.",
+  "description": "PCB and electronics calculators, engineering requirements checks and Gerber comparison.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1c1d20",

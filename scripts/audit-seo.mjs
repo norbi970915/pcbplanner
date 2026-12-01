@@ -61,8 +61,8 @@ try {
   for(const path of paths){await navigate(path);await verify(catalogue[path],documentId);}
   assert.equal(requests,1,'Navigation should reuse one metadata catalogue request');
   checks.push(paths.length+' client routes update all metadata without reloading; one catalogue request, with no request on direct visits');
-  await navigate('/guides/choosing-a-pcb-stackup');await verify(catalogue['/guides/choosing-a-pcb-stackup'],documentId);
-  await page.goBack();await verify(catalogue[paths.at(-1)],documentId);await page.goForward();await verify(catalogue['/guides/choosing-a-pcb-stackup'],documentId);
+  await navigate('/requirements');await verify(catalogue['/requirements'],documentId);
+  await page.goBack();await verify(catalogue[paths.at(-1)],documentId);await page.goForward();await verify(catalogue['/requirements'],documentId);
   const missing=await fetch(base+'/missing-seo-audit-page');
   if(!['127.0.0.1','localhost'].includes(new URL(base).hostname))assert.equal(missing.status,404); // Vite preview serves its SPA fallback with 200
   const notFoundHtml=await fetch(base+'/404').then(r=>r.text());

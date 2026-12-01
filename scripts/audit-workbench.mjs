@@ -79,7 +79,7 @@ try {
  await page.locator('.mobile-workbench-bar').screenshot({path:resolve(out,'mobile-summary.png')});
  checks.push('Mobile summary follows live values and Inputs/Results navigation keeps the selected section clear of the sticky controls');
  await visit('/rc-filter?r=0');await page.waitForFunction(()=>['Check inputs','Results paused'].some(label=>document.querySelector('.mobile-workbench-summary').innerText.includes(label)));
- await visit('/guides/pcb-crosstalk-3w-rule');assert.equal(await page.locator('.mobile-workbench-bar').count(),0);
+ await visit('/about');assert.equal(await page.locator('.mobile-workbench-bar').count(),0);
  checks.push('Invalid inputs replace the summary; guide pages keep their article layout');
  assert.deepEqual(errors,[]);writeFileSync(resolve(out,'report.json'),JSON.stringify({base,checks,errors},null,2));console.log('PASS '+checks.length+' workbench checks');
 } catch(error){await page.screenshot({path:resolve(out,'failure.png'),fullPage:true});console.error(error);process.exitCode=1;}finally{await browser.close();}

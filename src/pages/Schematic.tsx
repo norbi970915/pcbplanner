@@ -182,15 +182,15 @@ const SECTIONS = [
 ];
 
 export default function Schematic() {
-  useDocumentMeta('Schematic Design Tools', SCHEMATIC_DESCRIPTION);
+  useDocumentMeta('Circuit Calculators', SCHEMATIC_DESCRIPTION);
   return (
     <div className="document-page">
       <Card className="border border-line bg-sheet">
         <div className="flex h-[24px] items-center bg-panel-head px-2 font-semibold">
-          Schematic design
+          Circuit calculators
         </div>
         <div className="page-intro px-4 py-3">
-          <h1 className="text-[18px] font-semibold">Schematic Design Tools</h1>
+          <h1 className="text-[18px] font-semibold">Circuit Calculators</h1>
           <p className="mt-1 max-w-[95ch] text-muted">
             Work through power, interfaces and component values before layout.
             Each calculator opens in the same workspace and has a shareable

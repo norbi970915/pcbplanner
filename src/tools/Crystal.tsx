@@ -1,10 +1,8 @@
 import { SiField } from '../components/SiField';
-import { Sources } from '../components/Sources';
 import { ToolPage } from '../components/ToolPage';
 import { Big, Notes, NumField, Panel, Result, Section, SelectField } from '../components/ui';
-import type { DataSource } from '../data/source';
 import { crystalCL, crystalLoadCap, crystalPullPpm, driftSecondsPerDay, eNearest, eNeighbors, freqErrorFromPpm, ppmFromFreq } from '../lib/electronics';
-import { agingPpm, CLOCK_TOLERANCES, compliance, loadPull, ppmBudget, toleranceById, type BudgetTerm } from '../lib/ppmBudget';
+import { agingPpm, IDEAL_UART_LIMIT, compliance, loadPull, ppmBudget, type BudgetTerm, type ClockTolerance } from '../lib/ppmBudget';
 import { fmt, si } from '../lib/units';
 import { useUrlState } from '../state/useUrlState';
 
@@ -14,14 +12,11 @@ import { useUrlState } from '../state/useUrlState';
 // per year after, years), other (ppm), interface and the far-end clock error (ppm).
 const DEFAULTS = {
   cl: 18, cs: 4, cm: 0, c0: 2, f: 25e6, pmode: 'meas', df: 250, ppm: 20,
-  bfit: 'e12', bcap: 22, bdcl: 1, bini: 10, btmp: 10, bag1: 3, bagn: 1, byr: 5, both: 0, bif: 'usb-hs', bfar: 50,
+  bfit: 'e12', bcap: 22, bdcl: 1, bini: 10, btmp: 10, bag1: 3, bagn: 1, byr: 5, both: 0, bif: 'none', blimit: 0, bfar: 50,
 };
 
 const FITS = ['e12', 'e24', 'exact', 'custom', 'osc'] as const;
 type Fit = (typeof FITS)[number];
-
-/** Every source behind the interface tolerances, once each. */
-const TOL_SOURCES: DataSource[] = [...new Map(CLOCK_TOLERANCES.flatMap((t) => t.sources).map((s) => [s.url + s.title, s])).values()];
 
 const signed = (v: number, sig = 3) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v), sig)}`;
 
@@ -76,7 +71,11 @@ export default function Crystal() {
     ...(p.both > 0 ? [{ key: 'oth', label: 'Other (supply, load, drive level)', ppm: p.both, kind: 'tol' as const }] : []),
   ];
   const budget = errB.length === 0 && p.f > 0 ? ppmBudget(terms) : null;
-  const tolIf = p.bif === 'none' ? undefined : toleranceById(p.bif);
+  const clockMode = p.bif === 'each' || p.bif === 'link' || p.bif === 'uart' ? p.bif : 'none';
+  const tolIf: ClockTolerance | undefined = clockMode === 'uart' ? IDEAL_UART_LIMIT :
+    (clockMode === 'each' || clockMode === 'link') && p.blimit > 0
+      ? { id: clockMode, label: 'Entered clock limit', scope: clockMode, ppm: p.blimit, detail: 'From your design requirements.' }
+      : undefined;
   const comp = budget && tolIf ? compliance(tolIf, budget.worst, p.bfar) : null;
   const compRss = budget && tolIf ? compliance(tolIf, budget.rss, p.bfar) : null;
   const notesB: string[] = [];
@@ -145,11 +144,14 @@ export default function Crystal() {
         <NumField label="Other terms" value={p.both} onChange={(v) => set({ both: v })} unit="± ppm" allowZero hint="Supply, drive level or anything else the datasheet lists separately." />
         <SelectField
           label="Check against"
-          value={tolIf ? tolIf.id : 'none'}
+          value={clockMode}
           onChange={(v) => set({ bif: v })}
-          options={[{ value: 'none', label: 'No interface' }, ...CLOCK_TOLERANCES.map((t) => ({ value: t.id, label: t.label }))]}
+          options={[{ value: 'none', label: 'No limit' }, { value: 'each', label: 'Enter limit per clock' }, { value: 'link', label: 'Enter limit between clocks' }, { value: 'uart', label: 'Ideal UART 8N1' }]}
           width={160}
         />
+        {(clockMode === 'each' || clockMode === 'link') && (
+          <NumField label="Allowed error" value={p.blimit} onChange={(v) => set({ blimit: v })} unit="± ppm" emptyAs="Enter limit" />
+        )}
         <NumField label="Far-end clock error" value={p.bfar} onChange={(v) => set({ bfar: v })} unit="± ppm" allowZero hint="The worst-case error of the clock at the other end of the link, for the offset between the two ends." />
       </Section>
     </>
@@ -158,7 +160,7 @@ export default function Crystal() {
   return (
     <ToolPage
       title="Crystal Load Capacitors & PPM Budget"
-      description="Load capacitor values for a Pierce crystal oscillator with the nearest E12 and E24 parts, the frequency pulling they cause, a ppm budget of tolerance, temperature, aging and load checked against USB, Ethernet, PCIe and SATA clock limits, and conversion between frequency error, ppm and clock drift."
+      description="Load capacitor values for a Pierce crystal oscillator with the nearest E12 and E24 parts, the frequency pulling they cause, a ppm budget of tolerance, temperature, aging and load checked against a clock limit you enter, and conversion between frequency error, ppm and clock drift."
       onReset={reset}
       properties={properties}
       status={okCap ? `C1 = C2 = ${fmt(c, 4)} pF (E12 ${fmt(eNearest(c, 'E12'), 3)} pF), ${fmt(ppm, 4)} ppm` : 'Check the inputs'}
@@ -391,8 +393,7 @@ export function Method() {
       </p>
       <h2>Two ends of a link</h2>
       <p>
-        Interface specifications limit each clock against its nominal frequency. Two independent clocks at opposite limits then differ by twice that: two USB high-speed clocks at ±500 ppm may
-        be 1000 ppm apart, and PCI Express allows 600 ppm between the two ends without a common reference clock. The far-end offset shows the worst case for this board against the other end.
+        Enter the limit from your design requirements. A per-clock limit applies to this clock against nominal. For a link limit, the worst-case offset is the sum of the two independent clocks’ absolute errors.
       </p>
       <p>
         UART has no specified tolerance; the limit is derived here for an ideal receiver that finds the start edge within one sample, 1/<i>n</i> of a bit at <i>n</i>× oversampling, and
@@ -405,7 +406,6 @@ export function Method() {
         <li>STMicroelectronics AN2867, Guidelines for oscillator design on STM8AF/AL/S and STM32 MCUs/MPUs.</li>
         <li>IEC 60063, Preferred number series for resistors and capacitors.</li>
       </ol>
-      <Sources items={TOL_SOURCES} />
     </>
   );
 }

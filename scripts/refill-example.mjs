@@ -1,6 +1,6 @@
 // Fills the zones of the example board with KiCad itself and keeps KiCad's fill for the generator:
 //   node scripts/refill-example.mjs [path to kicad-cli]
-// The example board (public/examples/pcbplanner-example-6layer.kicad_pcb, from src/lib/kicadExample.ts) is
+// The example board (fixtures/kicad/pcbplanner-training-6layer.kicad_pcb, from src/lib/kicadExample.ts) is
 // copied without its fills to a temporary folder, KiCad refills its zones (kicad-cli pcb drc --refill-zones
 // --save-board), and the (filled_polygon …) lists of every zone, found by the zone's uuid, are written to
 // src/lib/kicadExampleFills.ts. Then regenerate the example:
@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const cli = process.argv[2] ?? (process.platform === 'win32' ? 'C:/Program Files/KiCad/10.0/bin/kicad-cli.exe' : 'kicad-cli');
-const board = 'public/examples/pcbplanner-example-6layer.kicad_pcb';
+const board = 'fixtures/kicad/pcbplanner-training-6layer.kicad_pcb';
 const out = 'src/lib/kicadExampleFills.ts';
 
 /** The end of the list that opens at i (quotes respected). */

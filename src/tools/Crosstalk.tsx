@@ -1,22 +1,15 @@
 import { CrosstalkDiagram } from '../components/CrosstalkDiagram';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ToolPage } from '../components/ToolPage';
 import { ComparisonButton, ComparisonPanel } from '../components/DesignComparison';
-import { KicadProjectSource, type KicadPickValues } from '../components/KicadProjectSource';
 import { PlyEditor } from '../components/PlyEditor';
 import { useDesignComparison } from '../state/useDesignComparison';
 import { comparisonRow as row } from '../lib/designComparison';
 import { Big, Check, LenField, Notes, NumField, Panel, Result, Section, SelectField } from '../components/ui';
 import { CROSSTALK_DEFAULTS, crosstalkGeometry, xtalk } from '../lib/crosstalk';
-import { crosstalkPatch } from '../lib/kicadCrosstalk';
-import { indexTracks, neighbours, parallelLayers, parallelRun, PARALLEL, type Neighbour, type ParallelRun, type TrackIndex } from '../lib/kicadParallel';
-import { layerGeometry, type KicadProjectData, type LayerGeometry } from '../lib/kicadProjectQueries';
-import type { RawTrack } from '../lib/kicadRouting';
-import { projectTracks } from '../lib/kicadTracksClient';
 import { formatPlies, parsePlies } from '../lib/plies';
 import { runPooled, useFieldSolve } from '../lib/solverClient';
 import { fmt, fromMm } from '../lib/units';
-import { useKicadProject } from '../state/kicadProjectStore';
 import { useSettings } from '../state/settings';
 import { useUrlState } from '../state/useUrlState';
 
@@ -24,40 +17,9 @@ const DEFAULTS = CROSSTALK_DEFAULTS;
 const RATIOS = [1, 1.5, 2, 3, 4, 5];
 const TYPE_LABEL: Record<string, string> = { microstrip: 'Surface microstrip', embedded: 'Embedded microstrip', stripline: 'Stripline' };
 
-const leaf = (n: string) => n.slice(n.lastIndexOf('/') + 1) || n;
-const indexCache = new WeakMap<RawTrack[], TrackIndex>();
-const indexOf = (tracks: RawTrack[]) => {
-  let ix = indexCache.get(tracks);
-  if (!ix) indexCache.set(tracks, (ix = indexTracks(tracks)));
-  return ix;
-};
-const partnerOf = (d: KicadProjectData) => (net: string) => {
-  const p = d.board.routing?.pairs.find((x) => x.p === net || x.n === net);
-  return p ? (p.p === net ? p.n : p.p) : undefined;
-};
-
-/** What the From KiCad Project section found on the last Apply. */
-type KicadRuns =
-  | { status: 'idle' }
-  | { status: 'busy' }
-  | { status: 'error'; message: string }
-  | {
-      status: 'done';
-      data: KicadProjectData;
-      ix: TrackIndex;
-      layer: LayerGeometry;
-      aggressor: string;
-      victim?: string;
-      run: ParallelRun | null; // aggressor and victim on the layer (null: one of them is not routed there)
-      elsewhere: ParallelRun[]; // layers where they do run in parallel, when they do not on this one
-      near: Neighbour[];
-      applied: boolean;
-    };
-
 export default function Crosstalk() {
   const [p, set, reset] = useUrlState(DEFAULTS);
   const { unit } = useSettings();
-  const kp = useKicadProject();
   const built = useMemo(() => crosstalkGeometry(p, p.s), [p]);
   const errors = [...built.errors, ...(p.len > 0 ? [] : ['Coupled length must be greater than 0.']), ...(p.tr > 0 ? [] : ['Rise time must be greater than 0.'])];
   const ok = !!built.geom && !errors.length;
@@ -91,57 +53,6 @@ export default function Crosstalk() {
 
   const L = (mm: number) => `${fmt(fromMm(mm, unit), 4)} ${unit}`;
   const pct = (v: number) => `${fmt(100 * v, 3)} %`;
-
-  // From KiCad project: the layer's cross-section, and W, S and Len from where the two nets run in parallel
-  const [kx, setKx] = useState<KicadRuns>({ status: 'idle' });
-  const seq = useRef(0);
-  const applyRun = (layer: LayerGeometry, run: ParallelRun) => {
-    const patch = crosstalkPatch(layer, run);
-    if (patch) set(patch);
-    return !!patch;
-  };
-  const applyKicad = async (v: KicadPickValues) => {
-    const d = kp.data;
-    if (!d || !v.layer || !v.net) return;
-    const id = ++seq.current;
-    setKx({ status: 'busy' });
-    try {
-      const ix = indexOf(await projectTracks(d));
-      if (id !== seq.current) return;
-      const layer = v.layer.layer;
-      const a = v.net.name;
-      const b = v.net2?.name;
-      const run = b ? parallelRun(ix, layer, a, b) : null;
-      const applied = !!run && applyRun(v.layer, run);
-      setKx({ status: 'done', data: d, ix, layer: v.layer, aggressor: a, victim: b, run, elsewhere: b && !applied ? parallelLayers(ix, a, b) : [], near: neighbours(ix, layer, a, PARALLEL.neighbours, partnerOf(d)), applied });
-    } catch (e) {
-      if (id === seq.current) setKx({ status: 'error', message: e instanceof Error ? e.message : String(e) });
-    }
-  };
-  const takeVictim = (r: ParallelRun) => {
-    if (kx.status !== 'done') return;
-    seq.current++;
-    const layer = r.layer === kx.layer.layer ? kx.layer : layerGeometry(kx.data, r.layer, { mask: kx.layer.mask });
-    if (!layer) {
-      setKx({ status: 'error', message: `${r.layer} has no reference plane in the KiCad project, so it has no cross-section to take.` });
-      return;
-    }
-    const applied = applyRun(layer, r);
-    setKx({ ...kx, layer, victim: r.b, run: r, elsewhere: [], near: layer === kx.layer ? kx.near : neighbours(kx.ix, r.layer, kx.aggressor, PARALLEL.neighbours, partnerOf(kx.data)), applied });
-  };
-
-  const kicadNote =
-    kx.status === 'busy'
-      ? 'Reading the tracks of the board…'
-      : kx.status === 'error'
-        ? kx.message
-        : kx.status === 'done'
-          ? kx.applied && kx.run
-            ? `${kx.layer.layer}: ${kx.layer.kind}${kx.layer.refs.length ? ` over ${kx.layer.refs.join(' / ')}` : ''}. W, S and the coupled length set from ${leaf(kx.run.a)} and ${leaf(kx.run.b)} (see Parallel Runs). Rise time and swing are yours to set.`
-            : kx.victim
-              ? `${leaf(kx.aggressor)} and ${leaf(kx.victim)} do not run in parallel on ${kx.layer.layer}; nothing was changed. See Parallel Runs.`
-              : `Choose a victim net, or take one of the nets listed under Parallel Runs.`
-          : 'Apply sets the cross-section, W, S and the coupled length where the two nets run in parallel on the layer. Without a victim net, Apply lists the nets that run beside the aggressor.';
 
   const comparison = useDesignComparison('/crosstalk', {
     state: p,
@@ -228,7 +139,6 @@ export default function Crosstalk() {
         <NumField label="Rise time (10–90 %)" symbol="tr" value={p.tr} onChange={(v) => set({ tr: v })} unit="ps" />
         <NumField label="Aggressor swing" symbol="V" value={p.v} onChange={(v) => set({ v })} unit="V" />
       </Section>
-      <KicadProjectSource pick={['layer', 'net', 'net2']} require={['layer', 'net']} labels={{ net: 'Aggressor net', net2: 'Victim net' }} onApply={(v) => void applyKicad(v)} note={kicadNote} />
     </>
   );
 
@@ -297,95 +207,9 @@ export default function Crosstalk() {
           </Panel>
         </div>
       )}
-      {kx.status === 'done' && <ParallelRunsPanel kx={kx} L={L} onUse={takeVictim} />}
       <ComparisonPanel comparison={comparison} />
       {ok && <Panel title="Trace Spacing and the 3W Reference"><CrosstalkDiagram width={p.w} spacing={p.s} length={L}/></Panel>}
     </ToolPage>
-  );
-}
-
-/** What the last Apply found on the board: the chosen pair of nets, and the nets beside the aggressor. */
-function ParallelRunsPanel({ kx, L, onUse }: { kx: Extract<KicadRuns, { status: 'done' }>; L: (mm: number) => string; onUse: (r: ParallelRun) => void }) {
-  const { layer, aggressor: a, victim: b, run, elsewhere, near } = kx;
-  const name = (n: string) => <span title={n}>{leaf(n)}</span>;
-  const rule = (r: { maxGap: number }) => `directions within ${PARALLEL.parallelDeg}°, edge spacing up to ${L(r.maxGap)}`;
-  const wOf = (r: ParallelRun) => (r.wA !== undefined && r.wB !== undefined && Math.abs(r.wA - r.wB) > 1e-9 ? `${L(r.wA)} / ${L(r.wB)}` : L((r.wA ?? r.wB)!));
-  return (
-    <Panel title={`Parallel Runs in ${kx.data.boardName}`}>
-      {run && run.coupled > 0 ? (
-        <table className="tbl">
-          <tbody>
-            <Result label="Nets (aggressor, victim)" value={<>{name(run.a)}, {name(run.b)}</>} sub={kx.applied ? 'inputs set from this run' : undefined} />
-            <Result label="Layer" value={`${layer.layer} · ${layer.kind}`} />
-            <Result label="Coupled length" value={L(run.coupled)} strong sub={`${L(run.coupledA)} along the aggressor, ${L(run.coupledB)} along the victim`} />
-            <Result label="Edge spacing (dominant)" value={L(run.gap!)} strong sub={run.gapMin !== run.gapMax ? `${L(run.gapMin!)} to ${L(run.gapMax!)} over the coupled stretches` : undefined} />
-            <Result label="Width (aggressor / victim)" value={wOf(run)} sub={run.wA !== undefined && run.wB !== undefined && Math.abs(run.wA - run.wB) > 1e-9 ? 'W is set to the mean' : undefined} />
-            <Result label="Routed on this layer" value={`${L(run.lenA)} / ${L(run.lenB)}`} />
-          </tbody>
-        </table>
-      ) : b ? (
-        <div className="space-y-1.5 px-2.5 py-2">
-          <p>
-            {name(a)} and {name(b)} {run ? `do not run in parallel on ${layer.layer} (${rule(run)}).` : `are not both routed on ${layer.layer}.`}
-          </p>
-          {elsewhere.length ? (
-            <ul className="space-y-1">
-              {elsewhere.map((r) => (
-                <li key={r.layer} className="flex flex-wrap items-center gap-2">
-                  <span>
-                    On {r.layer}: {L(r.coupled)} at {L(r.gap!)}
-                  </span>
-                  <button type="button" className="btn" onClick={() => onUse(r)}>
-                    Use {r.layer}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-faint">They do not run in parallel on any other layer either.</p>
-          )}
-        </div>
-      ) : null}
-      <h3 className="px-2.5 pt-2 font-semibold">
-        Nets beside {name(a)} on {layer.layer}
-      </h3>
-      {near.length ? (
-        <table className="tbl">
-          <thead>
-            <tr>
-              <th>Net</th>
-              <th className="v">Coupled</th>
-              <th className="v">Spacing</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {near.map((r) => (
-              <tr key={r.b} className={r.b === run?.b && kx.applied ? 'sel' : ''}>
-                <td>
-                  {name(r.b)}
-                  {r.partner && <span className="text-faint"> (pair partner)</span>}
-                </td>
-                <td className="v">{L(r.coupled)}</td>
-                <td className="v">{L(r.gap!)}</td>
-                <td className="v">
-                  <button type="button" className="btn" onClick={() => onUse(r)} aria-label={`Use ${r.b} as the victim`}>
-                    Use
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <p className="px-2.5 py-1.5 text-faint">
-          {kx.ix.get(layer.layer)?.has(a) ? `No net runs beside it on this layer (directions within ${PARALLEL.parallelDeg}°, edge spacing up to ${PARALLEL.gapWidths} times the wider trace and at least ${L(PARALLEL.gapMin)}).` : `${leaf(a)} is not routed on ${layer.layer}.`}
-        </p>
-      )}
-      <p className="px-2.5 py-1.5 text-faint">
-        {run && run.coupled > 0 ? `Counted as parallel: ${rule(run)}. ` : ''}Longest coupled length first, at most {PARALLEL.neighbours} nets. Use takes the net as the victim and sets W, S and the coupled length.
-      </p>
-    </Panel>
   );
 }
 
@@ -418,30 +242,10 @@ export function Method() {
       </div>
       <p>Both expressions assume weak coupling, matched terminations and a linear edge, which are standard first-order assumptions.</p>
       <p>The cross-section is the one the Impedance Calculator builds for an edge-coupled pair: surface microstrip with optional solder mask (C1 over the laminate, C2 over the traces), embedded microstrip under a dielectric cover, or stripline, each dielectric as one layer or as stacked plies, and an optional trapezoidal etch.</p>
-      <h2>From a KiCad project</h2>
-      <p>
-        The From KiCad Project section takes a signal layer of the loaded board and two nets, the aggressor and the victim. The layer gives the cross-section that the KiCad impedance page solves (line type, heights, Dk of each ply, copper thickness, solder mask and the 0.5 mil
-        etch). The tracks of the two nets on that layer are then measured where they run in parallel, with the routing check’s gap measurement:
-      </p>
-      <ul>
-        <li>Segments are taken as they are; arcs are cut into chords of at most 2°, and each chord counts with its arc length.</li>
-        <li>For every piece of one net, each piece of the other net whose direction is within {PARALLEL.parallelDeg}° is projected onto it. The centre distance is taken at the middle of the overlap, and half of each width is taken off to give the edge spacing. Where several pieces overlap the same stretch, the nearest counts. Overlapping copper is not a parallel run.</li>
-        <li>
-          A stretch is coupled when the edge spacing is at most {PARALLEL.gapWidths} times the wider of the two traces (their length-weighted dominant widths on the layer), and never less than {PARALLEL.gapMin} mm. Beyond that the coupling is small next to that of the
-          nearest neighbours.
-        </li>
-        <li>The measurement runs along both nets; the coupled length is the mean of the two. The spacing applied is the length-weighted dominant value (binned to 1 µm); the range shown leaves out values with less than {PARALLEL.rangeShare * 100} % of the coupled length.</li>
-      </ul>
-      <p>
-        Apply sets the cross-section, W (the mean of the two nets’ widths over the coupled stretches when they differ), S (the dominant spacing) and the coupled length. Rise time and aggressor swing are not in a board file and stay as set. Several separate parallel
-        stretches are added together into one coupled length, which is right for far-end crosstalk and conservative for near-end crosstalk. Without a victim net, Apply lists the nets with the longest parallel runs beside the aggressor on that layer; a third trace between
-        two nets is not taken into account. The board file is read in this browser only.
-      </p>
       <h2>References</h2>
       <ol>
         <li>E. Bogatin, <i>Signal and Power Integrity – Simplified</i>, 3rd ed., ch. 10.</li>
         <li>H. Johnson, M. Graham, <i>High-Speed Digital Design</i>, 1993.</li>
-        <li>KiCad source, pcbnew/drc/drc_test_provider_diff_pair_coupling.cpp (commonParallelProjection).</li>
       </ol>
     </>
   );

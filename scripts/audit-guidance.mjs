@@ -7,10 +7,9 @@ const source = readFileSync('src/data/guidance.ts', 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText;
 const { GUIDED_CATEGORIES: categories, WORKSPACE_TOPICS: topics } = await import('data:text/javascript;base64,' + Buffer.from(compiled).toString('base64'));
 const paths = file => new Set([...readFileSync(file, 'utf8').matchAll(/path: '([^']+)'/g)].map(match => match[1]));
-const tools = paths('src/tools/registry.ts'), guides = paths('src/guides/registry.ts');
+const tools = paths('src/tools/registry.ts');
 for (const category of categories) for (const task of category.tasks) {
   assert(tools.has(task.tool), 'Missing tool ' + task.tool);
-  if (task.guide) assert(guides.has(task.guide), 'Missing guide ' + task.guide);
 }
 mkdirSync('dist-check/guidance', { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
@@ -55,8 +54,6 @@ try {
       await task(group.id, item.id);
       assert.equal(await panel.locator('.guidance-recommendation a').getAttribute('href'), item.to ?? item.tool);
       assert.equal(await panel.locator('.guidance-prepare li').count(), item.prepare.length);
-      if (item.guide) assert.equal(await panel.locator('.guidance-guide').getAttribute('href'), item.guide);
-      else assert.equal(await panel.locator('.guidance-guide').count(), 0);
       await panel.getByRole('button', { name: group.title, exact: true }).click();
     }
     await panel.getByRole('button', { name: 'All tasks', exact: true }).click();
@@ -85,9 +82,6 @@ try {
   await panel.locator('.guidance-recommendation a').click(); await page.waitForURL('**/i2c-pullup');
   await page.getByRole('heading', { name: 'I²C Pull-up Calculator', exact: true }).waitFor();
   assert.equal(await panel.count(), 0);
-  await open(); await category('communication'); await task('communication', 'i2c');
-  await panel.locator('.guidance-guide').click(); await page.waitForURL('**/guides/i2c-pullup-resistor-calculation');
-  await page.locator('main h1').waitFor();
   // Help and returning to this tool preserve the current, non-default inputs.
   await page.goto(base + '/spi-timing?mhz=20');
   await page.getByRole('navigation', { name: 'Communication interfaces', exact: true }).waitFor();
@@ -118,6 +112,6 @@ try {
   await panel.getByRole('button', { name: 'Close guidance', exact: true }).click();
   await page.screenshot({ path: 'dist-check/guidance/home-light.png' });
   assert.deepEqual(errors, []); assert.deepEqual(external, [], 'Guidance must work without external services');
-  console.log('Guidance passed: all ' + categories.reduce((sum, group) => sum + group.tasks.length, 0) + ' tool paths, all workspace topics, real tool/guide navigation, preserved URL inputs, keyboard and focus, 320/390 px, both themes, no external requests or browser errors.');
+  console.log('Guidance passed: all ' + categories.reduce((sum, group) => sum + group.tasks.length, 0) + ' tool paths, workspace topics, preserved URL inputs, keyboard and focus, 320/390 px, both themes, no external requests or browser errors.');
   await context.close();
 } finally { await browser.close(); }

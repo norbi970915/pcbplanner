@@ -9,7 +9,6 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const SITE = 'https://www.pcbplanner.com';
 const registry = readFileSync('src/tools/registry.ts', 'utf8');
-const guides = readFileSync('src/guides/registry.ts', 'utf8');
 const imports = (src, dir) =>
   [...src.matchAll(/path:\s*'([^']+)'[\s\S]*?import\('\.\/(\w+)'\)/g)].map((m) => [m[1], [`${dir}/${m[2]}.tsx`]]);
 
@@ -19,8 +18,6 @@ const pages = [
   ['/tools', ['src/tools/ToolsIndex.tsx', 'src/tools/registry.ts']],
   ['/schematic', ['src/pages/Schematic.tsx']],
   ...imports(registry, 'src/tools'),
-  ['/guides', ['src/guides/GuidesIndex.tsx', 'src/guides/registry.ts']],
-  ...imports(guides, 'src/guides'),
   ['/about', ['src/pages/About.tsx']],
 ];
 

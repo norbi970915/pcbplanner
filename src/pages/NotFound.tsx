@@ -4,7 +4,7 @@ import { useDocumentMeta } from '../components/ToolPage';
 import { toolByPath, type ToolDef } from '../tools/registry';
 
 export const NOT_FOUND_DESCRIPTION =
-  'This page does not exist or has moved. Open one of the PCB design calculators or guides instead.';
+  'This page does not exist or has moved. Open one of the PCB design calculators instead.';
 
 const POPULAR = [
   '/impedance',
@@ -33,8 +33,8 @@ export default function NotFound() {
             <Link to="/tools" className="btn btn-primary no-underline">
               Browse all tools
             </Link>
-            <Link to="/guides" className="btn no-underline">
-              Read the guides
+            <Link to="/requirements" className="btn no-underline">
+              Check requirements
             </Link>
             <Link to="/" className="btn no-underline">
               Home

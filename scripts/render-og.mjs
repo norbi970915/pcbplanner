@@ -8,7 +8,6 @@ import { createServer } from 'vite';
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const { TOOLS, GROUP_COLORS } = await vite.ssrLoadModule('/src/tools/registry.ts');
-const { GUIDES } = await vite.ssrLoadModule('/src/guides/registry.ts');
 const { ABOUT_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/About.tsx');
 const { SCHEMATIC_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/Schematic.tsx');
 await vite.close();
@@ -19,12 +18,10 @@ const ogSlug = (path) => path.slice(1).replace(/\//g, '-');
 const ACCENT = '#e0953f';
 const cards = [
   ...TOOLS.map((t) => ({ path: t.path, label: t.group, color: GROUP_COLORS[t.group] ?? ACCENT, title: t.title, text: t.summary })),
-  ...GUIDES.map((g) => ({ path: g.path, label: 'Guide', color: ACCENT, title: g.title, text: g.description })),
-  { path: '/tools', label: 'All tools', color: ACCENT, title: 'PCB Design Calculators', text: `${TOOLS.length} free calculators for signal integrity, stackups, thermal design, power and components.` },
-  { path: '/schematic', label: 'Schematic design', color: ACCENT, title: 'Schematic Design Tools', text: SCHEMATIC_DESCRIPTION },
-  { path: '/guides', label: 'Guides', color: ACCENT, title: 'PCB Design Guides', text: 'Practical PCB design guides with worked examples and reproducible calculations.' },
+  { path: '/tools', label: 'All tools', color: ACCENT, title: 'PCB and Electronics Tools', text: `${TOOLS.length} tools for PCB and electronics calculations, requirements checks and Gerber comparison.` },
+  { path: '/schematic', label: 'Circuits', color: ACCENT, title: 'Circuit Calculators', text: SCHEMATIC_DESCRIPTION },
   { path: '/about', label: 'About', color: ACCENT, title: 'About PCB Planner', text: ABOUT_DESCRIPTION },
-  { path: '/privacy', label: 'Privacy', color: ACCENT, title: 'Privacy Policy', text: 'No account, calculations in your browser, and cookie-free page counts with a privacy opt-out.' },
+  { path: '/privacy', label: 'Privacy', color: ACCENT, title: 'Privacy Policy', text: 'No account, calculations in your browser, and optional cookie-free page counts.' },
   { path: '/terms', label: 'Terms', color: ACCENT, title: 'Terms of Use', text: 'Results are engineering estimates, provided as is; verify them before use.' },
 ];
 
@@ -55,7 +52,7 @@ const html = (c) => {
 };
 
 mkdirSync('public/og', { recursive: true });
-const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'msedge', headless: true });
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 const requested = new Set(process.argv.slice(2));
 const rendered = requested.size ? cards.filter(card => requested.has(card.path)) : cards;

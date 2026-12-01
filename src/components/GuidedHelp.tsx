@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Dialog, Tabs } from 'radix-ui';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, Compass, FolderOpen, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Compass, FolderOpen, X } from 'lucide-react';
 import { Button } from './shadcn/button';
 import { CategoryIcon } from './CategoryIcon';
 import { GUIDED_CATEGORIES, WORKSPACE_TOPICS } from '../data/guidance';
 import { GROUP_COLORS, toolByPath } from '../tools/registry';
-import { GUIDES } from '../guides/registry';
 import '../styles/guided-help.css';
 
 export default function GuidedHelp({ onClose }: { onClose: () => void }) {
@@ -23,7 +22,6 @@ export default function GuidedHelp({ onClose }: { onClose: () => void }) {
   const category = GUIDED_CATEGORIES.find(item => item.id === categoryId);
   const task = category?.tasks.find(item => item.id === taskId);
   const tool = task && toolByPath(task.tool);
-  const guide = task?.guide ? GUIDES.find(item => item.path === task.guide) : undefined;
   const topic = WORKSPACE_TOPICS.find(item => item.id === topicId);
   const title = mode === 'workspace' ? topic?.title ?? 'How would you like to use the workspace?' : task?.label ?? (category ? 'What do you need to do?' : 'What are you working on?');
   useEffect(() => {
@@ -84,7 +82,7 @@ export default function GuidedHelp({ onClose }: { onClose: () => void }) {
                   <CategoryIcon group={item.group} color={GROUP_COLORS[item.group]} size={22} />
                   <span><strong>{item.title}</strong><span>{item.description}</span></span><ChevronRight size={15} aria-hidden="true" />
                 </button>)}</div>
-                <p className="guidance-aside">Already know the name? Use Search in the top bar to find any tool or guide.</p>
+                <p className="guidance-aside">Already know the name? Use Search in the top bar to find a tool.</p>
               </>}
               {category && !task && <>
                 <p className="guidance-intro">{category.title}</p>
@@ -100,7 +98,6 @@ export default function GuidedHelp({ onClose }: { onClose: () => void }) {
                   <Button asChild size="sm"><Link to={destination(task.to ?? tool.path)} onClick={closeForNavigation}>Open {tool.nav}<ArrowRight size={14} aria-hidden="true" /></Link></Button>
                 </div>
                 <section className="guidance-prepare"><h3>Have these ready</h3><ul>{task.prepare.map(item => <li key={item}>{item}</li>)}</ul></section>
-                {guide && <Link className="guidance-guide" to={guide.path} onClick={closeForNavigation}><BookOpen size={19} aria-hidden="true" /><span><small>Read the guide</small><strong>{guide.seoTitle}</strong></span><ArrowRight size={16} aria-hidden="true" /></Link>}
                 <p className="guidance-aside">You can open this panel again from any page.</p>
               </>}
             </Tabs.Content>
@@ -119,7 +116,7 @@ export default function GuidedHelp({ onClose }: { onClose: () => void }) {
             </Tabs.Content>
           </div>
         </Tabs.Root>
-        <footer className="guidance-footer"><span>Tools, guides and workspace help</span><Button asChild variant="link" size="sm"><Link to="/tools" onClick={closeForNavigation}>Browse all tools<ArrowRight size={13} aria-hidden="true" /></Link></Button></footer>
+        <footer className="guidance-footer"><span>Tools and workspace help</span><Button asChild variant="link" size="sm"><Link to="/tools" onClick={closeForNavigation}>Browse all tools<ArrowRight size={13} aria-hidden="true" /></Link></Button></footer>
       </Dialog.Content>
     </Dialog.Portal>
   </Dialog.Root>;

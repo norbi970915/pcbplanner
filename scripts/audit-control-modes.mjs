@@ -62,27 +62,8 @@ async function replay(route, actions) {
   // Each replay uses an isolated test context. Clear tool-specific view/draft keys too:
   // the stack manager persists its selected tab independently of its input URL.
   if (page.url().startsWith(base)) await page.evaluate(() => sessionStorage.clear());
-  // Reload the fixture through its UI while retaining the worker pool between mode cases.
-  // Cold page loading is covered on entry/reload; resetting and closing clears all project overrides.
-  let reusedProjectPage = false;
-  if (route === '/kicad-project' && !process.env.ACTION_REPORTS && page.url().startsWith(base + route)) {
-    const exitFullScreen = page.getByRole('button', { name: 'Exit full screen', exact: true });
-    if (await exitFullScreen.count()) { await exitFullScreen.click(); await exitFullScreen.waitFor({ state: 'hidden' }); }
-    const reset = page.getByRole('button', { name: 'Reset', exact: true });
-    if (await reset.count()) {
-      await reset.click();
-      const close = page.getByRole('button', { name: 'Close project', exact: true });
-      if (await close.count()) { page.once('dialog', dialog => dialog.accept()); await close.click(); await close.waitFor({ state: 'hidden' }); }
-      reusedProjectPage = true;
-    }
-  }
-  if (!reusedProjectPage) await page.goto(base + route, { waitUntil: 'networkidle' });
+  await page.goto(base + route, { waitUntil: 'networkidle' });
   await idle(); await expand();
-  if (route === '/kicad-project') {
-    const example = page.getByRole('button', { name: 'Try an example', exact: true });
-    if (await example.count()) { await example.click(); await page.getByTestId('example-scenario').waitFor(); }
-    await page.waitForFunction(() => document.body.textContent.includes('routing check done'), null, { timeout: 90000 }); await idle(); await expand();
-  }
   if (route === '/gerber-viewer') {
     await page.getByRole('button', { name: 'Compare revisions', exact: true }).click();
     await page.getByRole('button', { name: 'Try sample comparison', exact: true }).click(); await idle(); await expand();
@@ -121,7 +102,7 @@ if (process.env.ACTION_REPORTS) {
       const seen = new Set(), plans = [];
       for (const layout of layouts) for (const item of layout.controls.filter(c => c.kind === 'button')) {
         if (seen.has(item.key) || /^(Undo |Redo |▼|Go to input|Reset$|Report$|Favorite$|Compare$)/.test(item.label)) continue;
-        if (initial.has(item.key) && !['/gerber-viewer', '/kicad-project', '/s-parameter-viewer'].includes(route)) continue;
+        if (initial.has(item.key) && !['/gerber-viewer', '/s-parameter-viewer'].includes(route)) continue;
         seen.add(item.key); plans.push({ actions: layout.actions, item });
       }
       if (!plans.length) continue;
@@ -186,7 +167,7 @@ if (process.env.ACTION_REPORTS) {
       const queue = [[]], discovered = new Set(); discovered.add(schema(initial));
       // Project and stack editors expose independent rows. Discover new controls rather
       // than every subset of layer roles, highlighted nets or reference editors.
-      const distinctEditor = ['/stackup', '/kicad-project'].includes(route);
+      const distinctEditor = route === '/stackup';
       const stackupControls = new Set(initial.filter(discoversStackupControl).map(stackupControlKey));
       const testedFields = new Set(), fullyTestedFields = new Set(), testedActions = new Set();
       for (let state = 0; state < queue.length; state++) {
@@ -225,7 +206,7 @@ if (process.env.ACTION_REPORTS) {
         for (const item of items.filter(c => ['select','radio','checkbox','view','toggle'].includes(c.kind))) {
           const values = item.kind === 'select' ? item.options : item.kind === 'checkbox' || item.kind === 'toggle' ? [!item.checked] : item.checked ? [] : [true];
           const membership = route === '/stackup' && item.kind === 'checkbox';
-          const library = membership || route === '/kicad-project' && ['select', 'checkbox', 'toggle'].includes(item.kind) || item.kind === 'select' && (item.options.length > 8 || item.label === 'unit' || /Stackup|Material|^Layer$/.test(item.label));
+          const library = membership || item.kind === 'select' && (item.options.length > 8 || item.label === 'unit' || /Stackup|Material|^Layer$/.test(item.label));
           const actionKey = value => (library ? '' : schema(items)) + '|' + item.key + '|' + item.options?.join(',') + '|' + value;
           const pendingValues = values.filter(value => !testedActions.has(actionKey(value)));
           if (!pendingValues.length) continue;

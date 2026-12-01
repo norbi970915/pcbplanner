@@ -5,14 +5,12 @@ import { useHistoryShortcuts } from '../state/useHistoryShortcuts';
 import { CalculationReport } from './CalculationReport';
 import { captureReport, type ReportSnapshot } from '../lib/calculationReport';
 import { createPortal } from 'react-dom';
-import { RelatedGuides } from './RelatedGuides';
 import { FavoriteButton } from './FavoriteButton';
 import { Button } from './shadcn/button';
 import { CategoryIcon } from './CategoryIcon';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
 export { useDocumentMeta } from '../lib/useDocumentMeta';
 import { Link, useLocation } from 'react-router-dom';
-import { guidesForTool } from '../guides/registry';
 import { useShell } from '../state/shell';
 import { GROUP_COLORS, relatedTools, toolByPath } from '../tools/registry';
 import { FieldInteractionContext, useFieldInteractionState } from '../state/fieldInteraction';
@@ -82,7 +80,6 @@ export function ToolPage({
   };
   useDocumentMeta(toolByPath(pathname)?.seoTitle ?? title, toolByPath(pathname)?.metaDescription ?? description);
   const { propsEl, statusEl, headEl, setActions, showInputs, focusMode, toggleFocus } = useShell();
-  const related = guidesForTool(pathname);
   const relatedT = relatedTools(pathname);
   const tool = toolByPath(pathname);
   const createReport = useCallback(async () => {
@@ -187,13 +184,9 @@ export function ToolPage({
       </div>}
       <div ref={resultsRef} className="space-y-4" data-inputs-invalid={paused || undefined} data-result-busy={reportBusy || undefined}>{children}</div>
 
-      {related.length > 0 && (
-        <RelatedGuides key={pathname} guides={related} toolPath={pathname} />
-      )}
-
       {relatedT.length > 0 && (
         <div
-          className={`${related.length > 0 ? 'mt-2' : 'mt-4'} border border-line bg-sheet px-3 py-2`}
+          className="mt-4 border border-line bg-sheet px-3 py-2"
         >
           <span className="font-semibold">Related tools: </span>
           {relatedT.map((t, i) => (

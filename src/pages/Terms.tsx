@@ -20,8 +20,8 @@ export default function Terms() {
 
           <h2>The service</h2>
           <p>
-            {APP_NAME} (www.pcbplanner.com) is a set of engineering calculators and guides operated by {OPERATOR.name}, {OPERATOR.country}. It is provided free of
-            charge, without an account. Contact: <ContactEmail />.
+            {APP_NAME} (www.pcbplanner.com) provides engineering calculators, a requirements checker and Gerber comparison. It is operated by {OPERATOR.name}, {OPERATOR.country}.
+            You can use it free of charge without an account. Contact <ContactEmail />.
           </p>
 
           <h2>Results are estimates</h2>
@@ -31,7 +31,7 @@ export default function Terms() {
             on them, and confirm critical designs by measurement or testing.
           </p>
           <p>
-            Current, fusing and thermal results are model estimates, not safety certification. You must determine the requirements for your end product and verify them independently.
+            Current, fusing and thermal results are model estimates. The requirements checker evaluates the limits you supply. Determine the requirements for your product and verify them independently.
           </p>
 
           <h2>No warranty, limited liability</h2>

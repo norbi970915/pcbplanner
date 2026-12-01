@@ -3,7 +3,7 @@
 // readable content without running JavaScript. React replaces the static content on load.
 // Netlify, Cloudflare Pages, GitHub Pages and `vite preview` all serve /impedance from impedance.html.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const SITE = 'https://www.pcbplanner.com';
@@ -11,8 +11,7 @@ const APP = 'PCB Planner';
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const { TOOLS, GROUPS, relatedTools } = await vite.ssrLoadModule('/src/tools/registry.ts');
-const { GUIDES } = await vite.ssrLoadModule('/src/guides/registry.ts');
-const { renderGuide, renderToolMethod } = await vite.ssrLoadModule('/src/guides/ssr.tsx');
+const { renderPage, renderToolMethod } = await vite.ssrLoadModule('/src/lib/prerenderViews.tsx');
 const { ABOUT_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/About.tsx');
 const { PRIVACY_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/Privacy.tsx');
 const { TERMS_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/Terms.tsx');
@@ -21,8 +20,8 @@ const { OPERATOR } = await vite.ssrLoadModule('/src/config.ts');
 if (!OPERATOR.name.trim() || !/^[^@\s]+$/.test(OPERATOR.email.user) || !/^[^@\s]+\.[^@\s]+$/.test(OPERATOR.email.domain)) throw new Error('prerender: set OPERATOR.name and OPERATOR.email in src/config.ts before building the legal pages.');
 const { SCHEMATIC_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/Schematic.tsx');
 const { NOT_FOUND_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/NotFound.tsx');
-// full article HTML, rendered with React on the server side
-const guideHtml = Object.fromEntries(['/', '/tools', '/schematic', '/guides', '/about', '/privacy', '/terms', '/404', ...GUIDES.map((g) => g.path)].map((p) => [p, renderGuide(p)]));
+// static page HTML, rendered with React on the server side
+const pageHtml = Object.fromEntries(['/', '/tools', '/schematic', '/about', '/privacy', '/terms', '/404'].map((p) => [p, renderPage(p)]));
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -118,15 +117,15 @@ const app = (name, url, description) => ({
 
 // Home: prerender the compact launchpad into dist/index.html
 const homeDescription = readFileSync('src/tools/Home.tsx', 'utf8').match(/useDocumentMeta\(\s*'[^']*',\s*'([^']*)'/)[1];
-const homeTitle = `PCB impedance, stackup and design calculators – ${APP}`;
+const homeTitle = `PCB and Electronics Calculators – ${APP}`;
 writeFileSync(
   'dist/index.html',
   page({
     path: '/',
     title: homeTitle,
     description: homeDescription,
-    h1: `${APP} – PCB design calculators`,
-    raw: guideHtml['/'],
+    h1: `${APP} – PCB and electronics calculators`,
+    raw: pageHtml['/'],
     jsonLd: {
       '@context': 'https://schema.org',
       '@graph': [
@@ -149,18 +148,16 @@ for (const tool of TOOLS) {
   if (file && /method=\{<Method\b/.test(readFileSync('src/tools/' + file + '.tsx', 'utf8')) && !method) {
     throw new Error('prerender: export Method from ' + file + ' so the static explanation is included.');
   }
-  const guides = GUIDES.filter((g) => g.tools.includes(tool.path));
   const body =
     `<p>${esc(description)}</p>` +
     (method ? `<section><h2>Method, formulas and references</h2>${method}</section>` : '') +
-    (guides.length ? `<h2>Related guides</h2><ul>${guides.map((g) => `<li><a href="${g.path}">${esc(g.title)}</a></li>`).join('')}</ul>` : '') +
     (cross.length ? `<h2>Related tools</h2><ul>${cross.map((t) => `<li><a href="${t.path}">${esc(t.title)}</a></li>`).join('')}</ul>` : '') +
     (related.length
       ? `<h2>Related ${esc(tool.group.toLowerCase())} tools</h2><ul>${related
           .map((t) => `<li><a href="${t.path}">${esc(t.title)}</a></li>`)
           .join('')}</ul>`
       : '') +
-    `<nav><p><a href="/">Home</a> · <a href="/tools">All tools</a> · <a href="/schematic">Schematic design</a> · <a href="/guides">Guides</a> · <a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p><h2>All calculators</h2>${toolNav}</nav>`;
+    `<nav><p><a href="/">Home</a> · <a href="/tools">All tools</a> · <a href="/schematic">Circuit calculators</a> · <a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p><h2>All calculators</h2>${toolNav}</nav>`;
   writeFileSync(
     `dist${tool.path}.html`,
     page({
@@ -189,13 +186,13 @@ writeFileSync(
   'dist/tools.html',
   page({
     path: '/tools',
-    title: `PCB Design Calculators \u2013 ${APP}`,
-    description: 'PCB calculators: impedance field solver, trace width and current, vias, stackups, PDN, buck and boost converters, filters.',
-    raw: guideHtml['/tools'],
+    title: `PCB and Electronics Tools \u2013 ${APP}`,
+    description: 'Browse calculators for impedance, trace width, power and temperature. Check requirements and compare Gerber files in your browser.',
+    raw: pageHtml['/tools'],
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
-      name: 'PCB Design Calculators',
+      name: 'PCB and Electronics Tools',
       url: `${SITE}/tools`,
       hasPart: TOOLS.map((tool) => ({ '@type': 'WebApplication', name: tool.title, url: SITE + tool.path })),
     },
@@ -205,13 +202,13 @@ writeFileSync(
   'dist/schematic.html',
   page({
     path: '/schematic',
-    title: `Schematic Design Tools – ${APP}`,
+    title: `Circuit Calculators – ${APP}`,
     description: SCHEMATIC_DESCRIPTION,
-    raw: guideHtml['/schematic'],
+    raw: pageHtml['/schematic'],
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
-      name: 'Schematic Design Tools',
+      name: 'Circuit Calculators',
       url: `${SITE}/schematic`,
       description: SCHEMATIC_DESCRIPTION,
       hasPart: ['/power-tree', '/buck-converter', '/boost-converter', '/ldo', '/feedback-divider', '/i2c-pullup', '/logic-levels', '/termination', '/crystal', '/rc-filter', '/current-sense-shunt', '/adc-input', '/resistors', '/reactance', '/pdn']
@@ -226,7 +223,7 @@ writeFileSync(
     path: '/about',
     title: `About ${APP}`,
     description: ABOUT_DESCRIPTION,
-    raw: guideHtml['/about'],
+    raw: pageHtml['/about'],
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'AboutPage',
@@ -246,7 +243,7 @@ for (const [path, title, description] of [['/privacy', 'Privacy Policy', PRIVACY
       path,
       title: `${title} – ${APP}`,
       description,
-      raw: guideHtml[path],
+      raw: pageHtml[path],
       jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: `${title} – ${APP}`, url: SITE + path, description },
     }),
   );
@@ -259,73 +256,10 @@ writeFileSync(
     path: '/404',
     title: `Page not found – ${APP}`,
     description: NOT_FOUND_DESCRIPTION,
-    raw: guideHtml['/404'],
+    raw: pageHtml['/404'],
     jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Page not found' },
   }),
 );
-
-// Guides: index and articles, with the full article text rendered into the page
-mkdirSync('dist/guides', { recursive: true });
-const guidesDescription = readFileSync('src/guides/GuidesIndex.tsx', 'utf8').match(/useDocumentMeta\(\s*'[^']*',\s*'([^']*)'/)[1];
-writeFileSync(
-  'dist/guides.html',
-  page({
-    path: '/guides',
-    title: `PCB Design Guides – ${APP}`,
-    description: guidesDescription,
-    raw: guideHtml['/guides'],
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'CollectionPage',
-      name: 'PCB Design Guides',
-      url: `${SITE}/guides`,
-      description: guidesDescription,
-      hasPart: GUIDES.map((g) => ({ '@type': 'Article', headline: g.title, url: SITE + g.path })),
-    },
-  }),
-);
-for (const g of GUIDES) {
-  const url = SITE + g.path;
-  writeFileSync(
-    `dist${g.path}.html`,
-    page({
-      path: g.path,
-      title: `${g.seoTitle} – ${APP}`,
-      description: g.metaDescription ?? g.description,
-      raw: guideHtml[g.path],
-      jsonLd: {
-        '@context': 'https://schema.org',
-        '@graph': [
-          {
-            '@type': 'TechArticle',
-            headline: g.title,
-            description: g.metaDescription ?? g.description,
-            datePublished: g.date,
-            dateModified: g.date,
-            url,
-            mainEntityOfPage: url,
-            image: ogImage(g.path),
-            author: { '@type': 'Organization', name: APP, url: `${SITE}/` },
-            publisher: { '@type': 'Organization', name: APP, url: `${SITE}/`, logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png?v=3` } },
-          },
-          {
-            '@type': 'BreadcrumbList',
-            itemListElement: [
-              { '@type': 'ListItem', position: 1, name: APP, item: `${SITE}/` },
-              { '@type': 'ListItem', position: 2, name: 'Guides', item: `${SITE}/guides` },
-              { '@type': 'ListItem', position: 3, name: g.title, item: url },
-            ],
-          },
-        ],
-      },
-    }),
-  );
-}
-// Material datasheet pages: one per laminate or solder-mask product
-mkdirSync('dist/pcb-materials', { recursive: true });
-
-// Interface layout-guideline pages
-mkdirSync('dist/interface-rules', { recursive: true });
 
 // One generated metadata catalogue serves both static pages and client navigation.
 // A content hash keeps it in step with the deploy and lets the existing service worker cache it offline.
@@ -337,33 +271,5 @@ for (const file of outputPages) {
   if (!html.includes('__PAGE_METADATA_URL__')) throw new Error('prerender: missing metadata link in ' + file);
   writeFileSync(file,html.replace('__PAGE_METADATA_URL__',metadataUrl));
 }
-// Atom feed of the guides, newest first (linked from every page's <head>)
-const feedGuides = [...GUIDES].sort((a, b) => b.date.localeCompare(a.date));
-const xmlEsc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-writeFileSync(
-  'dist/guides/feed.xml',
-  `<?xml version="1.0" encoding="utf-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom">
-  <title>${APP} guides</title>
-  <subtitle>PCB design guides with worked examples and sources.</subtitle>
-  <link href="${SITE}/guides/feed.xml" rel="self"/>
-  <link href="${SITE}/guides"/>
-  <id>${SITE}/guides</id>
-  <updated>${feedGuides[0].date}T00:00:00Z</updated>
-  <author><name>${APP}</name></author>
-${feedGuides
-  .map(
-    (g) => `  <entry>
-    <title>${xmlEsc(g.title)}</title>
-    <link href="${SITE}${g.path}"/>
-    <id>${SITE}${g.path}</id>
-    <updated>${g.date}T00:00:00Z</updated>
-    <summary>${xmlEsc(g.description)}</summary>
-  </entry>`,
-  )
-  .join('\n')}
-</feed>
-`,
-);
 await vite.close();
-console.log(`prerender: ${TOOLS.length + 1} tool pages, ${GUIDES.length + 1} guide pages, about, 404, guides feed`);
+console.log(`prerender: ${TOOLS.length} tools and ${outputPages.length - TOOLS.length} catalogue and information pages`);

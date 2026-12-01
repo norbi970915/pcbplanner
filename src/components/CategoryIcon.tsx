@@ -12,7 +12,6 @@ const symbols: Record<string, ReactNode> = {
     Electronics: <><rect x="6" y="6" width="12" height="12" rx="2" /><path d="M9 2v4m6-4v4m-6 12v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4" /></>,
     Components: <><path d="M2 12h4m12 0h4" /><rect x="6" y="8" width="12" height="8" rx="1" /></>,
     Utilities: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
-    Guides: <path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15" />,
 };
 
 /** Small circuit symbols for the existing category colours and navigation. */

@@ -588,59 +588,46 @@ async function flowImpedance(page) {
 }
 
 
+async function createStackupForTest(page, layers = 4) {
+  await gotoFresh(page, '/stackup', '?new=1');
+  await page.getByRole('textbox', { name: 'Copper layers', exact: true }).fill(String(layers));
+  await page.getByRole('button', { name: 'Create my stackup', exact: true }).click();
+  await page.waitForURL(url => url.searchParams.get('id')?.startsWith('custom-'));
+  await page.locator('#lsm-s').waitFor();
+}
+
 async function flowStackup(page) {
   const route = '/stackup';
   await gotoFresh(page, route);
-  page.drain();
-  const lib = page.locator('#lsm-s');
-  const groups = await lib.evaluate((s) => [...s.querySelectorAll('optgroup')].map((g) => ({ label: g.label, first: g.querySelector('option')?.value, n: g.children.length })));
-  const builtinCount = groups.filter((g) => g.label !== 'My stackups').reduce((a, g) => a + g.n, 0);
-
-  // stackup counts quoted in text vs the library
-  const lsmText = await page.locator('main').innerText();
-  const quoted = [...lsmText.matchAll(/(\d+) (?:fab|fabricator) stackups/g)].map((m) => Number(m[1]));
-  await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
-  const homeText = `${await page.locator('main').innerText()} ${await statusText(page)}`;
-  const homeQuoted = [...homeText.matchAll(/(\d+) (?:fab |fabricator )?stackups/g)].map((m) => Number(m[1]));
-  const wrong = [...quoted.map((q) => `Layer Stack Manager says ${q}`), ...homeQuoted.map((q) => `Home says ${q}`)].filter((s) => Number(s.match(/\d+$/)[0]) !== builtinCount);
-  await check(page, wrong.length === 0, route, 'stackup count text matches library', `library has ${builtinCount} stackups; ${wrong.join('; ')}`);
-  await gotoFresh(page, route);
-  page.drain();
-
-  const layerCountsDone = new Set();
-  for (const g of groups) {
-    log(`  lsm group ${g.label}`);
-    await page.locator('#lsm-s').selectOption(g.first);
-    await settle(page, route, `lsm select ${g.label}`);
-    await checkPage(page, route, `lsm select "${g.label}"`);
-    const lc = g.label.split(' ')[0];
-    if (layerCountsDone.has(lc)) continue; // impedance tab once per layer count
-    layerCountsDone.add(lc);
-    const tImp = Date.now();
-    await page.getByRole('radio', { name: 'Impedance' }).click();
-    let ok = true;
-    await page.waitForFunction(() => !document.querySelector('main').innerText.includes('solving…'), null, { timeout: 60000 }).catch(() => (ok = false));
-    log(`    impedance tab ${((Date.now() - tImp) / 1000).toFixed(1)} s`);
-    await check(page, ok, route, `lsm impedance tab resolves (${g.label})`, 'cells still "solving…" after 60 s');
-    const cells = await page.evaluate(() => {
-      const t = [...document.querySelectorAll('main table')].find((x) => /W for/.test(x.innerText));
-      if (!t) return null;
-      return [...t.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((td) => td.innerText.trim()));
-    });
-    if (await check(page, !!cells && cells.length > 0, route, `lsm impedance table (${g.label})`, 'no signal-layer rows')) {
-      const bad = cells.filter((r) => !(r[1] === 'no reference plane') && !(/^[\d.,]+$/.test(r[4]) && /^[\d.,]+$/.test(r[5]))).map((r) => `${r[0]}: SE="${r[4]}" diff="${r[5]}"`);
-      await check(page, bad.length === 0, route, `lsm impedance widths all resolve (${g.label})`, bad.join('; '));
-    }
-    await checkPage(page, route, `lsm impedance tab "${g.label}"`);
-    await page.getByRole('radio', { name: 'Stackup' }).click();
+  const create = page.getByRole('button', { name: 'Create my stackup', exact: true });
+  const copper = page.getByRole('textbox', { name: 'Copper layers', exact: true });
+  await create.waitFor();
+  await check(page, !(await page.locator('#lsm-s').count()), route, 'fresh stackup starts with user inputs', 'a preloaded stackup library was visible');
+  await copper.fill('1');
+  await create.waitFor({ state: 'visible' });
+  await check(page, await create.isDisabled() && await copper.isVisible(), route, 'invalid stackup inputs can be corrected', 'invalid entry hid the form or allowed it to be saved');
+  for (const layers of [2, 4, 6]) {
+    await createStackupForTest(page, layers);
+    await page.getByRole('radio', { name: 'Stackup', exact: true }).click();
+    const rows = await page.locator('main table').first().locator('tbody tr').count();
+    await check(page, rows === 2 * layers - 1, route, 'stackup creates ' + layers + ' copper layers with dielectrics', rows + ' rows');
+    await page.getByRole('radio', { name: 'Impedance', exact: true }).click();
+    await settle(page, route, 'stackup impedance tab', 60000);
+    const widths = await page.locator('main table').filter({ hasText: 'W for' }).locator('tbody tr').evaluateAll(rows =>
+      rows.flatMap(row => row.cells[1].textContent.trim() === 'no reference plane' ? [] : [
+        row.cells[4].textContent.trim(), row.cells[5].textContent.trim(),
+      ]),
+    );
+    await check(page, widths.length > 0 && widths.every(value => Number.isFinite(Number(value)) && Number(value) > 0),
+      route, 'impedance widths resolve for the ' + layers + '-layer stackup', JSON.stringify(widths));
+    await checkPage(page, route, 'stackup impedance results');
   }
-
 }
 
 async function flowStackupTargets(page) {
   const route = '/stackup';
   // impedance-tab property fields (targets) with valid and invalid values
-  await gotoFresh(page, route);
+  await createStackupForTest(page);
   page.drain();
   await page.getByRole('radio', { name: 'Impedance' }).click();
   await settle(page, route, 'lsm imp tab', 60000);
@@ -668,7 +655,8 @@ const gone = (page, re) =>
 async function flowStackupEdit(page) {
   const route = '/stackup';
   // layer editing
-  await gotoFresh(page, route);
+  await createStackupForTest(page);
+  const originalId = new URL(page.url()).searchParams.get('id');
   page.drain();
   const rows = page.locator('main table').first().locator('tbody tr');
   const n0 = await rows.count();
@@ -751,11 +739,14 @@ async function flowStackupEdit(page) {
   await check(page, (await page.locator('#lsm-s').inputValue()) === id, route, 'lsm copy survives reload', `selected ${await page.locator('#lsm-s').inputValue()}`);
   await page.locator(PROPS).getByRole('button', { name: 'Delete', exact: true }).click();
   await page.waitForTimeout(300);
-  const mine2 = await page.locator('#lsm-s optgroup[label="My stackups"] option').count();
-  await check(page, mine2 === 0, route, 'lsm Delete removes the copy', `${mine2} left under My stackups`);
-  const after = await page.locator('#lsm-s').inputValue();
-  const urlId = new URL(page.url()).searchParams.get('id');
-  await check(page, urlId === after, route, 'lsm URL id follows selection after delete', `URL id=${urlId} but selector shows ${after}`);
+  await page.waitForURL(url => url.searchParams.has('new'));
+  await page.getByRole('button', { name: 'Create my stackup', exact: true }).waitFor();
+  await gotoFresh(page, route, '?id=' + encodeURIComponent(originalId));
+  const options = await page.locator('#lsm-s option').evaluateAll(items => items.map(item => item.value));
+  await check(page, options.length === 1 && options[0] === originalId, route, 'lsm Delete removes the copy and preserves the original', JSON.stringify(options));
+  await gotoFresh(page, route, '?id=' + encodeURIComponent(id));
+  await check(page, await page.getByText('This stackup is unavailable.', { exact: false }).isVisible(),
+    route, 'lsm deleted stackup link explains how to continue', 'missing unavailable-stackup message');
   await checkPage(page, route, 'lsm after delete');
 }
 
@@ -860,7 +851,7 @@ async function mobileRoute(page, route) {
     const vis = (await aside.count()) && (await aside.isVisible());
     if (!NO_PROPS.has(route)) await check(page, !!vis, route, '10 mobile properties panel visible', 'panel not visible');
     if (vis && !NO_PROPS.has(route)) {
-      // a panel with nothing loaded yet (KiCad project, Gerber viewer) holds only buttons
+      // a panel with nothing loaded yet (Gerber viewer) holds only buttons
       let controls = aside.locator('input:visible:not([type=file]), select:visible');
       if (!(await controls.count())) controls = aside.locator('button:visible');
       const c = controls.first();

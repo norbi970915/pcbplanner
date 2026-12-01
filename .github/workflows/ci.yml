@@ -74,7 +74,7 @@ jobs:
       E2E_CHANNEL: chrome # Google Chrome is installed on the runner
       # the smoke test: these pages field by field, plus the special flows and the menus; the full suite
       # (nightly or on demand) sweeps every page
-      ONLY: ${{ (github.event_name == 'schedule' || inputs.full) && '' || '/,/impedance,/via,/units,/trace-loss,/rc-filter,/kicad-project' }}
+      ONLY: ${{ (github.event_name == 'schedule' || inputs.full) && '' || '/,/impedance,/via,/units,/trace-loss,/rc-filter,/requirements,/gerber-viewer' }}
       SKIP: mobile
     steps:
       - uses: actions/checkout@v4
@@ -92,36 +92,19 @@ jobs:
           npx vite preview --port 4173 --strictPort &
           for i in $(seq 1 60); do curl -sf http://localhost:4173/ > /dev/null && exit 0; sleep 1; done
           echo "preview server did not start" && exit 1
-      - name: Review and example regressions
+      - name: Touchstone example regressions
         run: node scripts/audit-review-examples.mjs http://localhost:4173
       - name: LinkBench demonstration regressions
         run: node scripts/audit-linkbench-example.mjs http://localhost:4173
-      - name: Demo actions and clearance presets
-        run: node scripts/audit-demo-presets.mjs http://localhost:4173
       - name: Browser suite
         run: |
           if [ -z "$ONLY" ]; then unset ONLY; fi
           set -o pipefail
           node scripts/e2e.mjs e2e-out http://localhost:4173 2>&1 | tee e2e-out.log
       # each failed check as an annotation, readable on the run's page (and through the API) without the log
-      - name: KiCad workflow regressions
-        run: node scripts/audit-kicad-workflow.mjs http://localhost:4173
-      - name: Reliability regressions
-        run: node scripts/audit-reliability.mjs http://localhost:4173
       - name: Full conditional input coverage
         if: github.event_name == 'schedule' || inputs.full
         run: node scripts/audit-control-modes.mjs http://localhost:4173
-      - name: All tool actions
-        if: github.event_name == 'schedule' || inputs.full
-        run: node scripts/audit-actions.mjs http://localhost:4173
-      - name: Conditional tool actions
-        if: github.event_name == 'schedule' || inputs.full
-        env:
-          ACTION_REPORTS: dist-check/control-modes/report.json
-        run: node scripts/audit-control-modes.mjs http://localhost:4173 dist-check/conditional-actions
-      - name: Active project handoffs
-        if: github.event_name == 'schedule' || inputs.full
-        run: node scripts/audit-project-handoffs.mjs http://localhost:4173
       - name: Failures as annotations
         if: failure()
         run: grep -E '^  FAIL ' e2e-out.log | sort -u | head -50 | sed -E 's/^  FAIL /::error title=e2e::/' || true
@@ -131,13 +114,7 @@ jobs:
           name: e2e-report
           path: |
             e2e-out
-            dist-check/kicad-workflow
-            dist-check/reliability
             dist-check/review-examples
             dist-check/linkbench-example
-            dist-check/demo-presets
             dist-check/control-modes
-            dist-check/actions
-            dist-check/conditional-actions
-            dist-check/project-handoffs
           retention-days: 7

@@ -15,6 +15,7 @@ import { readKicadFile, saveImportedStackup } from '../lib/kicadImportClient';
 import { boardThickness, copperCount, DEFAULT_DF, shortName, geometryForLayer, MASK_DF, newId, createStackup, totalThickness, type Layer, type LayerKind, type Stackup } from '../lib/stackups';
 import { fmt, fromMm, MM_PER_OZ, plain, toMm } from '../lib/units';
 import { useSettings } from '../state/settings';
+import { useFieldInteraction } from '../state/fieldInteraction';
 import { useTrackedState } from '../state/useTrackedState';
 import { useSyncedText } from '../state/useNumericText';
 import { parseNumericInput } from '../lib/numericInput';
@@ -90,25 +91,45 @@ export default function StackupTool() {
   const current = params.has('new') ? undefined : stackups.find(s=>s.id===id);
   return current ? <StackupEditor current={current} stackups={stackups} /> : <NewStackup missing={!!id && !params.has('new')} />;
 }
-function NewStackup({missing}:{missing:boolean}) {
-  const [,setParams] = useSearchParams();
-  const [n,setN]=useState(4),[thickness,setThickness]=useState(1.6),[er,setEr]=useState(4),[error,setError]=useState('');
-  const fileRef=useRef<HTMLInputElement>(null);
-  const open=(stack:Stackup)=>{stackupStore.save(stack);setParams({id:stack.id},{replace:true});};
-  return <ToolPage title="Stackup editor" description="Create or import your own physical layer stack. Enter the materials and pressed thicknesses for your board." status="Your stackup, your inputs">
-    <Panel title="Create or import a stackup"><div className="prose-doc px-4 py-3 space-y-3">
+function NewStackup({ missing }: { missing: boolean }) {
+  return <ToolPage title="Layer Stack Manager" description="Create or import your own physical layer stack. Enter the materials and pressed thicknesses for your board." status="Your stackup, your inputs">
+    <NewStackupForm missing={missing} />
+  </ToolPage>;
+}
+
+function NewStackupForm({ missing }: { missing: boolean }) {
+  const [, setParams] = useSearchParams();
+  const [n, setN] = useState(4);
+  const [thickness, setThickness] = useState(1.6);
+  const [er, setEr] = useState(4);
+  const [error, setError] = useState('');
+  const { issues } = useFieldInteraction();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const open = (stack: Stackup) => {
+    stackupStore.save(stack);
+    setParams({ id: stack.id }, { replace: true });
+  };
+  return <Panel title="Create or import a stackup" allowInvalid>
+    <div className="prose-doc px-4 py-3 space-y-3">
       {missing && <p role="status">This stackup is unavailable. Removed built-in constructions cannot be restored. Import your own file or create a new stackup.</p>}
       <p>Enter the board geometry you want to model. New stacks divide the dielectric spacing equally; edit every layer to match your actual construction before using impedance results.</p>
-      <NumField label="Copper layers" value={n} onChange={setN} min={2} max={32} />
+      <NumField label="Copper layers" value={n} onChange={setN} min={2} max={32} integer allowZero />
       <NumField label="Board thickness" value={thickness} onChange={setThickness} unit="mm" />
-      <NumField label="Initial dielectric Dk" value={er} onChange={setEr} min={1} />
-      <button className="btn btn-primary" onClick={()=>{try{open(createStackup(n,thickness,er));setError('');}catch(e){setError(e instanceof Error?e.message:'Check the construction.');}}}>Create my stackup</button>{' '}
+      <NumField label="Initial dielectric Dk" value={er} onChange={setEr} min={1} allowZero />
+      <button className="btn btn-primary" disabled={issues.length > 0} onClick={() => {
+        try {
+          open(createStackup(n, thickness, er));
+          setError('');
+        } catch (e) {
+          setError(e instanceof Error ? e.message : 'Check the construction.');
+        }
+      }}>Create my stackup</button>{' '}
       <button className="btn" onClick={()=>fileRef.current?.click()}>Import stackup</button>
       <input ref={fileRef} type="file" className="hidden" aria-label="Import stackup" accept=".json,.kicad_pcb,.stackupx,.dru" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const {importStackupFile}=await import('../lib/stackupImport');open(await importStackupFile(file));setError('');}catch(e){setError(e instanceof Error?e.message:'Could not read this stackup.');}}}/>
       <p>Supported: KiCad physical stackup (.kicad_pcb), Altium layer stack (.stackupx), Fusion/EAGLE layer rules (.dru) and PCBPlanner JSON. DRU files omit Dk/Df; enter those values after import.</p>
       {error&&<p role="alert">{error}</p>}
-    </div></Panel>
-  </ToolPage>;
+    </div>
+  </Panel>;
 }
 
 function StackupEditor({ current, stackups }: { current: Stackup; stackups: Stackup[] }) {

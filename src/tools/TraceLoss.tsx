@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { CrossSection } from '../components/CrossSection';
-import { KicadProjectSource, type KicadPickValues } from '../components/KicadProjectSource';
 import { Sources } from '../components/Sources';
 import { StackupPicker } from '../components/StackupPicker';
 import { ToolPage } from '../components/ToolPage';
@@ -10,13 +9,11 @@ import { PlyEditor } from '../components/PlyEditor';
 import { djordjevicSarkar } from '../lib/dielectric';
 import { averageDk, formatPlies, parsePlies, pliesThickness } from '../lib/plies';
 import type { Accuracy } from '../lib/fieldsolver';
-import { traceLossPatch, type LossLength } from '../lib/kicadLossTiming';
 import type { LossPoint, RoughnessModel } from '../lib/loss';
 import { useLossSolve } from '../lib/solverClient';
 import { geometryForLayer, type Stackup } from '../lib/stackups';
 import { buildTraceLossRequest, TRACE_LOSS_DEFAULTS as DEFAULTS, type TraceLossInputs as P, type TraceLossLineType as LineType } from '../lib/traceLossRequest';
 import { fmt, fromMm, si } from '../lib/units';
-import { useKicadProject } from '../state/kicadProjectStore';
 import { useSettings } from '../state/settings';
 import { useUrlState } from '../state/useUrlState';
 
@@ -32,9 +29,6 @@ export default function TraceLoss() {
   const p = {...stored,mat:'custom',mat2:'custom',mmat:'custom',foil:'custom'};
   const { unit } = useSettings();
   const [stackNote, setStackNote] = useState<string | null>(null);
-  const kicad = useKicadProject();
-  const [kicadNote, setKicadNote] = useState<string | null>(null);
-  const [lossLength, setLossLength] = useState<LossLength>('layer');
   const type = p.type as LineType;
   const diff = p.mode === 'diff';
   const { req, errors } = useMemo(() => buildTraceLossRequest(p), [p]);
@@ -65,17 +59,6 @@ export default function TraceLoss() {
       ...(g.type === 'microstrip' ? { mask: !!g.mask, ...(g.mask ? { c1: g.mask.c1, c2: g.mask.c2, mmat: 'custom', erm: g.mask.er } : {}) } : {}),
     });
     setStackNote(`${g.note} Stacked plies preserve Dk/Df and each reference frequency when available. Confirm the values at your signal frequency, especially coverlay film.`);
-  };
-
-  const applyKicad = (v: KicadPickValues) => {
-    if (!kicad.data) return;
-    const r = traceLossPatch(kicad.data, v, p, { length: lossLength, L: (mm) => `${fmt(fromMm(mm, unit), 4)} ${unit}` });
-    if ('error' in r) {
-      setKicadNote(r.error);
-      return;
-    }
-    set(r.patch);
-    setKicadNote(r.note);
   };
 
   const matOptions = [{ value: 'custom', label: 'Custom (enter Dk, Df)', group: 'Custom' }, ...LAMINATES.map((l) => ({ value: l.id, label: `${l.vendor} ${l.name}`, group: l.cls }))];
@@ -260,27 +243,6 @@ export default function TraceLoss() {
           {material('Mask', p.mmat, p.erm, p.dfm, p.fm, { mat: 'mmat', er: 'erm', df: 'dfm', f0: 'fm' }, maskOptions, maskById)}
         </Section>
       )}
-      <KicadProjectSource
-        pick={['layer', 'pair', 'net']}
-        onApply={applyKicad}
-        note={
-          <>
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-              <span className="text-muted">Length</span>
-              <Segmented
-                label="Length taken from the board"
-                value={lossLength}
-                onChange={setLossLength}
-                options={[
-                  { value: 'layer', label: 'On this layer' },
-                  { value: 'route', label: 'Whole route' },
-                ]}
-              />
-            </div>
-            <p>{kicadNote ?? 'Apply sets the layer’s cross-section with the Dk and Df of each ply, W (and S) as routed, the length, and the Nyquist frequency of the interface. A pair is used before a net.'}</p>
-          </>
-        }
-      />
       <Section title="From Stackup">
         <StackupPicker onApply={applyLayer} />
         {stackNote && <p className="text-faint">{stackNote}</p>}

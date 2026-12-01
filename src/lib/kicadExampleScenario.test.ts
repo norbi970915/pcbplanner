@@ -9,7 +9,7 @@ import type { KicadProjectData } from './kicadProjectQueries';
 import { decodeSources } from './kicadThermal';
 
 it('the demonstration has connected supply and return copper and a consistent dissipation budget', () => {
-  const text = readFileSync('public/examples/linkbench-4/LinkBench-4.kicad_pcb', 'utf8'), d = readBoardDrawing(text);
+  const text = readFileSync('fixtures/kicad/linkbench-4/LinkBench-4.kicad_pcb', 'utf8'), d = readBoardDrawing(text);
   const data: KicadProjectData = { boardName: 'example', board: parseKicadBoard(text), project: null, otherBoards: [], roleOverrides: {} };
   const scenario = dcScenario(d, EXAMPLE_SCENARIO), s = settingsFor(data, d.copper, 10, 25);
   expect(scenario.source).toBe('J3');

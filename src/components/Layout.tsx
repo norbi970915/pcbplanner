@@ -179,7 +179,7 @@ export function Layout() {
 
   // keep a tab for every visited tool
   const path = loc.pathname;
-  const focusMode = focusPath === path && ['/kicad-project', '/gerber-viewer'].includes(path);
+  const focusMode = focusPath === path && path === '/gerber-viewer';
   const toggleFocus = useCallback(() => setFocusPath(previous => previous === path ? null : path), [path]);
   useEffect(() => { disableAnalytics(true); }, []);
   useEffect(() => {
@@ -203,8 +203,7 @@ export function Layout() {
     path === '/tools' ||
     path === '/schematic' ||
     !!toolByPath(path);
-  // Guides and About have no calculator inputs.
-  const isDoc = path === '/about' || path === '/guides' || path.startsWith('/guides/') || path.startsWith('/pcb-materials/') || path.startsWith('/interface-rules/');
+  const isDoc = path === '/about';
   useEffect(() => {
     if (!known) return;
     setTabs((t) => (t.includes(path) ? t : [...t, path]));
@@ -218,7 +217,7 @@ export function Layout() {
 
   const openReport = () => { setMenu(null); actions.current?.report?.(); };
   // On a calculator, Ctrl/Cmd+P opens the calculation report: the docked workbench does not print well,
-  // the report does. Other pages (guides, home) print through the browser with the print stylesheet.
+  // the report does. Other pages, such as Home, print through the browser with the print stylesheet.
   const isTool = !!toolByPath(path);
   useEffect(() => {
     if (!isTool) return;
@@ -275,7 +274,7 @@ export function Layout() {
       : p === '/tools'
         ? 'All tools'
         : p === '/schematic'
-          ? 'Schematic design'
+          ? 'Circuit calculators'
           : (toolByPath(p)?.nav ?? p);
   const tabColor = (p: string) =>
     p === '/'
@@ -320,7 +319,7 @@ export function Layout() {
               <SheetHeader>
                 <SheetTitle>Tools</SheetTitle>
                 <SheetDescription>
-                  Browse PCB design calculators and guides.
+                  Browse electronics and PCB calculators.
                 </SheetDescription>
               </SheetHeader>
               <ToolsNavigation
@@ -403,7 +402,7 @@ export function Layout() {
               Browse all tools...
             </Item>
             <Item onClick={run(() => navigate('/schematic'))}>
-              Schematic design...
+              Circuit calculators...
             </Item>
             <div className="menu-sep" />
             {GROUPS.map((g, gi) => (
@@ -433,7 +432,6 @@ export function Layout() {
             >
               Method &amp; References
             </Item>
-            <Item onClick={run(() => navigate('/guides'))}>Guides</Item>
             <Item onClick={run(() => navigate('/about'))}>
               About {APP_NAME}
             </Item>
@@ -446,13 +444,7 @@ export function Layout() {
             to="/schematic"
             className={`hidden h-[26px] items-center px-2.5 text-ink no-underline hover:bg-chrome-2 sm:flex ${path === '/schematic' ? 'bg-sel' : ''}`}
           >
-            Schematic
-          </Link>
-          <Link
-            to="/guides"
-            className={`flex h-[26px] items-center px-2.5 text-ink no-underline hover:bg-chrome-2 ${path === '/guides' || path.startsWith('/guides/') ? 'bg-sel' : ''}`}
-          >
-            Guides
+            Circuits
           </Link>
           <div className="header-spacer" />
           <Button variant="ghost" size="sm" className="guidance-trigger" aria-label="Help me choose" title="Help me choose a tool or use the workspace" onClick={openGuidance}><Compass size={16} aria-hidden="true" /><span>Help me choose</span></Button>

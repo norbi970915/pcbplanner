@@ -1,4 +1,4 @@
-import { Calculator, BookOpen, Layers, ArrowRight } from 'lucide-react';
+import { Calculator, ListChecks, Layers, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card } from '../components/shadcn/card';
 import { useDocumentMeta } from '../components/ToolPage';
@@ -6,7 +6,7 @@ import { APP_NAME } from '../config';
 import { GROUP_COLORS } from '../tools/registry';
 
 export const ABOUT_DESCRIPTION =
-  'About PCB Planner: free PCB design calculators, a 2D field solver, stackup tools and practical guides. Compare design alternatives and share calculations without an account.';
+  'About PCB Planner: free PCB and electronics calculators, a requirements checker, and Gerber comparison.';
 
 export default function About() {
   useDocumentMeta(`About ${APP_NAME}`, ABOUT_DESCRIPTION);
@@ -19,8 +19,8 @@ export default function About() {
             <p className="about-kicker">Free to use. Runs in your browser. No account.</p>
             <h1>About {APP_NAME}</h1>
             <p className="about-lead">
-              PCB calculations, stackup planning and practical engineering guides in one workspace.
-              Explore design choices, understand the assumptions behind a result and keep a record of your work.
+              PCB and electronics calculations, requirements checks and Gerber comparison in one workspace.
+              Explore design choices, review the assumptions behind each result and keep a record of your calculations.
             </p>
           </header>
 
@@ -31,11 +31,11 @@ export default function About() {
               <span>Impedance, routing, power, thermal design and electronics.</span>
               <span className="about-feature-link">Browse tools <ArrowRight size={13} aria-hidden="true" /></span>
             </Link>
-            <Link to="/guides" className="about-feature">
-              <BookOpen size={21} color={GROUP_COLORS.Electronics} aria-hidden="true" />
-              <strong>Understand</strong>
-              <span>Worked examples, explanations and links to the sources.</span>
-              <span className="about-feature-link">Read the guides <ArrowRight size={13} aria-hidden="true" /></span>
+            <Link to="/requirements" className="about-feature">
+              <ListChecks size={21} color={GROUP_COLORS.Electronics} aria-hidden="true" />
+              <strong>Check requirements</strong>
+              <span>Compare a measured or estimated result against your limits.</span>
+              <span className="about-feature-link">Open requirements checker <ArrowRight size={13} aria-hidden="true" /></span>
             </Link>
             <Link to="/stackup" className="about-feature">
               <Layers size={21} color={GROUP_COLORS.Stackup} aria-hidden="true" />
@@ -54,8 +54,7 @@ export default function About() {
                 a reset. Typing in a field stays together as one design change. Undo history clears on reload.</li>
               <li><strong>Document the result.</strong> Create a report with inputs, results and diagrams,
                 plus notes and a comparison where available. Save HTML or use Print / Save PDF.</li>
-              <li><strong>Find your way back.</strong> Star frequently used tools, search across tools
-                and guides, and jump directly to sections within a guide.</li>
+              <li><strong>Find your way back.</strong> Star frequently used tools, and find calculators by name or topic.</li>
             </ul>
           </section>
 
@@ -94,7 +93,7 @@ export default function About() {
             </p>
           </section>
 
-          <section aria-labelledby="about-analytics"><h2 id="about-analytics">Cookie-free page counts</h2><p>Vercel Web Analytics counts visits without cookies. It counts pages without calculator query values. Disable page counts in Privacy or under Help → Disable page counts. Read the <Link to="/privacy">privacy policy</Link> for hosting and local file-storage details.</p></section>
+          <section aria-labelledby="about-analytics"><h2 id="about-analytics">Optional page counts</h2><p>You can enable cookie-free page counts in Privacy or under Help. Page-count events omit calculator inputs in the URL. Read the <Link to="/privacy">privacy policy</Link> for hosting and local storage details.</p></section>
 
           <section aria-labelledby="about-limits">
             <h2 id="about-limits">Accuracy and assumptions</h2>

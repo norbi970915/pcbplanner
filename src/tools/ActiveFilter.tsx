@@ -139,7 +139,7 @@ export default function ActiveFilter() {
 
   return (
     <ToolPage
-      title="Active Filter Designer"
+      title="Active Filter Calculator"
       description="Sallen-Key and multiple-feedback low-pass and high-pass filters up to 8th order with Butterworth, Bessel and Chebyshev responses: section coefficients, standard component values, the resulting response and op amp requirements, from the TI active filter design equations."
       onReset={reset}
       properties={properties}

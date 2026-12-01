@@ -9,8 +9,8 @@ import { useShell } from '../state/shell';
 import { GROUP_COLORS, GROUPS, TOOLS } from './registry';
 export default function ToolsIndex() {
   useDocumentMeta(
-    'PCB Design Calculators',
-    'PCB calculators: impedance field solver, trace width and current, vias, stackups, PDN, buck and boost converters, filters.',
+    'PCB and Electronics Tools',
+    'Browse calculators for impedance, trace width, power and temperature. Check requirements and compare Gerber files in your browser.',
   );
   const { statusEl } = useShell();
   const [params] = useSearchParams(),
@@ -23,12 +23,11 @@ export default function ToolsIndex() {
         <CardHeader className="section-heading">
           <h2>Tools</h2>
           <Badge variant="outline" className="quiet-badge">
-            {TOOLS.length} calculators
+            {TOOLS.length} tools
           </Badge>
         </CardHeader>
         <CardContent className="catalog-intro">
-          <div className="eyebrow">YOUR PCB DESIGN WORKBENCH</div>
-          <h1>{selected ? selected + ' tools' : 'PCB design calculators'}</h1>
+          <h1>{selected ? selected + ' tools' : 'PCB and electronics tools'}</h1>
           <p className="text-muted">
             {selected
               ? TOOLS.filter((t) => t.group === selected).length +

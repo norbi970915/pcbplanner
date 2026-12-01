@@ -1,6 +1,6 @@
 export const APP_NAME = 'PCB Planner';
 export const SITE_URL = 'https://www.pcbplanner.com';
-export const TAGLINE = 'PCB impedance, stackup and design calculators';
+export const TAGLINE = 'PCB and Electronics Calculators';
 
 /**
  * Operator and contact shown on the Privacy and Terms pages (GDPR Art. 13 controller identity).
@@ -9,4 +9,4 @@ export const TAGLINE = 'PCB impedance, stackup and design calculators';
 // Shown only on /privacy and /terms (both noindex). The address is split so it never appears whole
 // in the HTML or the bundle; ContactEmail assembles it in the browser.
 export const OPERATOR = { name: 'Buchmüller Norbert', email: { user: 'pcbplanner.info', domain: 'gmail.com' }, country: 'Romania' };
-export const LEGAL_UPDATED = '2026-11-03';
+export const LEGAL_UPDATED = '2026-12-01';

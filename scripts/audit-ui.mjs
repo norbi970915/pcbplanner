@@ -11,19 +11,12 @@ const toolRoutes = [
     /^\s*path:\s*'([^']+)'/gm,
   ),
 ].map((m) => m[1]);
-const guideRoutes = [
-  ...readFileSync('src/guides/registry.ts', 'utf8').matchAll(
-    /^\s*path:\s*'([^']+)'/gm,
-  ),
-].map((m) => m[1]);
 const routes = [
   '/',
   '/tools',
   '/schematic',
-  '/guides',
   '/about',
   ...toolRoutes,
-  ...guideRoutes,
 ];
 const representative = new Set([
   '/',
@@ -33,11 +26,9 @@ const representative = new Set([
   '/s-parameter-viewer',
   '/tools',
   '/schematic',
-  '/guides',
   '/about',
-  '/guides/rc-filter-design',
 ]);
-const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'msedge', headless: true });
 const context = await browser.newContext({
   viewport: { width: 1600, height: 1050 },
 });
@@ -150,22 +141,21 @@ try {
   for (const route of [
     '/',
     '/tools',
-    '/guides',
     '/impedance',
     '/power-tree',
+    '/requirements',
     '/stackup',
     '/about',
-    '/guides/rc-filter-design',
   ]) {
     await visit(route);
     await layoutCheck(route, 320);
   }
   await page.setViewportSize({ width: 1600, height: 1050 });
   await visit('/');
-  assert.equal(await page.locator('.featured-link').count(), 12);
+  assert.equal(await page.locator('.featured-link').count(), 10);
   assert.equal(await page.locator('.quick-task').count(), 0);
   assert.doesNotMatch(await page.locator('main').innerText(), /Quick access|A closer look at your design/);
-  assert.deepEqual(await page.locator('.featured-link').evaluateAll(links => links.slice(0, 3).map(link => new URL(link.href).pathname)), ['/kicad-project', '/gerber-viewer', '/impedance']);
+  assert.deepEqual(await page.locator('.featured-link').evaluateAll(links => links.slice(0, 3).map(link => new URL(link.href).pathname)), ['/gerber-viewer', '/impedance', '/stackup']);
   const signalColor = await page
     .locator('.category-link')
     .first()
@@ -201,14 +191,28 @@ try {
   assert.ok((await page.locator('.status-bar').innerText()).includes('mil'));
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
   checks.push('Accessible menus, theme and unit switching');
-  for (const route of ['/kicad-project', '/gerber-viewer', '/impedance']) {
+  for (const route of ['/gerber-viewer', '/impedance', '/stackup']) {
     await visit('/');
     await page.locator('.featured-link[href="' + route + '"]').click();
     await page.waitForURL(url => url.pathname === route);
     await page.locator('.document-page').waitFor();
     assert.ok((await page.locator('main').innerText()).length > 60);
   }
-  checks.push('Featured card navigation to KiCad, Gerbers and impedance');
+  checks.push('Featured card navigation to Gerbers, impedance and stackups');
+  await visit('/requirements');
+  await page.getByRole('link', { name: 'Voltage drop', exact: true }).click();
+  await page.getByRole('main').getByText('Meets entered limits', { exact: true }).waitFor();
+  const worstMargin = page.getByRole('row').filter({ hasText: 'Worst-case margin' });
+  await worstMargin.getByText('10 mV', { exact: true }).waitFor();
+  await page.getByRole('textbox', { name: 'Uncertainty ±', exact: true }).fill('20');
+  await page.getByRole('main').getByText('Outside entered limits', { exact: true }).waitFor();
+  await worstMargin.getByText(/^[−-]2 mV$/).waitFor();
+  await page.waitForURL(url => url.searchParams.get('uncertainty') === '20');
+  await page.reload();
+  await page.getByRole('main').getByText('Outside entered limits', { exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Trace impedance', exact: true }).click();
+  await page.getByRole('main').getByText('Meets entered limits', { exact: true }).waitFor();
+  checks.push('Requirement examples, worst-case margin, URL persistence and in-page navigation');
   await visit('/ohms-law');
   const fields = page.locator('.properties-panel input:not([type="checkbox"])');
   const before = await page.locator('main').innerText();
@@ -252,11 +256,9 @@ try {
     await page.getByRole('heading', { name: 'Thermal tools' }).isVisible(),
     true,
   );
-  await visit('/guides?q=I2C');
-  assert.ok(
-    (await page.locator('main').innerText()).includes('I²C Pull-up Resistors'),
-  );
-  checks.push('Tool categories and guide filtering');
+  await visit('/guides');
+  assert.ok(await page.getByRole('heading', { name: 'Page not found', exact: true }).isVisible());
+  checks.push('Tool categories and retired guides route');
   const report = {
     routes: routes.length,
     widths: [1600, 390, 320],

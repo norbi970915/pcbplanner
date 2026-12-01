@@ -11,7 +11,8 @@ import sys
 import pcbnew as k
 
 ROOT = Path(__file__).resolve().parents[1]
-EXAMPLE = ROOT / 'public' / 'examples' / 'linkbench-4'
+EXAMPLE = ROOT / 'fixtures' / 'kicad' / 'linkbench-4'
+PUBLIC_EXAMPLE = ROOT / 'public' / 'examples' / 'linkbench-4'
 REPORTS = ROOT / 'dist-check' / 'linkbench-native'
 CLI = Path(sys.executable).with_name('kicad-cli.exe' if sys.platform == 'win32' else 'kicad-cli')
 REPORTS.mkdir(parents=True, exist_ok=True)
@@ -71,7 +72,7 @@ layers = 'F.Cu,In1.Cu,In2.Cu,B.Cu,F.SilkS,Edge.Cuts'
 for revision, file in [('a', EXAMPLE / 'LinkBench-4.kicad_pcb'), ('b', file_b)]:
     subprocess.run([str(CLI), 'pcb', 'export', 'gerbers', '-l', layers,
                     '--no-netlist', '--disable-aperture-macros',
-                    '-o', str(EXAMPLE / 'gerbers' / ('rev-' + revision)), str(file)], check=True)
+                    '-o', str(PUBLIC_EXAMPLE / 'gerbers' / ('rev-' + revision)), str(file)], check=True)
 for folder in [EXAMPLE, revision_b]:
     folder.joinpath('LinkBench-4.kicad_prl').unlink(missing_ok=True)
 print(json.dumps({'moved_lane0_endpoints': changed_endpoints,

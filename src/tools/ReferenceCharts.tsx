@@ -3,7 +3,7 @@ import { Sources } from '../components/Sources';
 import { ToolPage } from '../components/ToolPage';
 import { LenField, Panel, Section, Segmented } from '../components/ui';
 import { AWG, copperOhmPerMetre, SOURCES as AWG_SOURCES } from '../data/awg';
-import { FRACTIONAL_DRILLS, INCH_DRILLS_SORTED, LETTER_DRILLS, METRIC_DRILLS, nearestDrill, NUMBER_DRILLS, SOURCES as DRILL_SOURCES } from '../data/drills';
+import { FRACTIONAL_DRILLS, METRIC_DRILLS, nearestDrill } from '../data/drills';
 import { fmt } from '../lib/units';
 import { useUrlState } from '../state/useUrlState';
 
@@ -13,13 +13,14 @@ const DEFAULTS = { chart: 'drills', find: 0.8, filter: 'all' };
 export default function ReferenceCharts() {
   const [p, set, reset] = useUrlState(DEFAULTS);
   const chart: Chart = p.chart === 'awg' ? 'awg' : 'drills';
-  const nearestInch = nearestDrill(p.find, INCH_DRILLS_SORTED);
+  const nearestInch = nearestDrill(p.find, FRACTIONAL_DRILLS);
   const nearestMetric = nearestDrill(p.find, METRIC_DRILLS);
+  const filter = p.filter === 'fraction' || p.filter === 'metric' ? p.filter : 'all';
   const drills = useMemo(() => {
-    const all = [...NUMBER_DRILLS, ...LETTER_DRILLS, ...FRACTIONAL_DRILLS, ...METRIC_DRILLS];
-    const list = p.filter === 'all' ? all : all.filter((d) => d.kind === p.filter);
+    const all = [...FRACTIONAL_DRILLS, ...METRIC_DRILLS];
+    const list = filter === 'all' ? all : all.filter((d) => d.kind === filter);
     return [...list].sort((a, b) => a.mm - b.mm);
-  }, [p.filter]);
+  }, [filter]);
 
   const properties = (
     <>
@@ -38,7 +39,7 @@ export default function ReferenceCharts() {
         <Section title="Find a Drill">
           <LenField label="Wanted diameter" value={p.find} onChange={(v) => set({ find: v })} units={['mm', 'in', 'mil']} />
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-1 pt-1">
-            <span className="text-muted">Nearest inch drill</span>
+            <span className="text-muted">Nearest fractional drill</span>
             <span className="tnum">{nearestInch ? `${nearestInch.name} (${fmt(nearestInch.mm, 4)} mm)` : '—'}</span>
             <span className="text-muted">Nearest metric drill</span>
             <span className="tnum">{nearestMetric ? `${nearestMetric.name}` : '—'}</span>
@@ -46,12 +47,10 @@ export default function ReferenceCharts() {
           <div className="flex flex-wrap gap-1 pt-1">
             {[
               ['all', 'All'],
-              ['number', 'Number'],
-              ['letter', 'Letter'],
               ['fraction', 'Fraction'],
               ['metric', 'Metric'],
             ].map(([k, lbl]) => (
-              <button key={k} className={`btn px-1.5 ${p.filter === k ? 'btn-primary' : ''}`} onClick={() => set({ filter: k })}>
+              <button key={k} className={`btn px-1.5 ${filter === k ? 'btn-primary' : ''}`} onClick={() => set({ filter: k })}>
                 {lbl}
               </button>
             ))}
@@ -64,11 +63,11 @@ export default function ReferenceCharts() {
   return (
     <ToolPage
       title="Reference Charts"
-      description="Drill diameter conversions and formula-generated AWG wire dimensions."
+      description="Generated metric and fractional drill sizes, nearest diameter and AWG wire dimensions."
       onReset={reset}
       properties={properties}
       status={chart === 'drills' ? `${drills.length} drill sizes · nearest to ${fmt(p.find, 4)} mm: ${nearestInch?.name ?? '—'} / ${nearestMetric?.name ?? '—'}` : `${AWG.length} AWG sizes`}
-      method={<Sources items={chart === 'drills' ? DRILL_SOURCES : AWG_SOURCES} />}
+      method={<Method />}
     >
       {chart === 'drills' && (
         <Panel title="Drill Sizes (sorted by diameter)">
@@ -125,8 +124,7 @@ export default function ReferenceCharts() {
             </table>
           </div>
           <p className="px-2.5 py-1.5 text-faint">
-            No ampacity column: published ampacity tables depend on insulation rating, bundling and the code edition (NEC values change between editions), so they are not reproduced. Use the
-            wire gauge tool for resistance, voltage drop and fusing current.
+            The wire gauge calculator uses these dimensions to estimate resistance, voltage drop and fusing current.
           </p>
         </Panel>
       )}
@@ -134,12 +132,11 @@ export default function ReferenceCharts() {
   );
 }
 
-/** All three source lists (rendered into the static page; the tool itself shows the one for the open chart). */
 export function Method() {
   return (
     <>
       <h2>Drill sizes</h2>
-      <Sources items={DRILL_SOURCES} />
+      <p>Fractional drill sizes use increments of 1/64 inch through 1/2 inch. Metric drill sizes use 0.1 mm increments from 0.2 to 6.5 mm. Check available diameters with your fabricator.</p>
       <h2>AWG wire</h2>
       <Sources items={AWG_SOURCES} />
     </>

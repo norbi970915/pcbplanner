@@ -11,8 +11,6 @@ import { useDesignComparison } from '../state/useDesignComparison';
 import { comparisonRow as row } from '../lib/designComparison';
 import { Big, Check, LenField, Notes, NumField, Panel, Result, Section, Segmented, SelectField } from '../components/ui';
 import { StackupPicker } from '../components/StackupPicker';
-import { KicadProjectSource, type KicadPickValues } from '../components/KicadProjectSource';
-import { impedancePatch } from '../lib/kicadProjectQueries';
 import { microstripHJ, striplineAsym, striplineWheeler } from '../lib/closedform';
 import type { Accuracy } from '../lib/fieldsolver';
 import { delayPsPerMm, lineLC, nextCoefficient } from '../lib/signal';
@@ -42,7 +40,6 @@ export default function Impedance() {
     [...(parsePlies(raw.dl) ?? []), ...(raw.coupling === 'broadside' && raw.mode === 'diff' ? [] : parsePlies(raw.dl2) ?? [])].some((x) => x.mat);
   const { unit } = useSettings();
   const [stackNote, setStackNote] = useState<string | null>(null);
-  const [kicadNote, setKicadNote] = useState<string | null>(null);
   const [solving, setSolving] = useState<null | 'w' | 's'>(null);
   const [solveErr, setSolveErr] = useState<string | null>(null);
   const [view, setView] = useState<'section' | 'field'>('section');
@@ -152,17 +149,6 @@ export default function Impedance() {
       ...(g.type === 'microstrip' ? { mask: !!g.mask, ...(g.mask ? { c1: g.mask.c1, c2: g.mask.c2, erm: g.mask.er } : {}) } : {}),
     });
     setStackNote(g.note);
-  };
-
-  // From KiCad project: the layer's cross-section, and W (and S) from the routed pair or net, or the net class
-  const applyKicad = (v: KicadPickValues) => {
-    const r = impedancePatch(v, raw);
-    if (!r) {
-      setKicadNote('That layer has no reference plane in the KiCad project.');
-      return;
-    }
-    set(r.patch);
-    setKicadNote(r.note);
   };
 
   const solveFor = async (param: 'w' | 's') => {
@@ -369,7 +355,6 @@ export default function Impedance() {
           <LenField label="Resin above copper" diagramKey="resinabove" symbol="R" value={raw.resinAbove} onChange={(resinAbove) => set({ resinAbove })} allowZero max={h2Shown}
             hint="Extra resin thickness above the trace top, included within H2. Zero still models resin beside the full copper height T. H and H2 do not increase." />
           <p className="text-faint">Use fabricator data, or treat these as assumptions. This is a flat band across the signal layer; it does not predict resin flow or glass-weave skew.</p>
-          <Link to="/guides/resin-rich-layer-impedance">How to choose and interpret these inputs</Link>
         </>}
       </Section>}
       {usesLib && (
@@ -385,7 +370,6 @@ export default function Impedance() {
           <NumField label="Mask εr" value={p.erm} onChange={(v) => set({ erm: v })} min={1} allowZero />
         </Section>
       )}
-      <KicadProjectSource pick={['layer', 'netclass', 'pair']} onApply={applyKicad} note={kicadNote} />
       <Section title="From Stackup">
         <StackupPicker onApply={applyLayer} />
         {broadside && <p className="text-faint">Applying a single stackup layer switches back to edge coupling. Broadside uses two signal layers; enter their balanced cross-section here.</p>}
@@ -576,7 +560,7 @@ export function Method() {
       <p>Broadside tests check the odd-mode symmetry against an equivalent half-height stripline, homogeneous-dielectric scaling, the wide-trace parallel-plate limits for both modes, and mesh convergence. The coated-microstrip comparison below is a separate validation and does not establish broadside accuracy against commercial tools. See <a href="https://www.polarinstruments.com/support/cits/AP143.pdf" target="_blank" rel="noreferrer">Polar application note 143</a> for the distinction between balanced and unbalanced pairs.</p>
       <h3>Planar resin-rich layer</h3>
       <p>The optional internal-layer model replaces a flat band from the trace bottom to T + R above it with the entered resin-region Dk. H and H2 keep their original meanings and the planes do not move. R is measured from the trace top, so the remaining upper dielectric is H2 minus R. A zero R still fills the space beside the copper with resin. Upper plies are split at that boundary; lower plies are unchanged.</p>
-      <p>This is an explicit dielectric geometry solved by the same field solver, not an empirical impedance correction. It supports single-ended and edge-coupled internal traces, including coplanar ground. Surface microstrip and broadside pairs are outside this option. The resin Dk is a fixed user input at the frequency of interest; it is not inferred from a laminate name or resin percentage. See the <Link to="/guides/resin-rich-layer-impedance">resin-rich layer guide</Link> for assumptions and references.</p>
+      <p>This is an explicit dielectric geometry solved by the same field solver, not an empirical impedance correction. It supports single-ended and edge-coupled internal traces, including coplanar ground. Surface microstrip and broadside pairs are outside this option. The resin Dk is a fixed user input at the frequency of interest; it is not inferred from a laminate name or resin percentage.</p>
       <p>Width and spacing solves preserve the band. Height sweeps and fabrication-height endpoints scale R with H2 while keeping copper thickness fixed; Dk sweeps and endpoints scale every dielectric, including the resin region. No independent resin-process tolerance is inferred. Tests check equal-material limits, thin-layer convergence and the wide-strip parallel-plate limit. The coated-microstrip comparisons below do not establish accuracy for resin-rich layers on manufactured boards.</p>
       <h3>Validation</h3>
       <p>These results were compared with a commercial 2D field solver on solder-mask coated microstrip:</p>
