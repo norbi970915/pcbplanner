@@ -66,7 +66,7 @@ node scripts/shots.mjs <outDir>   # browser smoke test + screenshots (needs Edge
 
 ## Deployment
 
-Vercel serves the maintenance build configured in `vercel.json`. The app configuration for a future release is stored at `maintenance/vercel.app.json`. The local app build writes static HTML for each available route.
+Vercel builds the calculator app with `npm run build` and serves `dist` using the routes in `vercel.json`. The build writes static HTML for each available route.
 
 1. `scripts/gen-sitemap.mjs`: `public/sitemap.xml` and `robots.txt`. `lastmod` comes from each page's git history; without history the committed dates are kept, so commit the sitemap.
 2. `tsc -b` and `vite build`.
