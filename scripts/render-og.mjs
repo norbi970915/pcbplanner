@@ -8,7 +8,6 @@ import { createServer } from 'vite';
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const { TOOLS, GROUP_COLORS } = await vite.ssrLoadModule('/src/tools/registry.ts');
-const { ABOUT_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/About.tsx');
 const { SCHEMATIC_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/Schematic.tsx');
 await vite.close();
 
@@ -20,7 +19,6 @@ const cards = [
   ...TOOLS.map((t) => ({ path: t.path, label: t.group, color: GROUP_COLORS[t.group] ?? ACCENT, title: t.title, text: t.summary })),
   { path: '/tools', label: 'All tools', color: ACCENT, title: 'PCB and Electronics Tools', text: `${TOOLS.length} tools for PCB and electronics calculations, requirements checks and Gerber comparison.` },
   { path: '/schematic', label: 'Circuits', color: ACCENT, title: 'Circuit Calculators', text: SCHEMATIC_DESCRIPTION },
-  { path: '/about', label: 'About', color: ACCENT, title: 'About PCB Planner', text: ABOUT_DESCRIPTION },
   { path: '/privacy', label: 'Privacy', color: ACCENT, title: 'Privacy Policy', text: 'No account, calculations in your browser, and optional cookie-free page counts.' },
   { path: '/terms', label: 'Terms', color: ACCENT, title: 'Terms of Use', text: 'Results are engineering estimates, provided as is; verify them before use.' },
 ];

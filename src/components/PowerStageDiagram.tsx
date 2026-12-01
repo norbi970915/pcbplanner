@@ -13,7 +13,7 @@ export function PowerStageDiagram({kind,vin,vout,iout,inductance,vf,ccm,inputCap
   const switchSymbol=(x:number,y:number,closed:boolean,vertical=false)=>vertical?<g><circle cx={x} cy={y} r="3"/><circle cx={x} cy={y+36} r="3"/><path d={'M'+x+' '+y+'L'+(closed?x:x+14)+' '+(y+32)}/></g>:<g><circle cx={x} cy={y} r="3"/><circle cx={x+40} cy={y} r="3"/><path d={'M'+x+' '+y+'L'+(x+36)+' '+(closed?y:y-18)}/></g>;
   const cap=(x:number)=><g><path d={'M'+x+' 80V132 M'+(x-13)+' 132H'+(x+13)+' M'+(x-13)+' 145H'+(x+13)+' M'+x+' 145V216'}/></g>;
   const diode=(x:number,vertical=false)=>vertical?<g><path d={'M'+x+' 80V126 M'+(x-12)+' 126H'+(x+12)+' M'+(x-10)+' 146L'+x+' 129L'+(x+10)+' 146Z M'+x+' 146V216'} fill="none"/></g>:<g><path d={'M'+(x-28)+' 80H'+(x-12)+' M'+(x-12)+' 68L'+(x+8)+' 80L'+(x-12)+' 92Z M'+(x+12)+' 66V94 M'+(x+12)+' 80H'+(x+28)} fill="none"/></g>;
-  return <>
+  return <div className="power-stage-diagram">
     <div className="power-stage-controls"><span className="text-muted">Current path</span><Segmented label="Switch phase" value={phase} onChange={setPhase} options={[{value:'on',label:'Switch on'},{value:'off',label:'Switch off'}]}/></div>
     <EngineeringDiagram caption={caption+(ccm?' Arrows show the main conventional-current paths in ideal CCM operation.':'')+(!buck&&vf===0?' A functional rectifier block is shown because forward-drop loss is omitted.':'')}
       legend={[{label:'Switch-on path',color:'var(--accent-ink)'},{label:'Switch-off / output path',color:'var(--copper)'}]}>
@@ -60,5 +60,5 @@ export function PowerStageDiagram({kind,vin,vout,iout,inductance,vf,ccm,inputCap
         {field:'cout',label:cout>0?'Cout \u00b7 Nominal bank':'Cout \u00b7 Effective needed',value:cout>0?si(cout,'F',4):ccm?si(coutRequired,'F',4):'\u2014'},
       ]}/>
     </EngineeringDiagram>
-  </>;
+  </div>;
 }

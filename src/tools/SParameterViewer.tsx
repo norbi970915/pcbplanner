@@ -1,8 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Sources } from '../components/Sources';
 import { ToolPage } from '../components/ToolPage';
 import { Big, Notes, NumField, Panel, Section, Segmented, SelectField } from '../components/ui';
-import { INTERFACES, type InterfaceSpec } from '../data/interfaces';
 import { mixedIndex, toMixedMode, type MixedNetwork, type PairConvention } from '../lib/mixedMode';
 import { decimateMinMax, groupDelay, lowerIndex, magnitudeDb, phaseDeg, svgPath, term, unwrappedPhase, valueAt, type Trace } from '../lib/sparamTrace';
 import { impedanceFromRho, lowPassStep, stepRiseTime } from '../lib/tdr';
@@ -14,7 +12,7 @@ import { useTrackedState } from '../state/useTrackedState';
 import { historyTransaction } from '../state/designHistoryStore';
 import { useUrlState } from '../state/useUrlState';
 
-const DEFAULTS = { f: 4, view: 'se', conv: '13', tr: '', mt: '', gd: '', tdr: '', ap: 5, beta: 6, tmax: 0, ph: 'wrap', iface: '' };
+const DEFAULTS = { f: 4, view: 'se', conv: '13', tr: '', mt: '', gd: '', tdr: '', ap: 5, beta: 6, tmax: 0, ph: 'wrap' };
 
 const PALETTE = ['var(--accent)', 'var(--copper)', 'var(--ok)', 'var(--err-line)', 'var(--note-line)', 'var(--mask)', 'var(--accent-ink)', 'var(--muted)'];
 const DASHES = [undefined, '7 4', '2 3', '9 3 2 3'];
@@ -24,7 +22,6 @@ const WINDOWS = [
   { beta: 6, label: 'Normal (β = 6)' },
   { beta: 13, label: 'Maximum (β = 13)' },
 ];
-const BUDGETS = INTERFACES.filter((i) => i.lossBudgetDb !== undefined && i.z.kind === 'diff');
 
 type View = 'se' | 'mm';
 
@@ -559,20 +556,6 @@ export default function SParameterViewer() {
     return rangeOf([Float64Array.of(lo, hi)], 5, { minSpan: Math.max(5, 0.1 * tdrOk.z0) });
   }, [tdrOk, tStart, tEnd]);
 
-  // ── interface budget ─────────────────────────────────────────────────────
-  const budget: InterfaceSpec | null = BUDGETS.find((i) => i.id === p.iface) ?? null;
-  const budgetTerm = net ? (net.ports === 4 && mixed ? { m: mixed as Matrices, q: mmParams(mixed).find((q) => q.key === 'dd21')!, label: 'SDD21' } : net.ports === 2 ? { m: net as Matrices, q: seParams(net).find((q) => q.key === '2.1')!, label: 'S21' } : null) : null;
-  const budgetCheck = useMemo(() => {
-    if (!budget || !budgetTerm) return null;
-    const fN = budget.nyquistGHz * 1e9;
-    const v = valueAt(budgetTerm.m.freq, traceOf(budgetTerm.m, budgetTerm.q).t, fN);
-    if (!v) return { fN, il: null, pass: null };
-    const il = -v.db;
-    return { fN, il, pass: il <= budget.lossBudgetDb! };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [budget, budgetTerm?.m, budgetTerm?.q.key]);
-  const lossRule = budget?.rules.find((r) => r.key === 'loss');
-
   // ── marker values ────────────────────────────────────────────────────────
   const markerRows = src && inRange ? params.map((q) => ({ q, v: valueAt(freq, traceOf(src, q).t, markerHz) })) : [];
   const nearest = (() => {
@@ -644,16 +627,6 @@ export default function SParameterViewer() {
           <NumField label="Show up to" value={p.tmax} onChange={(v) => set({ tmax: v })} unit="ns" emptyAs="auto" hint="Leave empty to show until the response has settled." />
         </Section>
       )}
-      <Section title="Interface Loss Budget">
-        <SelectField
-          label="Interface"
-          value={budget?.id ?? ''}
-          onChange={(v) => set({ iface: v })}
-          width={150}
-          options={[{ value: '', label: 'None' }, ...BUDGETS.map((i) => ({ value: i.id, label: i.name }))]}
-        />
-        {budget && <p className="text-faint">{budget.lossBudgetDb} dB at the {fmt(budget.nyquistGHz, 4)} GHz Nyquist frequency, from Interface Design Rules.</p>}
-      </Section>
     </>
   );
 
@@ -666,12 +639,12 @@ export default function SParameterViewer() {
   return (
     <ToolPage
       title="S-Parameter Viewer (.s2p, .s4p)"
-      description="Open a Touchstone .s1p to .s16p file in the browser: magnitude, phase and group delay of every S-parameter, mixed-mode SDD21, SDD11 and SCD21 of a 4-port pair, a low-pass TDR impedance profile and interface loss budgets at the Nyquist frequency. The file is not uploaded."
+      description="Open a Touchstone .s1p to .s16p file in the browser: magnitude, phase and group delay of every S-parameter, mixed-mode SDD21, SDD11 and SCD21 of a 4-port pair, and a low-pass TDR impedance profile. The file is not uploaded."
       properties={properties}
       onReset={clear}
       status={status}
       reportBusy={busy}
-      method={<Method budget={budget} />}
+      method={<Method />}
     >
       {dragging && (
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center border-2 border-dashed border-[var(--accent)]" style={{ background: 'color-mix(in srgb, var(--doc) 80%, transparent)' }}>
@@ -734,29 +707,6 @@ export default function SParameterViewer() {
               )}
             </Panel>
           )}
-          {budget && (
-            <Panel title={`${budget.name} loss budget`}>
-              <div className="space-y-2 px-3 py-3">
-                {!budgetTerm ? (
-                  <p className="text-muted">The budget applies to the differential insertion loss. Open a 4-port (converted to SDD21) or a 2-port file of the differential channel.</p>
-                ) : budgetCheck?.il == null ? (
-                  <p className="text-muted">The {fmt(budget.nyquistGHz, 4)} GHz Nyquist frequency is outside this file's {fmtFreq(fMin)}–{fmtFreq(fMax)} range, so the budget cannot be checked.</p>
-                ) : (
-                  <div className="flex flex-wrap items-end gap-6">
-                    <Big label={`${budgetTerm.label} insertion loss at ${fmt(budget.nyquistGHz, 4)} GHz`} value={dbText(budgetCheck.il)} unit="dB" />
-                    <Big label="Budget" value={fmt(budget.lossBudgetDb!, 4)} unit="dB" />
-                    <div className={`pb-1 font-semibold ${budgetCheck.pass ? 'text-[var(--ok)]' : 'text-[var(--err-line)]'}`}>{budgetCheck.pass ? 'Within the budget' : 'Over the budget'}</div>
-                  </div>
-                )}
-                {budget.lossNote && <p className="text-muted">{budget.lossNote}</p>}
-                <p className="text-faint">
-                  A single loss figure at the Nyquist frequency is all the interface data gives, so it is checked as one point, not as a mask. It is the board's share of the channel: a connector or via file is only part of that share.
-                  {lossRule ? ` Source: ${budget.sources[lossRule.src]?.title ?? ''}.` : ''}
-                </p>
-                {budgetTerm && net.ports === 2 && <p className="text-faint">For a 2-port file, S21 is taken to be the differential insertion loss (for example an SDD export).</p>}
-              </div>
-            </Panel>
-          )}
           {txSeries.length > 0 && (
             <Panel title={view === 'mm' ? 'Transmission and Mode Conversion |S| (dB)' : 'Transmission |S| (dB)'}>
               <div className="px-2 py-2">
@@ -771,21 +721,6 @@ export default function SParameterViewer() {
                   markerX={markerHz}
                   onMarker={setMarker}
                   onStep={stepMarker}
-                  overlay={
-                    budget && budgetCheck
-                      ? (X, Y) => {
-                          const x = X(budgetCheck.fN), y = Y(-budget.lossBudgetDb!);
-                          const colour = budgetCheck.pass === null ? 'var(--muted)' : budgetCheck.pass ? 'var(--ok)' : 'var(--err-line)';
-                          return (
-                            <g>
-                              <line x1={x} x2={x} y1={TOP} y2={H - BOTTOM} stroke={colour} strokeDasharray="1 3" />
-                              <path d={`M${x - 6},${y}L${x},${y - 6}L${x + 6},${y}L${x},${y + 6}Z`} fill={colour} />
-                              <text x={x + 9} y={y + 16} fontSize={11} fill={colour}>{`${budgetTerm?.label ?? 'IL'} budget −${budget.lossBudgetDb} dB`}</text>
-                            </g>
-                          );
-                        }
-                      : undefined
-                  }
                 />
               </div>
             </Panel>
@@ -875,7 +810,7 @@ export default function SParameterViewer() {
       )}
       {!net && !error && !busy && <p className="px-1 text-muted">Open a measured or simulated connector, via, package, cable or channel model to inspect its response. 4-port files can be viewed as one differential pair in mixed mode.</p>}
       <p className="px-1 text-muted">
-        Need the PCB trace estimate and a routing frequency? <span>Open Interface Design Rules</span>. Do not simply add this file’s loss to the trace estimate: mismatches and reference impedances affect a combined channel.
+        When comparing measured loss with a PCB trace estimate, account for impedance mismatches and the reference impedance of each measurement.
       </p>
     </ToolPage>
   );
@@ -901,7 +836,7 @@ function GdReadout({ freq, y, markerHz, unit, aperture }: { freq: Float64Array; 
   );
 }
 
-export function Method({ budget = null }: { budget?: InterfaceSpec | null } = {}) {
+export function Method() {
   return (
     <>
       <h2>Reading the file</h2>
@@ -973,11 +908,6 @@ export function Method({ budget = null }: { budget?: InterfaceSpec | null } = {}
         The time axis is the round trip. The response repeats every 1/Δf, so reflections later than half of that wrap round and are not shown. The profile is the step response of the file, band-limited to
         f<sub>max</sub>: features shorter than the rise time are smeared, a large discontinuity hides those behind it (multiple reflections are not removed), and the result depends on the DC extrapolation.
       </p>
-      <h2>Interface loss budgets</h2>
-      <p>
-        The budgets come from the interface data used by Interface Design Rules: one insertion-loss figure per interface at its Nyquist frequency, for the board's share of the channel. The viewer compares the
-        differential insertion loss (SDD21 of a 4-port, S21 of a 2-port) with that figure at that one frequency. No frequency-dependent mask or return-loss limit is drawn, because the data does not contain one.
-      </p>
       <h2>Plotting</h2>
       <p>
         Each trace is reduced to the first, lowest, highest and last point of every horizontal plot column before drawing, so narrow resonances survive in files with many thousands of points. Values below
@@ -991,7 +921,6 @@ export function Method({ budget = null }: { budget?: InterfaceSpec | null } = {}
         <li><a href="https://helpfiles.keysight.com/csg/m9485a/tutorials/group_delay6_5.htm" target="_blank" rel="noopener noreferrer">Keysight, network analyser help: Group Delay</a>: aperture, −Δφ/Δf, the 180° limit between points.</li>
         <li><a href="https://www.keysight.com/us/en/assets/7018-01451/application-notes/5989-5723.pdf" target="_blank" rel="noopener noreferrer">Keysight application note 5989-5723EN, Time Domain Analysis Using a Network Analyzer</a>: §4.1 low-pass mode, §5 windowing, §8 range, §9 resolution.</li>
       </ol>
-      {budget && <Sources items={budget.sources} />}
     </>
   );
 }

@@ -1,7 +1,6 @@
 // Build-time rendering of routed content pages to static HTML (used by scripts/prerender.mjs).
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import About from '../pages/About';
 import Privacy from '../pages/Privacy';
 import Terms from '../pages/Terms';
 import NotFound from '../pages/NotFound';
@@ -13,7 +12,6 @@ const PAGES: Record<string, () => React.JSX.Element> = {
   '/': Home,
   '/tools': ToolsIndex,
   '/schematic': Schematic,
-  '/about': About,
   '/privacy': Privacy,
   '/terms': Terms,
   '/404': NotFound,

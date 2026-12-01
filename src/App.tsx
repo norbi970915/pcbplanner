@@ -6,7 +6,6 @@ import Home from './tools/Home';
 import { TOOLS } from './tools/registry';
 
 const ToolsIndex = lazy(() => import('./tools/ToolsIndex'));
-const About = lazy(() => import('./pages/About'));
 const Privacy = lazy(() => import('./pages/Privacy'));
 const Terms = lazy(() => import('./pages/Terms'));
 const Schematic = lazy(() => import('./pages/Schematic'));
@@ -24,7 +23,6 @@ export default function App() {
             ))}
             <Route path="/tools" element={<ToolsIndex />} />
             <Route path="/schematic" element={<Schematic />} />
-            <Route path="/about" element={<About />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="*" element={<NotFound />} />

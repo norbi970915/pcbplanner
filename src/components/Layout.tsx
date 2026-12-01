@@ -203,7 +203,6 @@ export function Layout() {
     path === '/tools' ||
     path === '/schematic' ||
     !!toolByPath(path);
-  const isDoc = path === '/about';
   useEffect(() => {
     if (!known) return;
     setTabs((t) => (t.includes(path) ? t : [...t, path]));
@@ -432,9 +431,6 @@ export function Layout() {
             >
               Method &amp; References
             </Item>
-            <Item onClick={run(() => navigate('/about'))}>
-              About {APP_NAME}
-            </Item>
             <div className="menu-sep" />
             <Item onClick={run(() => navigate('/privacy'))}>Privacy policy</Item>
             <Item onClick={run(() => navigate('/terms'))}>Terms of use</Item>
@@ -562,7 +558,7 @@ export function Layout() {
             path !== '/tools' &&
             path !== '/schematic' && (
               <ResizablePropertiesPanel
-                className={`properties-panel ${panels.props || focusMode ? "" : "properties-panel-is-hidden"} order-first shrink-0 flex-col border-b border-line bg-panel lg:order-last lg:border-b-0 lg:border-l ${isDoc ? 'hidden' : 'flex lg:flex'}`}
+                className={`properties-panel ${panels.props || focusMode ? "" : "properties-panel-is-hidden"} order-first shrink-0 flex-col border-b border-line bg-panel lg:order-last lg:border-b-0 lg:border-l flex lg:flex`}
               >
                 <div className="properties-heading flex h-[42px] shrink-0 items-center justify-between border-b border-line bg-panel-head px-2 font-semibold lg:h-[24px]">
                   <span>

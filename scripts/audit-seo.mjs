@@ -76,13 +76,13 @@ try {
   await race.goto(base+'/',{waitUntil:'networkidle'});
   await race.evaluate(()=>{history.pushState({},'','/impedance');dispatchEvent(new PopStateEvent('popstate'));});
   await race.waitForFunction(t=>document.title===t,catalogue['/impedance'].title);
-  await race.evaluate(()=>{history.pushState({},'','/about');dispatchEvent(new PopStateEvent('popstate'));});
-  await race.waitForFunction(()=>document.querySelector('script[type="application/ld+json"]')?.dataset.pagePath==='/about');
-  await race.waitForTimeout(400);assert.equal(await race.title(),catalogue['/about'].title);await raceContext.close();
+  await race.evaluate(()=>{history.pushState({},'','/privacy');dispatchEvent(new PopStateEvent('popstate'));});
+  await race.waitForFunction(()=>document.querySelector('script[type="application/ld+json"]')?.dataset.pagePath==='/privacy');
+  await race.waitForTimeout(400);assert.equal(await race.title(),catalogue['/privacy'].title);await raceContext.close();
   checks.push('A delayed response for a previous route cannot overwrite the current page');
   const offlineContext=await browser.newContext({serviceWorkers:'allow'}),offline=await offlineContext.newPage();
   await offlineContext.addInitScript(()=>localStorage.setItem('pcbplanner:analytics-consent',JSON.stringify({choice:'declined',updatedAt:new Date().toISOString()})));
-  await offline.goto(base+'/about',{waitUntil:'networkidle'});
+  await offline.goto(base+'/privacy',{waitUntil:'networkidle'});
   await offline.waitForFunction(()=>navigator.serviceWorker.controller,undefined,{timeout:60000});
   await offlineContext.setOffline(true);
   await offline.evaluate(()=>{history.pushState({},'','/i2c-pullup');dispatchEvent(new PopStateEvent('popstate'));});

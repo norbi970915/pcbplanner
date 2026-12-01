@@ -14,9 +14,21 @@ for (const file of retiredSources) assert(!existsSync(file), 'Retired source rem
 
 const appConfig = JSON.parse(readFileSync('maintenance/vercel.app.json', 'utf8'));
 assert.equal(appConfig.buildCommand, 'npm run build', 'The saved app configuration must build the calculators');
-const retiredPages = appConfig.rewrites.filter(({ destination }) => destination === '/410')
-  .map(({ source }) => source).filter(route => !route.includes(':'));
+const deployedConfig = JSON.parse(readFileSync('vercel.json', 'utf8'));
+if (deployedConfig.buildCommand === appConfig.buildCommand) assert.deepEqual(deployedConfig.routes, appConfig.routes);
+const goneRoutes = appConfig.routes.filter(rule => rule.status === 410 && rule.dest === '/410.html')
+  .map(rule => new RegExp(rule.src));
+const isGone = path => goneRoutes.some(rule => rule.test(path));
+const retiredPages = ['/about', '/projects', '/kicad-project', '/kicad-impedance', '/stackup-advisor',
+  '/conductor-spacing', '/creepage-clearance', '/bga-land', '/padstack', '/interface-rules',
+  '/pcb-materials', '/planar-inductor', '/resistor-color-code', '/smd-resistor-code', '/capacitor-code', '/guides'];
+for (const path of [...retiredPages, '/guides/feed.xml', '/guides/kicad-voltage-drop-thermal',
+  '/interface-rules/ddr4', '/pcb-materials/370hr', '/examples/linkbench-4/rev-b/LinkBench-4.kicad_pcb',
+  '/examples/linkbench-4/LinkBench-4.kicad_pro', '/examples/pcbplanner-training-6layer.kicad_pcb',
+  '/examples/pcbplanner-example-6layer.kicad_pcb']) assert(isGone(path), 'Missing 410 route: ' + path);
 const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
+for (const [, url] of sitemap.matchAll(/<loc>(.*?)<\/loc>/g)) assert(!isGone(new URL(url).pathname), 'Active page marked gone: ' + url);
+assert(!isGone('/examples/linkbench-4/LinkBench-4-example.zip'), 'Gerber example marked gone');
 assert(!existsSync('dist/guides') && !sitemap.includes('https://www.pcbplanner.com/guides'), 'A retired guide or feed was published');
 for (const route of retiredPages) {
   assert(!existsSync('dist' + route + '.html'), 'Retired page emitted: ' + route);

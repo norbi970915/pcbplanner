@@ -12,7 +12,6 @@ const APP = 'PCB Planner';
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const { TOOLS, GROUPS, relatedTools } = await vite.ssrLoadModule('/src/tools/registry.ts');
 const { renderPage, renderToolMethod } = await vite.ssrLoadModule('/src/lib/prerenderViews.tsx');
-const { ABOUT_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/About.tsx');
 const { PRIVACY_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/Privacy.tsx');
 const { TERMS_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/Terms.tsx');
 const { OPERATOR } = await vite.ssrLoadModule('/src/config.ts');
@@ -21,7 +20,7 @@ if (!OPERATOR.name.trim() || !/^[^@\s]+$/.test(OPERATOR.email.user) || !/^[^@\s]
 const { SCHEMATIC_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/Schematic.tsx');
 const { NOT_FOUND_DESCRIPTION } = await vite.ssrLoadModule('/src/pages/NotFound.tsx');
 // static page HTML, rendered with React on the server side
-const pageHtml = Object.fromEntries(['/', '/tools', '/schematic', '/about', '/privacy', '/terms', '/404'].map((p) => [p, renderPage(p)]));
+const pageHtml = Object.fromEntries(['/', '/tools', '/schematic', '/privacy', '/terms', '/404'].map((p) => [p, renderPage(p)]));
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -157,7 +156,7 @@ for (const tool of TOOLS) {
           .map((t) => `<li><a href="${t.path}">${esc(t.title)}</a></li>`)
           .join('')}</ul>`
       : '') +
-    `<nav><p><a href="/">Home</a> · <a href="/tools">All tools</a> · <a href="/schematic">Circuit calculators</a> · <a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p><h2>All calculators</h2>${toolNav}</nav>`;
+    `<nav><p><a href="/">Home</a> · <a href="/tools">All tools</a> · <a href="/schematic">Circuit calculators</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p><h2>All calculators</h2>${toolNav}</nav>`;
   writeFileSync(
     `dist${tool.path}.html`,
     page({
@@ -216,26 +215,7 @@ writeFileSync(
     },
   }),
 );
-// About: the page text rendered into the HTML, so it reads without JavaScript
-writeFileSync(
-  'dist/about.html',
-  page({
-    path: '/about',
-    title: `About ${APP}`,
-    description: ABOUT_DESCRIPTION,
-    raw: pageHtml['/about'],
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'AboutPage',
-      name: `About ${APP}`,
-      url: `${SITE}/about`,
-      description: ABOUT_DESCRIPTION,
-      mainEntity: app(APP, `${SITE}/`, ABOUT_DESCRIPTION),
-    },
-  }),
-);
-
-// Privacy and terms, rendered into the HTML like About
+// Privacy and terms
 for (const [path, title, description] of [['/privacy', 'Privacy Policy', PRIVACY_DESCRIPTION], ['/terms', 'Terms of Use', TERMS_DESCRIPTION]]) {
   writeFileSync(
     `dist${path}.html`,

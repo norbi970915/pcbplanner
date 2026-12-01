@@ -31,7 +31,7 @@ export default function ThermalJunction() {
   if (r && r.margin < 0) notes.push(`The junction exceeds Tj,max by ${fmt(-r.margin, 3)} °C. Reduce the power or the thermal resistance.`);
   else if (r && r.margin < 15) notes.push('Less than 15 °C margin to Tj,max. Most designs derate further for reliability.');
   if (mode === 'ja') notes.push('θJA in datasheets is measured on a JEDEC test board (JESD51). Your board may be much better or worse; use it for comparison, not as a guarantee.');
-  if (mode === 'psijb') notes.push('Use the board temperature right at the package: measured next to it, or from a model of your board such as the Thermal tab of the KiCad Project page. ψJB is not θJB; θJB is a cold-plate value and does not belong in this formula.');
+  if (mode === 'psijb') notes.push('Use the board temperature right at the package: measured next to it, or from a thermal model of your board. ψJB is not θJB; θJB is a cold-plate value and does not belong in this formula.');
   if (mode === 'psijt') notes.push('Use the temperature of the top of the package: a fine thermocouple, or an IR camera set to the emissivity of the package.');
 
   // temperature profile bars for the chain

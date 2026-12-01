@@ -806,9 +806,9 @@ async function flowTabsMenus(page) {
   await clickMenu(page, 'File', 'Reset Inputs');
   await page.waitForTimeout(300);
   await check(page, (await f.inputValue()) === v0, route, 'File > Reset Inputs', `field "${await f.inputValue()}", default "${v0}"`);
-  // Help > About goes home; View > Properties Panel toggles
-  await clickMenu(page, 'Help', /^About/);
-  await check(page, new URL(page.url()).pathname === '/about', route, 'Help > About opens the About page', page.url());
+  // Help > Privacy opens the policy; View > Properties Panel toggles
+  await clickMenu(page, 'Help', /^Privacy policy/);
+  await check(page, new URL(page.url()).pathname === '/privacy', route, 'Help > Privacy opens the privacy policy', page.url());
   await gotoFresh(page, '/via');
   await clickMenu(page, 'View', 'Properties Panel');
   const propsShown = () => page.locator(`${PROPS}:not(.properties-panel-is-hidden)`).count();

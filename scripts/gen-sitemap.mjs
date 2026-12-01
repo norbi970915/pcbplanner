@@ -18,7 +18,6 @@ const pages = [
   ['/tools', ['src/tools/ToolsIndex.tsx', 'src/tools/registry.ts']],
   ['/schematic', ['src/pages/Schematic.tsx']],
   ...imports(registry, 'src/tools'),
-  ['/about', ['src/pages/About.tsx']],
 ];
 
 const today = new Date().toISOString().slice(0, 10);

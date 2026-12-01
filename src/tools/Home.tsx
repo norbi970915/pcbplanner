@@ -9,7 +9,6 @@ import {
   Search,
   ArrowRight,
   X,
-  ExternalLink,
   ChevronRight,
   Compass,
   Activity,
@@ -266,9 +265,6 @@ export default function Home() {
         )}
         <div className="content-footer">
           <span>PCB Planner · Engineering tools, in your browser.</span>
-          <Link to="/about">
-            About <ExternalLink size={11} />
-          </Link>
         </div>
       </div>
       {statusEl && createPortal(<span>Home</span>, statusEl)}

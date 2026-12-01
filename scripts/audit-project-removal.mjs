@@ -37,7 +37,7 @@ try {
   // the KiCad project (one loaded board, /kicad-project) is a different feature and may be named
   assert(!/\bprojects?\b/i.test((await page.locator('body').innerText()).replace(/KiCad projects?|projects? (folder|files?)/gi,'')));
  };
- for(const path of ['/','/tools','/about','/privacy','/active-filter','/impedance','/s-parameter-viewer']) {await go(path);await noProjects();}
+ for(const path of ['/','/tools','/privacy','/active-filter','/impedance','/s-parameter-viewer']) {await go(path);await noProjects();}
  await go('/active-filter');
  await page.getByRole('button',{name:'File',exact:true}).click();
  assert.equal(await page.getByRole('menuitem',{name:/project/i}).count(),0);
@@ -58,7 +58,7 @@ try {
   await page.evaluate(theme=>sessionStorage.setItem('pcbtk-settings',JSON.stringify({unit:'mm',theme})),theme);
   for(const width of [1500,390,320]) {
    await page.setViewportSize({width,height:950});
-   for(const path of ['/','/active-filter','/about']) {
+   for(const path of ['/','/active-filter','/terms']) {
     await go(path);await noProjects();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,width+'px overflow: '+path);
    }

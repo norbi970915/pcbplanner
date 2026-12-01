@@ -15,7 +15,7 @@ const routes = [
   '/',
   '/tools',
   '/schematic',
-  '/about',
+  '/privacy',
   ...toolRoutes,
 ];
 const representative = new Set([
@@ -26,7 +26,7 @@ const representative = new Set([
   '/s-parameter-viewer',
   '/tools',
   '/schematic',
-  '/about',
+  '/privacy',
 ]);
 const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'msedge', headless: true });
 const context = await browser.newContext({
@@ -145,7 +145,7 @@ try {
     '/power-tree',
     '/requirements',
     '/stackup',
-    '/about',
+    '/privacy',
   ]) {
     await visit(route);
     await layoutCheck(route, 320);

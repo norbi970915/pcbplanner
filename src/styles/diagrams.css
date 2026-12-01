@@ -33,4 +33,5 @@
   .diagram-values { break-inside: avoid; }
 }
 
+.power-stage-diagram .diagram-svg { max-width: 560px; margin-inline: auto; }
 .power-stage-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px 0; }

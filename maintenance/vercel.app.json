@@ -60,218 +60,48 @@
           "value": "nosniff"
         }
       ]
-    },
-    {
-      "source": "/interface-rules",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
-      "source": "/stackup-advisor",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
-      "source": "/pcb-materials",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
-      "source": "/conductor-spacing",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
-      "source": "/creepage-clearance",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
-      "source": "/padstack",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
-      "source": "/bga-land",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
-      "source": "/kicad-project",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
-      "source": "/kicad-impedance",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
-      "source": "/examples/pcbplanner-training-6layer.:ext",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
-      "source": "/examples/linkbench-4/LinkBench-4.:ext(kicad_pcb|kicad_pro|kicad_sch)",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
-      "source": "/examples/linkbench-4/rev-b/:path*",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
-      "source": "/guides",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
-      "source": "/guides/:path*",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
     }
   ],
-  "rewrites": [
+  "routes": [
     {
-      "source": "/planar-inductor",
-      "destination": "/410"
+      "src": "^/(?:about|projects|kicad-project|kicad-impedance|planar-inductor|resistor-color-code|smd-resistor-code|capacitor-code|stackup-advisor|conductor-spacing|creepage-clearance|padstack|bga-land)(?:\\.html)?/?$",
+      "dest": "/410.html",
+      "status": 410,
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
     },
     {
-      "source": "/resistor-color-code",
-      "destination": "/410"
+      "src": "^/(?:guides|pcb-materials|interface-rules)(?:\\.html|/.*)?$",
+      "dest": "/410.html",
+      "status": 410,
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
     },
     {
-      "source": "/smd-resistor-code",
-      "destination": "/410"
+      "src": "^/examples/pcbplanner-(?:example|training)-6layer\\.[^/]+$",
+      "dest": "/410.html",
+      "status": 410,
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
     },
     {
-      "source": "/capacitor-code",
-      "destination": "/410"
+      "src": "^/examples/linkbench-4/LinkBench-4\\.kicad_(?:pcb|pro|sch)$",
+      "dest": "/410.html",
+      "status": 410,
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
     },
     {
-      "source": "/interface-rules",
-      "destination": "/410"
-    },
-    {
-      "source": "/stackup-advisor",
-      "destination": "/410"
-    },
-    {
-      "source": "/pcb-materials",
-      "destination": "/410"
-    },
-    {
-      "source": "/conductor-spacing",
-      "destination": "/410"
-    },
-    {
-      "source": "/creepage-clearance",
-      "destination": "/410"
-    },
-    {
-      "source": "/padstack",
-      "destination": "/410"
-    },
-    {
-      "source": "/bga-land",
-      "destination": "/410"
-    },
-    {
-      "source": "/pcb-materials/:path*",
-      "destination": "/410"
-    },
-    {
-      "source": "/interface-rules/:path*",
-      "destination": "/410"
-    },
-    {
-      "source": "/examples/pcbplanner-example-6layer.:ext",
-      "destination": "/410"
-    },
-    {
-      "source": "/kicad-project",
-      "destination": "/410"
-    },
-    {
-      "source": "/kicad-impedance",
-      "destination": "/410"
-    },
-    {
-      "source": "/examples/pcbplanner-training-6layer.:ext",
-      "destination": "/410"
-    },
-    {
-      "source": "/examples/linkbench-4/LinkBench-4.:ext(kicad_pcb|kicad_pro|kicad_sch)",
-      "destination": "/410"
-    },
-    {
-      "source": "/examples/linkbench-4/rev-b/:path*",
-      "destination": "/410"
-    },
-    {
-      "source": "/guides",
-      "destination": "/410"
-    },
-    {
-      "source": "/guides/:path*",
-      "destination": "/410"
+      "src": "^/examples/linkbench-4/rev-b(?:/.*)?$",
+      "dest": "/410.html",
+      "status": 410,
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
     }
   ]
 }

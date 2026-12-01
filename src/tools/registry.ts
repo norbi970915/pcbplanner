@@ -146,7 +146,7 @@ export const TOOLS: ToolDef[] = [
     seoTitle: 'S2P & S4P Viewer: Mixed-Mode, TDR, Group Delay',
     nav: 'S-parameter viewer',
     group: 'Signal integrity',
-    summary: 'Open .s1p to .s16p Touchstone files in the browser: insertion and return loss, phase, group delay, mixed-mode SDD21/SCD21 for 4-ports, TDR impedance and interface loss budgets.',
+    summary: 'Open .s1p to .s16p Touchstone files in the browser: insertion and return loss, phase, group delay, mixed-mode SDD21/SCD21 for 4-ports, and TDR impedance.',
     component: lazyPage(() => import('./SParameterViewer')),
   },
   {
