@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Panel } from './ui';
-import { categories, checklistHtml, expandChecklist, validMeasurement, measurementText, newChecklist, outcome, outcomes, readChecklist, reviewClasses, summarize, type BoardChecklist as Board, type CheckItem, type Measurement, type Outcome, type ReviewClass } from '../lib/boardChecklist';
+import { categories, checklistHtml, expandChecklist, validMeasurement, measurementText, moveToProduction, newChecklist, outcome, outcomes, readChecklist, reviewClasses, summarize, type BoardChecklist as Board, type CheckItem, type Measurement, type Outcome, type ReviewClass } from '../lib/boardChecklist';
 import { parseNumericInput } from '../lib/numericInput';
 import { downloadBlob } from '../lib/resultImage';
 
@@ -152,6 +152,7 @@ export function BoardChecklist({ current }: { current: Measurement | null }) {
       <p className="text-muted">{state.saved ? 'Your checklist is saved in this browser as you edit.' : 'Browser storage is unavailable or unreadable. Export this checklist before leaving.'} Choose a result for each review item or add a measurement with its limits.</p>
       <div className="flex flex-wrap gap-2">
         {board.reviewClass && <span className="self-center font-semibold">{board.reviewClass} review</span>}
+        {board.reviewClass === 'Prototype' && <button className="btn" onClick={() => change(moveToProduction)}>Move to Production</button>}
         <button className="btn" onClick={() => setChoosingClass(true)}>New checklist</button>
         <button className="btn" onClick={() => setEditor({ numeric: false })}>Add checklist item</button>
         <button className="btn" onClick={() => setEditor({ numeric: true, seed: current ?? undefined })}>{current ? 'Add current numeric result' : 'Add numeric check'}</button>

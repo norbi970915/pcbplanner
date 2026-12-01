@@ -112,6 +112,13 @@ export function expandChecklist(board: BoardChecklist): BoardChecklist {
   return { ...board, templateVersion: 2, items: [...board.items, ...additions] };
 }
 
+export function moveToProduction(board: BoardChecklist): BoardChecklist {
+  if (board.reviewClass !== 'Prototype') return board;
+  const existing = new Set(board.items.map(item => item.id));
+  const additions = templateItems().filter(item => !prototypeChecks.has(item.id) && !existing.has(item.id));
+  return { ...board, reviewClass: 'Production', templateVersion: 2, items: [...board.items, ...additions] };
+}
+
 export function evaluate(m: Measurement) {
   return m.value === null ? null : checkRequirement(m.value, m.uncertainty, m.min, m.max);
 }

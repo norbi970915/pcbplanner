@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categories, checklistHtml, expandChecklist, newChecklist, outcome, readChecklist, summarize, type CheckItem, type Outcome } from './boardChecklist';
+import { categories, checklistHtml, expandChecklist, moveToProduction, newChecklist, outcome, readChecklist, summarize, type CheckItem, type Outcome } from './boardChecklist';
 
 const manual = (status: Outcome): CheckItem => ({ id: 'm', category: 'Power', title: 'Rail check', note: '', kind: 'manual', status });
 const numeric: CheckItem = {
@@ -8,6 +8,31 @@ const numeric: CheckItem = {
 };
 
 describe('board design review', () => {
+  it('moves a customized prototype to production once, preserving the board and its recorded work', () => {
+    const original = newChecklist('Prototype');
+    const board = {
+      ...original, board: 'Sensor', revision: 'B',
+      items: [
+        ...original.items.filter(item => item.id !== 'power-ripple' && item.id !== 'starter-0'),
+        { ...numeric, id: 'power-ripple', title: 'Analog rail at J1', note: 'Scope capture 7' },
+        { ...manual('N/A'), id: 'custom-case-fit' },
+      ],
+    };
+    const production = moveToProduction(board);
+    expect(production).toMatchObject({ board: 'Sensor', revision: 'B', reviewClass: 'Production' });
+    expect(production.items.slice(0, board.items.length)).toEqual(board.items);
+    expect(production.items.some(item => item.id === 'starter-0')).toBe(false);
+    const additions = production.items.slice(board.items.length);
+    const prototypeIds = new Set(original.items.map(item => item.id));
+    expect(additions).toEqual(newChecklist('Production').items.filter(item => !prototypeIds.has(item.id)));
+    expect(summarize(additions).counts.Pending).toBe(24);
+    expect(summarize(production.items).counts).toMatchObject({ Fail: 1, 'N/A': 1 });
+    expect(readChecklist(JSON.stringify(production))).toEqual(production);
+    expect(moveToProduction(production)).toBe(production);
+    const partial = { ...board, items: [...board.items, { ...manual('Pass'), id: 'power-inrush' }] };
+    expect(moveToProduction(partial).items.filter(item => item.id === 'power-inrush')).toEqual([partial.items.at(-1)]);
+  });
+
   it('starts each review class with fresh pending checks and exports the selected class', () => {
     const prototype = newChecklist('Prototype');
     const production = newChecklist('Production');
