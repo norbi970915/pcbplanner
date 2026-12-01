@@ -83,7 +83,8 @@ export function Method() {
   return (
     <>
       <h2>Review a board revision</h2>
-      <p>Start with the six editable review prompts or add your own requirements and categories. Record a manual result and an evidence note, or enter a numerical measurement and its limits. Numeric checks calculate their own result. The starter categories organize your review and do not assign an IPC product class.</p>
+      <p>The board review covers power, signal integrity, thermal performance, fabrication, assembly and release. Work through one category at a time or show the whole review. Edit the prompts to match your design and add custom checks where needed.</p>
+      <p>For a numeric check, enter the limits from your project, part or board shop. You can save limits before measuring and record the conditions in the evidence note. The check stays pending until it has a measurement and at least one limit. Use N/A for a check outside this board’s scope.</p>
       <p>One failed check makes the board review fail. Pending checks keep it incomplete. A board passes when every applicable check passes and at least one check applies. Mark an excluded check N/A and record the reason in its note.</p>
       <p>The HTML report and embeddable table capture the board name, revision, review date, checks, results and evidence at export time. You can host the downloaded file or paste the HTML into a project page. Your editable checklist stays in this browser.</p>
       <h2>Numeric limits and uncertainty</h2>

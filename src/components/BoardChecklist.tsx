@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Panel } from './ui';
-import { categories, checklistHtml, evaluate, measurementText, newChecklist, outcome, outcomes, readChecklist, summarize, type BoardChecklist as Board, type CheckItem, type Measurement, type Outcome } from '../lib/boardChecklist';
+import { categories, checklistHtml, expandChecklist, validMeasurement, measurementText, newChecklist, outcome, outcomes, readChecklist, summarize, type BoardChecklist as Board, type CheckItem, type Measurement, type Outcome } from '../lib/boardChecklist';
 import { parseNumericInput } from '../lib/numericInput';
 import { downloadBlob } from '../lib/resultImage';
 
@@ -24,9 +24,10 @@ function CheckEditor({ initial, numeric, seed, choices, onSave, onClose }: {
   const [title, setTitle] = useState(initial?.title ?? '');
   const [category, setCategory] = useState(initial?.category ?? '');
   const [note, setNote] = useState(initial?.note ?? '');
+  const [excluded, setExcluded] = useState(initial?.kind === 'numeric' && !!initial.excluded);
   const measurement = initial?.kind === 'numeric' ? initial.measurement : seed;
   const [inputs, setInputs] = useState(measurement ? {
-    value: String(measurement.value), uncertainty: String(measurement.uncertainty),
+    value: String(measurement.value ?? ''), uncertainty: String(measurement.uncertainty),
     min: String(measurement.min ?? ''), max: String(measurement.max ?? ''), unit: measurement.unit,
   } : blankMeasurement);
   const [error, setError] = useState('');
@@ -38,12 +39,12 @@ function CheckEditor({ initial, numeric, seed, choices, onSave, onClose }: {
     if (numeric) {
       const value = parseNumericInput(inputs.value), uncertainty = inputs.uncertainty.trim() ? parseNumericInput(inputs.uncertainty) : 0;
       const min = parseNumericInput(inputs.min), max = parseNumericInput(inputs.max);
-      if (value === null || uncertainty === null || (!!inputs.min.trim() && min === null) || (!!inputs.max.trim() && max === null)) {
+      if ((!!inputs.value.trim() && value === null) || uncertainty === null || (!!inputs.min.trim() && min === null) || (!!inputs.max.trim() && max === null)) {
         setError('Enter valid numbers for the measurement and each filled limit.'); return;
       }
       const m = { value, uncertainty, min, max, unit: inputs.unit.trim() };
-      if (!evaluate(m)) { setError('Enter at least one limit, an ordered range and a nonnegative uncertainty.'); return; }
-      onSave({ ...base, kind: 'numeric', measurement: m });
+      if (!validMeasurement(m)) { setError('Check that the minimum is at most the maximum, uncertainty is nonnegative, and values are within the numeric range.'); return; }
+      onSave({ ...base, kind: 'numeric', measurement: m, excluded });
     } else {
       onSave({ ...base, kind: 'manual', status: 'Pending' });
     }
@@ -56,9 +57,13 @@ function CheckEditor({ initial, numeric, seed, choices, onSave, onClose }: {
       <datalist id="board-review-categories">{choices.map(c => <option key={c} value={c} />)}</datalist>
       {numeric && <div className="grid grid-cols-2 gap-2">
         {([['value','Measured value'],['uncertainty','Uncertainty ±'],['min','Minimum allowed'],['max','Maximum allowed'],['unit','Unit']] as const).map(([k,label]) =>
-          <label key={k}>{label}<input className={field} value={inputs[k]} required={k === 'value'} maxLength={k === 'unit' ? 20 : 60}
+          <label key={k}>{label}<input className={field} value={inputs[k]} maxLength={k === 'unit' ? 20 : 60}
             onChange={e => setInputs({ ...inputs, [k]: e.target.value })} /></label>)}
       </div>}
+      {numeric && <>
+        <p className="text-muted">Enter the limits for this board. You can save them before measuring. A result needs a reading and at least one limit.</p>
+        <label className="board-check-exclude"><input type="checkbox" checked={excluded} onChange={e => setExcluded(e.target.checked)} /> Not applicable to this board</label>
+      </>}
       <label>Evidence or note<textarea className={field} rows={2} maxLength={4000} value={note} onChange={e => setNote(e.target.value)} placeholder="Measurement, test conditions or drawing reference" /></label>
       {error && <p role="alert">{error}</p>}
       <div className="flex flex-wrap gap-2"><button className="btn" type="submit">Save check</button><button className="btn" type="button" onClick={onClose}>Cancel</button></div>
@@ -71,10 +76,12 @@ export function BoardChecklist({ current }: { current: Measurement | null }) {
   const latest = useRef(state);
   const [editor, setEditor] = useState<{ item?: CheckItem; numeric: boolean; seed?: Measurement } | null>(null);
   const [embed, setEmbed] = useState(false);
+  const [filter, setFilter] = useState('');
   const [notice, setNotice] = useState('');
   const board = state.board;
   const { status, counts } = summarize(board.items);
   const groups = [...new Set(board.items.map(item => item.category))];
+  const activeCategory = groups.includes(filter) ? filter : '';
   const date = () => new Date().toISOString().slice(0, 10) + ' UTC';
   useEffect(() => {
     const sync = (event: StorageEvent) => {
@@ -106,6 +113,7 @@ export function BoardChecklist({ current }: { current: Measurement | null }) {
       });
       return { ...b, items };
     });
+    if (activeCategory) setFilter(item.category);
     setEditor(null);
   }
   function download() {
@@ -125,9 +133,16 @@ export function BoardChecklist({ current }: { current: Measurement | null }) {
         <button className="btn" onClick={() => setEditor({ numeric: false })}>Add checklist item</button>
         <button className="btn" onClick={() => setEditor({ numeric: true, seed: current ?? undefined })}>{current ? 'Add current numeric result' : 'Add numeric check'}</button>
       </div>
-      {groups.map(category => <section key={category} aria-label={category} className="board-check-group">
-        <h3>{category}</h3>
-        {board.items.filter(item => item.category === category).map(item => <div key={item.id} className="board-check-row">
+      {board.templateVersion !== 2 && <div><button className="btn" onClick={() => change(expandChecklist)}>Add expanded review checks</button></div>}
+      {groups.length > 1 && <label className="max-w-xs">Show category<select className={field} value={activeCategory} onChange={e => setFilter(e.target.value)}>
+        <option value="">All categories</option>{groups.map(c => <option key={c}>{c}</option>)}
+      </select></label>}
+      {groups.filter(c => !activeCategory || c === activeCategory).map(category => {
+        const items = board.items.filter(item => item.category === category);
+        const pending = summarize(items).counts.Pending;
+        return <section key={category} aria-label={category} className="board-check-group">
+        <h3>{category} <small className="font-normal text-muted">· {items.length - pending} of {items.length} reviewed</small></h3>
+        {items.map(item => <div key={item.id} className="board-check-row">
           <div className="min-w-0"><strong>{item.title}</strong>
             {item.kind === 'numeric' && <p>{measurementText(item.measurement)}</p>}
             {item.note && <p className="whitespace-pre-wrap">{item.note}</p>}
@@ -142,19 +157,20 @@ export function BoardChecklist({ current }: { current: Measurement | null }) {
             }}>Remove</button>
           </div>
         </div>)}
-      </section>)}
+      </section>;
+      })}
       {!groups.length && <p>No requirements yet. Add the first check for this board.</p>}
       <div className="flex flex-wrap gap-2">
         <button className="btn" onClick={download}>Download HTML report</button>
         <button className="btn" aria-expanded={embed} onClick={() => setEmbed(!embed)}>Embed on a website</button>
         <button className="btn" onClick={() => {
           if (window.confirm('Start a new board checklist? Export this board first if you want to keep its review.')) {
-            change(() => newChecklist()); setEditor(null); setEmbed(false);
+            change(() => newChecklist()); setEditor(null); setEmbed(false); setFilter('');
           }
         }}>New checklist</button>
       </div>
       {embed && <div className="grid gap-2"><label>HTML snapshot<textarea className={field} rows={4} readOnly value={checklistHtml(board, false, date())} onFocus={e => e.target.select()} /></label>
-        <p>Paste this HTML into your site. Export again after changing the review.</p>
+        <p>This snapshot includes all categories. Paste the HTML into your site and export again after changing the review.</p>
         <div><button className="btn" onClick={async () => {
           try { await navigator.clipboard.writeText(checklistHtml(board, false, date())); setNotice('HTML copied.'); }
           catch { setNotice('Select the HTML snapshot and copy it manually.'); }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checklistHtml, newChecklist, outcome, readChecklist, summarize, type CheckItem, type Outcome } from './boardChecklist';
+import { categories, checklistHtml, expandChecklist, newChecklist, outcome, readChecklist, summarize, type CheckItem, type Outcome } from './boardChecklist';
 
 const manual = (status: Outcome): CheckItem => ({ id: 'm', category: 'Power', title: 'Rail check', note: '', kind: 'manual', status });
 const numeric: CheckItem = {
@@ -8,8 +8,15 @@ const numeric: CheckItem = {
 };
 
 describe('board design review', () => {
-  it('starts fresh with six pending checks and never passes an empty or excluded review', () => {
-    expect(summarize(newChecklist().items).counts.Pending).toBe(6);
+  it('starts with an unreviewed board and never passes an empty or excluded review', () => {
+    const { items } = newChecklist();
+    expect(new Set(items.map(item => item.id)).size).toBe(42);
+    expect(summarize(items).counts.Pending).toBe(42);
+    expect(categories).toHaveLength(6);
+    for (const category of categories) expect(items.filter(item => item.category === category)).toHaveLength(7);
+    const measurements = items.filter(item => item.kind === 'numeric');
+    expect(measurements).toHaveLength(15);
+    for (const item of measurements) expect(item.measurement).toMatchObject({ min: null, max: null, value: null, uncertainty: 0 });
     for (const items of [[], [manual('N/A')]]) expect(summarize(items).status).toBe('No applicable checks');
     expect(summarize([manual('Pass'), manual('N/A')]).status).toBe('Passed');
     expect(summarize([manual('Pass'), manual('Pending')]).status).toBe('Incomplete');
@@ -22,6 +29,30 @@ describe('board design review', () => {
     expect(readChecklist(JSON.stringify(board))).toEqual(board);
     expect(() => readChecklist(JSON.stringify({ ...board, items: [numeric, numeric] }))).toThrow();
     expect(() => readChecklist(JSON.stringify({ ...board, items: [{ ...numeric, measurement: {} }] }))).toThrow();
+  });
+
+  it('adds only new prompts to an existing review and keeps earlier changes', () => {
+    const legacy = { board: 'IO board', revision: 'A', items: [{ ...manual('Pass'), id: 'starter-0', note: 'Checked on bench' }, manual('Fail')] };
+    expect(readChecklist(JSON.stringify(legacy))).toEqual(legacy);
+    const upgraded = expandChecklist(legacy);
+    expect(upgraded.items).toHaveLength(38);
+    expect(upgraded.items.slice(0, 2)).toEqual(legacy.items);
+    expect(upgraded.items.some(item => item.id === 'starter-1')).toBe(false);
+    expect(expandChecklist(upgraded)).toBe(upgraded);
+    expect(readChecklist(JSON.stringify(upgraded))).toEqual(upgraded);
+  });
+
+  it('saves and exports partial checks and supports excluding a measurement', () => {
+    for (const [value, max] of [[null, 50], [48, null], [null, null]] as const) {
+      const item: CheckItem = { ...numeric, kind: 'numeric', measurement: { min: null, max, value, uncertainty: 3, unit: 'mV' } };
+      const board = { ...newChecklist(), items: [item] };
+      expect(outcome(item)).toBe('Pending');
+      expect(readChecklist(JSON.stringify(board))).toEqual(board);
+      const html = checklistHtml(board, false, 'today');
+      expect(html).toContain(max === null ? 'Project limits needed' : '≤ 50 mV');
+      expect(html).toContain(value === null ? 'Awaiting measurement (± 3 mV)' : '48 ± 3 mV');
+      expect(outcome({ ...item, excluded: true })).toBe('N/A');
+    }
   });
 
   it('exports the same results and escaped board data in standalone and embedded HTML', () => {

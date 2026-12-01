@@ -4,42 +4,114 @@ import { fmt } from './units';
 
 export const outcomes = ['Pending', 'Pass', 'Fail', 'N/A'] as const;
 export type Outcome = typeof outcomes[number];
-export type Measurement = { value: number; uncertainty: number; min: number | null; max: number | null; unit: string };
+export type Measurement = { value: number | null; uncertainty: number; min: number | null; max: number | null; unit: string };
 export type CheckItem = {
   id: string;
   category: string;
   title: string;
   note: string;
-} & ({ kind: 'manual'; status: Outcome } | { kind: 'numeric'; measurement: Measurement });
+} & ({ kind: 'manual'; status: Outcome } | { kind: 'numeric'; measurement: Measurement; excluded?: boolean });
 
 export interface BoardChecklist {
   board: string;
   revision: string;
   items: CheckItem[];
+  templateVersion?: 2;
 }
 
-const starterChecks = [
-  ['Power', 'Check rail voltage at the load under peak current.'],
-  ['Signal integrity', 'Check the timing margin on the fastest interface.'],
-  ['Thermal', 'Check the hottest component at the maximum design ambient.'],
-  ['Fabrication', 'Compare the smallest finished hole with the fabricator’s capability.'],
-  ['Assembly', 'Verify connector orientation against the mating part.'],
-  ['Release', 'Compare the final Gerber layers with the reviewed revision.'],
-];
-export const categories = starterChecks.map(([category]) => category);
+// The first row in each group keeps its original ID so existing reviews can adopt the additions.
+type Prompt = [id: string, title: string, unit?: string];
+const reviewPrompts: Record<string, Prompt[]> = {
+  Power: [
+    ['starter-0', 'Check rail voltage at the load under peak current.'],
+    ['power-ripple', 'Measure peak-to-peak supply ripple at the most sensitive load.', 'mV'],
+    ['power-inrush', 'Measure peak input current when the board powers up.', 'A'],
+    ['power-droop', 'Record the lowest rail voltage during a load step.', 'V'],
+    ['power-startup', 'Capture the startup sequence and check when reset releases relative to the rails.'],
+    ['power-return', 'Follow the highest-current supply and return paths through connectors, vias and copper necks.'],
+    ['power-off', 'Check for backfeeding when a cable stays connected while the board supply is off.'],
+  ],
+  'Signal integrity': [
+    ['starter-1', 'Check the timing margin on the fastest interface.'],
+    ['si-impedance', 'Compare the controlled trace impedance with the target range for this interface.', 'Ω'],
+    ['si-skew', 'Measure arrival-time skew between signals sampled together.', 'ps'],
+    ['si-overshoot', 'Measure the highest signal voltage at the receiver during a transition.', 'V'],
+    ['si-return', 'Follow the return path beneath critical nets, including layer changes and plane gaps.'],
+    ['si-pairs', 'Trace each differential lane from transmitter to receiver and verify its polarity and pin mapping.'],
+    ['si-termination', 'Check the termination value and placement against the actual driver, receiver and topology.'],
+  ],
+  Thermal: [
+    ['starter-2', 'Check the hottest component at the maximum design ambient.'],
+    ['thermal-junction', 'Estimate junction temperature for the device with the smallest thermal margin.', '°C'],
+    ['thermal-connector', 'Measure connector temperature rise above local ambient at sustained load.', '°C'],
+    ['thermal-surface', 'Measure the enclosure surface temperature after thermal soak.', '°C'],
+    ['thermal-path', 'Follow the heat path from the exposed pad through the PCB and into the surrounding air or chassis.'],
+    ['thermal-airflow', 'Repeat the thermal check with the board installed in its intended orientation and enclosure.'],
+    ['thermal-neighbors', 'Check whether nearby heat sources change the readings of sensors or temperature-sensitive parts.'],
+  ],
+  Fabrication: [
+    ['starter-3', 'Compare the smallest finished hole with the fabricator’s capability.'],
+    ['fab-track', 'Measure the narrowest routed copper feature in the manufacturing output.', 'mm'],
+    ['fab-gap', 'Measure the smallest copper gap between different nets.', 'mm'],
+    ['fab-edge', 'Measure the nearest copper feature to a routed edge or cutout.', 'mm'],
+    ['fab-stack', 'Match the exported layer order, copper weights and finished thickness to the stackup drawing.'],
+    ['fab-drill', 'Overlay the drill files on copper and check slots, tooling holes and plating assignments.'],
+    ['fab-outline', 'Inspect the exported outline for open contours, duplicate segments and missing cutouts.'],
+  ],
+  Assembly: [
+    ['starter-4', 'Verify connector orientation against the mating part.'],
+    ['assy-height', 'Measure the smallest vertical clearance between a fitted part and the enclosure.', 'mm'],
+    ['assy-probe', 'Measure the usable copper diameter on the smallest round test pad.', 'mm'],
+    ['assy-pins', 'Match pin one and polarity on the footprint, assembly drawing and actual component.'],
+    ['assy-paste', 'Inspect paste openings on exposed pads and fine-pitch parts with the assembler.'],
+    ['assy-bom', 'Cross-check fitted and unpopulated references between the BOM and placement file for this variant.'],
+    ['assy-access', 'Try the intended assembly sequence and verify access for fasteners, probes and programming cables.'],
+  ],
+  Release: [
+    ['starter-5', 'Compare the final Gerber layers with the reviewed revision.'],
+    ['release-open', 'Count unresolved review findings against the project release limit.', 'findings'],
+    ['release-erc', 'Review the electrical-rule results and record the reason for each accepted exception.'],
+    ['release-drc', 'Run layout-rule checks on the final revision and review any remaining violations.'],
+    ['release-netlist', 'Compare the routed connections with the approved schematic and resolve unexpected differences.'],
+    ['release-package', 'Open the delivery archive and verify that artwork, drill, BOM and placement files identify the same revision.'],
+    ['release-test', 'Record bring-up and acceptance-test results for the board revision and firmware build being released.'],
+  ],
+};
+
+export const categories = Object.keys(reviewPrompts);
+function templateItems(): CheckItem[] {
+  return Object.entries(reviewPrompts).flatMap(([category, prompts]) => prompts.map(([id, title, unit]): CheckItem => {
+    const base = { id, title, category, note: '' };
+    return unit === undefined ? { ...base, kind: 'manual', status: 'Pending' }
+      : { ...base, kind: 'numeric', measurement: { unit, value: null, uncertainty: 0, min: null, max: null } };
+  }));
+}
 
 export function newChecklist(): BoardChecklist {
-  return { board: '', revision: '', items: starterChecks.map(([category, title], index) => ({
-    id: 'starter-' + index, kind: 'manual', category, title, note: '', status: 'Pending',
-  })) };
+  return { board: '', revision: '', templateVersion: 2, items: templateItems() };
+}
+
+export function expandChecklist(board: BoardChecklist): BoardChecklist {
+  if (board.templateVersion === 2) return board;
+  const ids = new Set(board.items.map(item => item.id));
+  const additions = templateItems().filter(item => !item.id.startsWith('starter-') && !ids.has(item.id));
+  return { ...board, templateVersion: 2, items: [...board.items, ...additions] };
 }
 
 export function evaluate(m: Measurement) {
-  return checkRequirement(m.value, m.uncertainty, m.min, m.max);
+  return m.value === null ? null : checkRequirement(m.value, m.uncertainty, m.min, m.max);
+}
+
+export function validMeasurement(m: Measurement) {
+  const values = [m.value, m.min, m.max];
+  if (!values.every(x => x === null || Number.isFinite(x)) || !Number.isFinite(m.uncertainty) || m.uncertainty < 0) return false;
+  if (m.min !== null && m.max !== null && m.min > m.max) return false;
+  return m.value === null || (m.min === null && m.max === null) || !!evaluate(m);
 }
 
 export function outcome(item: CheckItem): Outcome {
   if (item.kind === 'manual') return item.status;
+  if (item.excluded) return 'N/A';
   const result = evaluate(item.measurement);
   return result ? (result.meets ? 'Pass' : 'Fail') : 'Pending';
 }
@@ -53,9 +125,11 @@ export function summarize(items: CheckItem[]) {
 
 export function measurementText(m: Measurement) {
   const unit = m.unit ? ' ' + m.unit : '';
-  const limit = m.min === null ? '≤ ' + m.max : m.max === null ? '≥ ' + m.min : m.min + ' to ' + m.max;
   const result = evaluate(m);
-  return `${m.value} ± ${m.uncertainty}${unit} · Allowed ${limit}${unit}` +
+  const reading = m.value === null ? 'Awaiting measurement' + (m.uncertainty ? ` (± ${m.uncertainty}${unit})` : '') : `${m.value} ± ${m.uncertainty}${unit}`;
+  const limit = m.min === null && m.max === null ? 'Project limits needed' :
+    'Allowed ' + (m.min === null ? '≤ ' + m.max : m.max === null ? '≥ ' + m.min : m.min + ' to ' + m.max) + unit;
+  return reading + ' · ' + limit +
     (result ? ` · Margin ${fmt(result.margin, 6)}${unit}` : '');
 }
 
@@ -82,8 +156,7 @@ function isCheckItem(input: unknown): input is CheckItem {
   if (item.kind === 'manual') return outcomes.includes(item.status as Outcome);
   if (item.kind !== 'numeric' || !item.measurement || typeof item.measurement.unit !== 'string') return false;
   const m = item.measurement;
-  return typeof m.value === 'number' && typeof m.uncertainty === 'number' &&
-    (m.min === null || typeof m.min === 'number') && (m.max === null || typeof m.max === 'number') && !!evaluate(m);
+  return (item.excluded === undefined || typeof item.excluded === 'boolean') && validMeasurement(m);
 }
 
 export function readChecklist(raw: string | null): BoardChecklist {
