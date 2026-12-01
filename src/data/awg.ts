@@ -1,13 +1,7 @@
 // American Wire Gauge (AWG) diameters, 0000 (4/0) … 40.
 //
-// Provenance
-// - ASTM B258 defines d(n) = 0.005 in × 92^((36 − n)/39), with 0000 → n = −3, 000 → −2,
-//   00 → −1, 0 → 0. Tabulated diameters are rounded to at most 4 significant figures and no
-//   finer than 0.0001 in for sizes up to 44 AWG (B258-02, as summarised by Wikipedia).
-//   In the 0000–40 range both rules give the same result: round to the nearest 0.0001 in.
-// - The displayed diameters are generated from the defining formula.
-//
-// Ampacity: deliberately NOT tabulated. See AMPACITY_NOTES.
+// Diameters follow the geometric progression in NBS Handbook 100.
+// Reference Charts rounds the nominal diameter to 0.0001 inch before deriving the other columns.
 
 import type { DataSource } from './source';
 
@@ -18,7 +12,7 @@ export interface AwgSize {
   name: string;
   /** Gauge index n used in the formula: 0000 = −3, 000 = −2, 00 = −1, 0 = 0, 1 = 1, … */
   n: number;
-  /** Nominal diameter, inches (ASTM B258 / NBS HB100 table value). */
+  /** Computed nominal diameter in inches, rounded for the reference chart. */
   inch: number;
   /** Nominal diameter, mm (inch × 25.4). */
   mm: number;
@@ -40,12 +34,12 @@ export const AWG: readonly AwgSize[] = Array.from({ length: 44 }, (_, i) => {
   return { name: awgName(n), n, inch, mm, cmil: mils * mils, mm2: (Math.PI / 4) * mm * mm };
 });
 
-/** Exact ASTM B258 defining formula (unrounded), inches. */
+/** AWG diameter in inches before display rounding. */
 export function awgDiameterInch(n: number): number {
   return 0.005 * Math.pow(92, (36 - n) / 39);
 }
 
-/** Formula value rounded as tabulated in B258 for 0000–44 AWG (nearest 0.0001 in). */
+/** Diameter used by this chart, rounded to the nearest 0.0001 inch. */
 export function awgDiameterInchRounded(n: number): number {
   return Math.round(awgDiameterInch(n) * 10000) / 10000;
 }
@@ -64,58 +58,12 @@ export function copperOhmPerMetre(size: AwgSize, tC = 20): number {
   return (IACS_RESISTIVITY_20C_OHM_MM2_PER_M / size.mm2) * (1 + IACS_ALPHA_20C * (tC - 20));
 }
 
-/**
- * Why there is no ampacity table here. These conventions exist, with this provenance:
- *
- * 1. NEC (NFPA 70) Table 310.16 (numbered 310.15(B)(16) in the 2011–2017 editions): allowable
- *    ampacity of insulated building wire, not more than three current-carrying conductors in
- *    raceway, cable or earth, 30 °C ambient, with 60 / 75 / 90 °C insulation columns. It is
- *    authoritative for premises wiring only, is copyrighted by NFPA, and its values have
- *    changed between editions. Example: the 2002 edition lists 14 AWG Cu at 20 / 20 / 25 A,
- *    and the 2014 edition (as quoted by Wikipedia) lists 15 / 20 / 25 A. It is further limited
- *    by NEC 240.4(D) for 14–10 AWG. It does not apply to wire inside equipment or on a PCB.
- * 2. "Chassis wiring" and "power transmission" columns (PowerStream's AWG table, which is
- *    copied widely). PowerStream attributes them to the "Handbook of Electronic Tables and
- *    Formulas for American Wire Gauge". It says power transmission uses the "700 circular mils
- *    per amp rule" ("very very conservative") and that chassis wiring is for a single wire in
- *    air, not bundled. Wikipedia cites small-gauge chassis ratings to "Reference Data for
- *    Engineers" 7th ed., Table 11. Neither column states a temperature rise or a test basis,
- *    so they are not included.
- * 3. MIL-W-5088 / SAE AS50881 (aerospace wiring) curves, which depend on bundle size, altitude
- *    and insulation rating. They are too condition-dependent for one table.
- *
- * Recommended approach: compute conductor resistance from the diameter and IACS constants
- * above, then get the temperature rise from a heat balance, ΔT = I²R′ / (h·π·D_outer) per
- * unit length, where h is a user-chosen heat transfer coefficient. Or have the user state the
- * limit as a current density or a voltage drop and compute directly. Premises wiring must use
- * the edition of the NEC (or local code) that applies.
- */
-export const AMPACITY_NOTES = 'No ampacity table: see the comment on AMPACITY_NOTES in src/data/awg.ts for provenance and the recommended formula approach.';
+export const AMPACITY_NOTES = 'Allowable current depends on the insulation, installation and permitted temperature rise.';
 
 export const SOURCES: readonly DataSource[] = [
   {
-    title: 'NBS Handbook 100, Copper Wire Tables (1966), Table 5 and Appendix',
-    url: 'https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook100.pdf',
-    note: 'Primary. AWG 0000–40 diameters in mils at 20 °C; IACS 1/58 Ω·mm²/m, 10.371 Ω·cmil/ft, α20 = 0.00393.',
-  },
-  {
-    title: 'ASTM B258 Standard Specification for Standard Nominal Diameters and Cross-Sectional Areas of AWG Sizes',
-    url: 'https://store.astm.org/b0258-18r26.html',
-    note: 'Defining standard (paywalled). Formula and rounding rule as summarised by Wikipedia.',
-  },
-  {
-    title: 'Wikipedia: American wire gauge',
-    url: 'https://en.wikipedia.org/wiki/American_wire_gauge',
-    note: 'Formula, B258-02 rounding rule (≤4 significant figures, 0.0001 in resolution through 44 AWG), table cross-check, ampacity provenance.',
-  },
-  {
-    title: 'PowerStream: American Wire Gauge table and AWG electrical current load limits',
-    url: 'https://www.powerstream.com/Wire_Size.htm',
-    note: 'Origin of the widely copied "chassis wiring" / "power transmission" columns; states the 700 cmil/A rule. Not used for data.',
-  },
-  {
-    title: 'Thomas & Betts / Ocal reprint of NEC 2002 Table 310.16',
-    url: 'https://media.distributordatasolutions.com/ThomasAndBetts/v2/part2/files/File_7437_emAlbumalbumsOcal20(USA)oc_1_g_nec31016pdfClickHerea.pdf',
-    note: 'Shows that NEC ampacity values depend on the edition (e.g. 14 AWG 60 °C = 20 A in 2002 vs 15 A later).',
+    title: 'National Bureau of Standards, Copper Wire Tables, Handbook 100',
+    url: 'https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook100.pdf#page=12',
+    note: 'Gauge diameter progression and reference properties of annealed copper.',
   },
 ];

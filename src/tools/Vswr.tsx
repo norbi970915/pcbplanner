@@ -405,9 +405,7 @@ export function Method() {
     <>
       <h2>Reflection coefficient and standing waves</h2>
       <p>
-        A load <i>Z</i>
-        <sub>L</sub> on a line of characteristic impedance <i>Z</i>
-        <sub>0</sub> reflects part of the incident wave. The reflection coefficient and the voltage standing-wave ratio are (Pozar §2.3):
+        Enter a complex load and a real line impedance to find Γ. Its magnitude sets the depth of the standing wave. Its phase locates the load on the Smith chart.
       </p>
       <div className="eq">
         <span className="no">(1)</span>Γ = (<i>Z</i>
@@ -442,12 +440,7 @@ export function Method() {
       </p>
       <h2>Mismatch between a source and a load</h2>
       <p>
-        When the source is also mismatched (reflection coefficient Γ<sub>s</sub>), the re-reflected wave adds to the incident one with a phase that is usually unknown. The power the load
-        receives from a source with available power <i>P</i>
-        <sub>avs</sub> is the transducer gain of a perfect through connection (Pozar §12.1 with <i>S</i>
-        <sub>21</sub> = 1, <i>S</i>
-        <sub>11</sub> = <i>S</i>
-        <sub>22</sub> = 0):
+        A reflected wave can travel back to the source and return to the load. The fraction of available source power delivered to the load depends on the phase of that return. The calculator evaluates the two limiting phases when only the reflection magnitudes are known.
       </p>
       <div className="eq">
         <span className="no">(4)</span>
@@ -469,21 +462,19 @@ export function Method() {
       </p>
       <h2>Cascaded VSWR</h2>
       <p>
-        A lossless two-port, such as an impedance step or a connector, maps the reflection coefficient behind it onto its input by a bilinear transformation that keeps the unit circle (Pozar
-        §2.4, §4.3). With the phase between the two mismatches unknown, the input reflection coefficient lies between
+        Enter the two individual standing-wave ratios. The cascade calculation converts each to a reflection magnitude and evaluates the alignments that give the smallest and largest combined reflection for a lossless connection. Number the larger magnitude first in the expression below.
       </p>
       <div className="eq">
         <span className="no">(6)</span>(|Γ<sub>1</sub>| − |Γ<sub>2</sub>|) / (1 − |Γ<sub>1</sub>||Γ<sub>2</sub>|) and (|Γ<sub>1</sub>| + |Γ<sub>2</sub>|) / (1 + |Γ<sub>1</sub>||Γ<sub>2</sub>|)
       </div>
       <p>
-        which in VSWR is exactly VSWR<sub>high</sub> / VSWR<sub>low</sub> to VSWR<sub>1</sub> · VSWR<sub>2</sub>. The tests check this against a phase sweep of a load behind an impedance
+        Expressed as standing-wave ratios, the limits are VSWR<sub>high</sub> / VSWR<sub>low</sub> to VSWR<sub>1</sub> · VSWR<sub>2</sub>. The tests check this against a phase sweep of a load behind an impedance
         step. Loss between the two discontinuities narrows the range; further discontinuities widen it, by the same product rule.
       </p>
       <h2>References</h2>
       <ol>
         <li>
-          D. M. Pozar, <i>Microwave Engineering</i>, 4th ed., Wiley, 2012: §2.3 (terminated lossless line, Γ, SWR, return loss), §2.4 (Smith chart), §2.6 (generator and load
-          mismatches), §4.3 (scattering matrix) and §12.1 (two-port power gains).
+          D. M. Pozar, <i>Microwave Engineering</i>, 4th ed., Wiley. Background on reflections and power transfer. See also <a href="https://web.mit.edu/6.013_book/www/chapter14/14.html">MIT, Electromagnetic Fields and Energy, chapter 14</a>.
         </li>
       </ol>
       <Sources items={SOURCES} />

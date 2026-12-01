@@ -65,14 +65,14 @@ export function traceWidth(i: TraceInput) {
   };
 }
 
-/** Notes when inputs fall outside the range the IPC-2221 charts cover. */
+/** Advisories for inputs where a board-specific thermal check is particularly important. */
 export function ipc2221Warnings(i: TraceInput, widthMil: number): string[] {
   const w: string[] = [];
   const oz = i.thicknessMm / (1.378 * MM_PER_MIL);
-  if (i.currentA > 35) w.push('Current is above 35 A, beyond the IPC-2221 chart data.');
-  if (widthMil > 400) w.push('Width is over 400 mil (10.2 mm), outside the charts — a pour or plane is usually better.');
-  if (i.dTC < 10 || i.dTC > 100) w.push('Temperature rise outside 10–100 °C; the curve fit is extrapolated.');
-  if (oz < 0.5 || oz > 3) w.push('Copper weight outside the 0.5–3 oz range of the charts.');
+  if (i.currentA > 35) w.push('Current exceeds 35 A. Check heat sinking and current distribution along the full route.');
+  if (widthMil > 400) w.push('Width exceeds 400 mil. Check whether the copper tapers or necks down near the terminals.');
+  if (i.dTC < 10 || i.dTC > 100) w.push('The requested rise is outside the 10–100 °C range used for this calculator’s advisory. Check the estimate against data for your board.');
+  if (oz < 0.5 || oz > 3) w.push('Copper weight falls outside the 0.5–3 oz range used for this calculator’s advisory. Confirm finished thickness with the fabricator.');
   if (i.ambientC + i.dTC > 105) w.push('Conductor temperature above 105 °C — check the laminate Tg and nearby parts.');
   return w;
 }

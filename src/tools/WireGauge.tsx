@@ -100,8 +100,7 @@ export function Method() {
         <i>d</i> = 0.005 in · 92<sup>(36 − n)/39</sup>
       </div>
       <p>
-        This is the definition of the American Wire Gauge in ASTM B258. Gauge 0000 is n = −3, 000 is −2, 00 is −1 and 0 is 0. Resistance uses ρ = 1.7241 µΩ·cm and α = 0.00393 /°C for
-        annealed copper (IEC 60028), and 2.8264 µΩ·cm and α = 0.00403 /°C for aluminium (IEC 60889). The voltage drop counts both conductors when the return path is a wire.
+        Starting at 0.005 inch for gauge 36, each step towards a thicker wire multiplies diameter by the 39th root of 92. For 1/0 through 4/0, use indices 0 through −3. The calculator uses the unrounded diameter to find the cross-section, then scales resistance by the selected material, temperature and conductor length. Selecting a wired return doubles the electrical length.
       </p>
       <p>The linear resistance correction is an approximation around 20 °C. Inputs that predict nonpositive resistivity are rejected; this is not a cryogenic material model. For copper at low temperatures, use <a href="https://www.nist.gov/publications/properties-copper-and-copper-alloys-cryogenic-temperatures" target="_blank" rel="noreferrer">NIST's temperature-specific material data</a>.</p>
       <div className="eq">
@@ -111,14 +110,13 @@ export function Method() {
         <sup>1.5</sup>
       </div>
       <p>
-        Preece's equation (1884) gives the current that eventually melts a bare wire in still air. <i>K</i> is 10244 for copper and 7585 for aluminium, with <i>d</i> in inches. It is not a
-        safe operating current. Size cables by their insulation temperature rating and the applicable wiring code.
+        The separate Preece estimate uses bare-wire diameter in inches. K is 10,244 for copper and 7,585 for aluminium. It estimates steady fusing current in free air. The voltage-drop calculation and gauge selection use resistance. Check the insulation, installation and allowable current separately.
       </p>
       <h2>References</h2>
       <ol>
-        <li>ASTM B258, Standard Specification for Standard Nominal Diameters and Cross-Sectional Areas of AWG Sizes of Solid Round Wires.</li>
+        <li><a href="https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook100.pdf#page=12">National Bureau of Standards, Copper Wire Tables, Handbook 100</a>, gauge progression and copper resistance.</li>
         <li>IEC 60028, International standard of resistance for copper.</li>
-        <li>W. H. Preece, “On the Heating Effects of Electric Currents,” Proc. Royal Society, 1884.</li>
+        <li><a href="https://hallaweb.jlab.org/tech/Detectors/public_html/hall_a/miscellaneous_info/Fusing_Currents_Melting_Temperature_Copper_Aluminum_Magnet_Wire_R2.011609.pdf">HM Wire International, Fusing Currents – Melting Temperature</a>, inch-based coefficients for the Preece estimate.</li>
       </ol>
     </>
   );

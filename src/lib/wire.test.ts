@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { awgAreaMm2, awgDiameterMm, minimumGauge, preeceFusing, resistancePerM, voltageDrop } from './wire';
 
-describe('AWG (ASTM B258 formula)', () => {
-  // Reference diameters: ASTM B258 / widely published AWG tables (inches): 10 → 0.1019, 24 → 0.0201, 36 → 0.0050, 0000 → 0.4600
-  it.each([
-    [10, 0.1019],
-    [24, 0.0201],
-    [36, 0.005],
-    [-3, 0.46],
-  ])('AWG %s ≈ %s in', (n, inch) => {
-    expect(awgDiameterMm(n) / 25.4).toBeCloseTo(inch, 4);
+describe('AWG diameter progression', () => {
+  it('connects the two defining diameters in 39 equal steps', () => {
+    expect(awgDiameterMm(36)).toBeCloseTo(0.005 * 25.4, 12);
+    expect(awgDiameterMm(-3)).toBeCloseTo(0.46 * 25.4, 12);
+    for (let n = -3; n < 40; n++) {
+      expect(awgDiameterMm(n) / awgDiameterMm(n + 1)).toBeCloseTo(92 ** (1 / 39), 12);
+    }
   });
   it('AWG 24 copper ≈ 84.2 Ω/km at 20 °C', () => {
     expect(resistancePerM(awgAreaMm2(24), 'copper', 20) * 1000).toBeCloseTo(84.2, 0);

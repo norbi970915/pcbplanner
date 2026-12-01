@@ -528,8 +528,7 @@ export function Method() {
     <>
       <h2>How the impedance is calculated</h2>
       <p>
-        Closed-form formulas such as IPC-2141 are fits to a limited set of geometries. They lose accuracy for thin dielectrics, coated or trapezoidal traces and coupled pairs. This
-        calculator solves the electrostatic field of the actual cross-section instead.
+        The inputs define a cross-section through the track, dielectric and reference conductors. The field solver uses that geometry to estimate the charge on the conductors for an applied voltage.
       </p>
       <p>
         The cross-section is divided into a graded rectangular mesh, finest at conductor edges and dielectric interfaces. The solver then computes the Laplace equation ∇·(ε∇φ) = 0 with

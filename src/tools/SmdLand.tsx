@@ -104,16 +104,15 @@ function LandDrawing({ outer, gap, width, bodyLength, bodyWidth, courtyardLength
 export function Method() {
   return <>
     <h2>How the land is calculated</h2>
-    <p>This is a first-pass, two-terminal chip geometry using the Z/G/X land dimensions described by IPC-7351 and IPC-7352. It is not an IPC-certified footprint or a substitute for an exact part's recommended pattern. Enter minimum and maximum body length L and width W, and each end termination length T from the same datasheet.</p>
-    <p>The estimated inner termination spacing ranges from Smin = Lmin − 2Tmax to Smax = Lmax − 2Tmin. Independent component limits are combined conservatively. With fabrication allowance F, placement allowance P, and chosen toe, heel and side extensions JT, JH and JS:</p>
+    <p>Read the shortest and longest body, body width and end termination from the same component drawing. The preview places two rectangular pads under a centred part. Toe, heel and side extensions are the joint dimensions you choose with your assembler.</p>
+    <p>Subtract twice the longest termination from the shortest body to estimate the smallest inner spacing. Reverse the extremes for the largest spacing. The three expressions below combine each dimensional spread with the entered fabrication and placement allowances. Z spans the outer pad edges, G is the gap between pads, and X is the width of one pad.</p>
     <div className="eq">Z = Lmin + 2JT + √[(Lmax − Lmin)² + F² + P²]</div>
     <div className="eq">G = Smax − 2JH − √[(Smax − Smin)² + F² + P²]</div>
     <div className="eq">X = Wmin + 2JS + √[(Wmax − Wmin)² + F² + P²]</div>
-    <p>Each copper pad is (Z − G)/2 long and X wide, with centre pitch (Z + G)/2. The courtyard encloses whichever is larger, the maximum body or copper envelope, with the entered excess on each side. Solder-mask openings expand each pad by the entered amount. Paste starts at 1:1 copper; the assembly process may require a different stencil aperture.</p>
-    <p>These root-sum-square allowances are design assumptions, not universal factory capabilities or joint goals. MLCC stress, tombstoning, solder volume, hand versus reflow assembly, and high-frequency pad discontinuities can change the pattern. Prefer the component manufacturer's recommended land and the assembler's stencil rules when available.</p>
+    <p>Subtract G from Z and divide by two to obtain a pad length. The courtyard starts at the larger of the body and copper envelopes. The mask opening grows by the allowance on each edge. The starting paste aperture has the copper pad dimensions. Check the resulting pattern against the part drawing, stencil process and board shop capabilities.</p>
     <Sources items={[
-      { title: 'IPC-7351, Generic Requirements for Surface Mount Design and Land Pattern Standard', note: 'Component geometry, mounting conditions, tolerances and solder joints.', url: 'https://www.ipc.org/TOC/IPC-7351.pdf' },
-      { title: 'IPC-7352 (2023), Generic Guideline for Land Pattern Design', note: 'Component tolerancing, solder-joint analysis and courtyard determination.', url: 'https://www.ipc.org/TOC/IPC-7352-TOC.pdf' },
+      { title: 'IPC-7351, Generic Requirements for Surface Mount Design and Land Pattern Standard', note: 'Standard listed for further reading. The link opens its contents.', url: 'https://www.ipc.org/TOC/IPC-7351.pdf' },
+      { title: 'IPC-7352 (2023), Generic Guideline for Land Pattern Design', note: 'Guideline listed for further reading. The link opens its contents.', url: 'https://www.ipc.org/TOC/IPC-7352-TOC.pdf' },
       { title: 'Murata, MLCC mounting methods', note: 'Land symmetry and solder volume affect mounting reliability.', url: 'https://article.murata.com/en-eu/article/basics-of-capacitors-6' },
     ]} />
   </>;

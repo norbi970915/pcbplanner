@@ -56,16 +56,11 @@ export const SOURCES: readonly DataSource[] = [
   {
     title: 'D. G. Brooks with J. Adam, "Trace Currents and Temperatures Revisited", UltraCAD Design, April 2015 (ed. 7/20/15)',
     url: 'https://www.mathscinotes.com/wp-content/uploads/2016/06/pcbtempr.pdf',
-    note: 'Eq. 3-2, Table 3-1, Appendix 6, Figs. 3-4 to 3-6 (fit vs IPC-2152 data). Mirror of the paper originally hosted at ultracad.com.',
-  },
-  {
-    title: 'D. Brooks, J. Adam, "PCB Trace and Via Currents and Temperatures: The Complete Analysis" (book, 2nd ed.)',
-    url: 'https://books.google.com/books/about/PCB_Trace_and_Via_Currents_and_Temperatu.html?id=w6bTDAEACAAJ',
-    note: 'Book-length treatment by the same authors. Not used for coefficients.',
+    note: 'Equation 3-2 supplies the external-trace regression. Width and finished thickness are entered in mils.',
   },
   {
     title: 'IPC-2152 Standard for Determining Current Carrying Capacity in Printed Board Design (2009)',
     url: 'https://www.electronics.org/TOC/IPC-2152.pdf',
-    note: 'The underlying data (copyrighted charts). Not reproduced.',
+    note: 'Publisher’s contents page for the underlying measurement standard.',
   },
 ];

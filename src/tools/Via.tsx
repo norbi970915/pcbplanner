@@ -67,7 +67,7 @@ export default function Via() {
             <Result label="Array DC resistance (equal sharing)" value={si(r.resistance / count, 'Ω')} />
             <Result label="Array voltage drop at target current" value={si(p.target * r.resistance / count, 'V')} />
           </tbody></table>
-          <p className="px-2.5 py-2 text-faint">First-pass estimate for identical vias sharing current equally. The IPC-2221 trace equation is applied to the barrel; this is not an IPC-2152 via rating or an IPC-prescribed via count. Verify plating, pad connections and current sharing in the actual layout.</p>
+          <p className="px-2.5 py-2 text-faint">This estimate divides the load equally between identical barrels. The trace model supplies the comparison currents. Check the finished plating, connections and heat removal before choosing a via count.</p>
         </> : <p className="px-2.5 py-2 text-muted">Enter a target current in Properties to see a starting via count for this geometry.</p>}
       </Panel>}
       {r && (
@@ -75,7 +75,7 @@ export default function Via() {
           <Panel title="Current and Resistance">
             <table className="tbl">
               <tbody>
-                <Result label="Current capacity (IPC-2221, external k)" value={fmt(r.currentExt, 4)} unit="A" strong sub={`internal k: ${fmt(r.currentInt, 4)} A`} />
+                <Result label="Barrel current estimate (external k)" value={fmt(r.currentExt, 4)} unit="A" strong sub={`internal k: ${fmt(r.currentInt, 4)} A`} />
                 <Result label="Barrel cross-section" value={fmt(r.areaMm2, 4)} unit="mm²" sub={`${fmt(r.areaMil2, 4)} mil²`} />
                 <Result label="DC resistance" value={si(r.resistance, 'Ω')} sub={`at ${fmt(p.amb + p.dT, 4)} °C`} />
                 <Result label="Voltage drop at capacity" value={si(r.voltageDropAtCurrent, 'V')} />
@@ -108,11 +108,9 @@ export function Method() {
     <>
       <h2>Formulas</h2>
       <p>
-        The barrel is a copper tube with inner diameter <i>d</i> (finished hole) and outer diameter <i>d</i> + 2<i>t</i>
-        <sub>plating</sub>. Its cross-section goes into the IPC-2221 current formula with the external-layer constant, which is common practice. The internal constant is shown as a
-        lower comparison estimate. Neither coefficient is a via-specific current rating.
+        Subtract the finished-hole area from the plated outer circle to get the copper cross-section. The calculator puts that area, in square mils, into the same empirical model as Trace Width. At the selected temperature rise the external coefficient gives twice the current of the internal coefficient.
       </p>
-      <p>For a target current, the first-pass count is ceil(target current / estimated current per via), using the lower internal-layer constant for the starting suggestion. It assumes equal sharing between identical vias. The external-layer count is shown for comparison. Via connections, nearby copper and heating need checking in the finished layout.</p>
+      <p>For the starting count, divide target current by the lower estimate and round up to a whole via. The second count shows what changes with the higher coefficient. Both calculations assume equal sharing. Copper distribution and local heating determine how well that assumption holds.</p>
       <p>The parasitic capacitance and inductance of a through via follow H. Johnson (dimensions in inches):</p>
       <div className="eq">
         <span className="no">(1)</span>

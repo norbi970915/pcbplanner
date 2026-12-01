@@ -96,7 +96,7 @@ export default function ReferenceCharts() {
         </Panel>
       )}
       {chart === 'awg' && (
-        <Panel title="AWG Solid Copper Wire (ASTM B258 / NBS Handbook 100)">
+        <Panel title="AWG solid copper wire">
           <div className="max-h-[70vh] overflow-y-auto">
             <table className="tbl">
               <thead className="sticky top-0">
@@ -124,7 +124,7 @@ export default function ReferenceCharts() {
             </table>
           </div>
           <p className="px-2.5 py-1.5 text-faint">
-            The wire gauge calculator uses these dimensions to estimate resistance, voltage drop and fusing current.
+            The Wire Gauge calculator uses the unrounded gauge diameter for cable voltage drop.
           </p>
         </Panel>
       )}
@@ -138,6 +138,7 @@ export function Method() {
       <h2>Drill sizes</h2>
       <p>Fractional drill sizes use increments of 1/64 inch through 1/2 inch. Metric drill sizes use 0.1 mm increments from 0.2 to 6.5 mm. Check available diameters with your fabricator.</p>
       <h2>AWG wire</h2>
+      <p>Each row starts with a gauge number. We calculate its nominal diameter and round to the nearest 0.0001 inch before calculating area and resistance. The resistance column assumes solid annealed copper at 20 °C. Installation and insulation determine the allowable current.</p>
       <Sources items={AWG_SOURCES} />
     </>
   );

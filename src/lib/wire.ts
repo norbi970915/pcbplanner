@@ -17,7 +17,7 @@ export const GAUGES: { label: string; n: number }[] = [
   ...Array.from({ length: 40 }, (_, i) => ({ label: String(i + 1), n: i + 1 })),
 ];
 
-/** ASTM B258 diameter: d = 0.005 in · 92^((36 − n)/39). Returns mm. */
+/** AWG diameter (NBS Handbook 100): d = 0.005 in · 92^((36 − n)/39). Returns mm. */
 export const awgDiameterMm = (n: number) => 0.005 * Math.pow(92, (36 - n) / 39) * 25.4;
 export const awgAreaMm2 = (n: number) => (Math.PI / 4) * awgDiameterMm(n) ** 2;
 

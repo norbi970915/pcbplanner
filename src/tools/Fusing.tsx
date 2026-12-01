@@ -25,14 +25,14 @@ export default function Fusing() {
   return (
     <ToolPage
       title="Fusing Current"
-      description="Current that melts a copper trace within a given time (Onderdonk's equation). For fault, inrush and surge analysis."
+      description="Estimate the constant pulse current that heats a copper trace to its melting temperature for the width, thickness and duration you enter."
       onReset={reset}
       properties={properties}
       status={ok ? `Fusing current ${fmt(i, 4)} A in ${si(p.sec, 's', 3)}` : 'Check the inputs'}
       method={<Method />}
     >
       <Notes items={[
-        ...(p.sec > 10 ? ['Beyond about 10 s heat flows into the board, so a real trace survives more current than this. That is conservative for checking that a trace survives a fault, but a trace meant to open takes longer than predicted. Use the trace-width tool for steady-state current.'] : []),
+        'The estimate assumes that heat stays in the copper during the pulse. Longer pulses give heat more time to flow into pads, planes and laminate.',
         'A PCB trace is not a rated protective device. Where overcurrent protection is required, use a rated fuse.',
       ]} />
       <Panel title="Results">
@@ -65,7 +65,7 @@ export default function Fusing() {
 export function Method() {
   return (
     <>
-      <h2>Onderdonk's equation</h2>
+      <h2>Copper pulse heating</h2>
       <div className="eq">
         <span className="no">(1)</span>
         <i>I</i> = <i>A</i> · √( log<sub>10</sub>( (<i>T</i>
@@ -74,13 +74,11 @@ export function Method() {
         <sub>a</sub>) + 1 ) / (33 <i>t</i>) )
       </div>
       <p>
-        <i>A</i> is the cross-section in circular mils, <i>T</i>
-        <sub>m</sub> the melting point of copper (1084.6 °C), <i>T</i>
-        <sub>a</sub> the starting temperature and <i>t</i> the pulse duration in seconds. The model puts all resistive heating into the copper until it reaches its melting temperature. On a board, neighbouring copper and laminate can carry heat away. An estimated time to melting does not predict when a fault will clear. Use the specified protective device when checking an overcurrent requirement.
+        Multiply width by finished copper thickness to obtain area, then convert that area to circular mils for A. The calculation uses the starting temperature Ta, a copper melting temperature Tm of 1084.62 °C and the entered time t in seconds. Each row repeats the same calculation at a different duration. At a fixed starting temperature, four times the duration gives half the estimated current.
       </p>
       <h2>References</h2>
       <ol>
-        <li>I. M. Onderdonk, as cited in E. R. Stauffacher, “Short-time Current Carrying Capacity of Copper Wire,” General Cable Corporation, 1928.</li>
+        <li>Onderdonk’s adiabatic copper model. For experimental work on board traces, see <a href="https://www.ultracad.com/articles/reprints/codreanu.pdf">New Methods of Testing PCB Traces Capacity and Fusing</a>.</li>
       </ol>
     </>
   );

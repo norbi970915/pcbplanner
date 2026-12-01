@@ -226,11 +226,11 @@ export const TOOLS: ToolDef[] = [
   },
   {
     path: '/trace-width',
-    metaDescription: 'PCB trace width for a current to IPC-2221 or IPC-2152, the current a trace can carry or its temperature rise, with resistance, voltage drop and power loss.',
+    metaDescription: 'Estimate trace width, current or temperature rise with the IPC-2221 model or Brooks–Adam external-trace fit. Calculate resistance, voltage drop and power loss.',
     title: 'Trace Width, Current & Temperature Rise',
     nav: 'Trace width / current',
     group: 'Power & conductors',
-    summary: 'IPC-2221: width for a current, current for a width, or temperature rise of a trace, with resistance, voltage drop and loss.',
+    summary: 'Estimate trace width, current or temperature rise, plus resistance, voltage drop and loss.',
     component: lazyPage(() => import('./TraceWidth')),
   },
   {
@@ -257,7 +257,7 @@ export const TOOLS: ToolDef[] = [
     seoTitle: 'PCB Trace Fusing Current Calculator',
     nav: 'Fusing current',
     group: 'Power & conductors',
-    summary: 'Current that melts a trace in a given time (Onderdonk), for fault and surge analysis.',
+    summary: 'Estimate the pulse current needed to heat a copper trace to melting for a specified duration.',
     component: lazyPage(() => import('./Fusing')),
   },
   {

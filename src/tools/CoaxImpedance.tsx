@@ -260,8 +260,7 @@ export function Method() {
     <>
       <h2>Concentric line</h2>
       <p>
-        For a centre conductor of diameter <i>d</i> inside a shield of inner diameter <i>D</i>, filled with a dielectric of relative permittivity ε<sub>r</sub> (μ<sub>r</sub> = 1), the
-        line constants per metre are (Pozar §2.2, Table 2.1):
+        Use the shield’s inside diameter D and the centre conductor diameter d. For a centred wire the ratio D/d sets the magnetic and electric fields between the conductors. The calculator obtains impedance from inductance and capacitance per metre, assuming a uniform, nonmagnetic dielectric.
       </p>
       <div className="eq">
         <span className="no">(1)</span>
@@ -299,7 +298,7 @@ export function Method() {
         solution of the same geometry.
       </p>
       <h2>Highest usable frequency</h2>
-      <p>The first higher-order mode of a coaxial line is TE11. Pozar (§3.5) gives the approximate cutoff wavenumber <i>k</i><sub>c</sub> ≈ 2/(<i>a</i> + <i>b</i>) for radii <i>a</i> and <i>b</i>, so</p>
+      <p>The cutoff estimate uses the average of D and d and the wave speed in the dielectric. This approximates the onset of the TE11 mode in concentric coax.</p>
       <div className="eq">
         <span className="no">(4)</span>
         <i>f</i>
@@ -307,7 +306,7 @@ export function Method() {
       </div>
       <p>Above this frequency the line can carry TE11 as well as TEM, and connectors and bends convert energy between them. The value shown with an offset is the concentric approximation.</p>
       <h2>Attenuation</h2>
-      <p>For smooth conductors of conductivity σ, Pozar (§2.7, attenuation of a coaxial line) gives the conductor loss, and the dielectric loss of any TEM line filled with one dielectric is (§3.1):</p>
+      <p>The loss estimate has two contributions. Surface resistance and the diameters set conductor loss. Dielectric loss depends on the entered loss tangent, permittivity and frequency.</p>
       <div className="eq">
         <span className="no">(5)</span>α<sub>c</sub> = <i>R</i>
         <sub>s</sub> (2/<i>d</i> + 2/<i>D</i>) / (2η ln(<i>D</i>/<i>d</i>)) Np/m, <i>R</i>
@@ -330,8 +329,7 @@ export function Method() {
       <h2>References</h2>
       <ol>
         <li>
-          D. M. Pozar, <i>Microwave Engineering</i>, 4th ed., Wiley, 2012: §2.2 and Table 2.1 (coaxial line parameters), §2.7 (attenuation of a coaxial line), §3.1 (dielectric loss of
-          TEM lines) and §3.5 (coaxial line, higher-order modes).
+          D. M. Pozar, <i>Microwave Engineering</i>, 4th ed., Wiley. Background on coaxial propagation, attenuation and higher modes.
         </li>
       </ol>
       <Sources items={SOURCES} />

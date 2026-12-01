@@ -315,7 +315,7 @@ function TransformerView({ p, lk, n, cheb, gm, r, L, unit }: { p: Params; lk: Li
           <tbody>
             <Result label="Bandwidth from the exact cascade" value={bwText(exact.bandwidth)} sub={exact.bandwidth < 2 ? `${si(exact.lo * p.f, 'Hz', 4)} – ${si((2 - exact.lo) * p.f, 'Hz', 4)}` : 'never exceeds Γm'} />
             <Result
-              label={n === 1 ? 'Bandwidth, Pozar §5.4 (exact for TEM)' : cheb ? 'Bandwidth, 2 − 4θm/π (Pozar §5.7)' : 'Bandwidth, binomial formula (Pozar §5.6)'}
+              label={n === 1 ? 'Bandwidth, lossless single section' : cheb ? 'Bandwidth, Chebyshev estimate' : 'Bandwidth, binomial estimate'}
               value={bwText(r.formulaBw)}
               sub={r.thetaM !== undefined ? `θm = ${fmt((r.thetaM * 180) / Math.PI, 4)}°` : n === 1 ? undefined : 'small-reflection approximation'}
             />
@@ -582,7 +582,12 @@ const SOURCES: DataSource[] = [
   {
     title: 'D. M. Pozar, Microwave Engineering, 4th ed., Wiley, 2012',
     url: 'https://openlibrary.org/isbn/9780470631553',
-    note: '§2.3 (input impedance of a terminated line, open and short stubs), §5.2 (single-stub shunt tuning), §5.4 (quarter-wave transformer and its bandwidth), §5.5 (theory of small reflections), §5.6 (binomial) and §5.7 (Chebyshev multisection transformers).',
+    note: 'Background on terminated transmission lines, stub matching and multisection transformers.',
+  },
+  {
+    title: 'MIT, Electromagnetics and Applications, chapter 7',
+    url: 'https://ocw.mit.edu/courses/6-013-electromagnetics-and-applications-spring-2009/MIT6_013S09_chap07.pdf#page=29',
+    note: 'Quarter-wave matching for resistive terminations.',
   },
   {
     title: 'E. Hammerstad, Ø. Jensen, “Accurate Models for Microstrip Computer-Aided Design”, IEEE MTT-S International Microwave Symposium Digest, pp. 407–409, 1980',
@@ -617,7 +622,7 @@ export function Method() {
         with the target impedance and the stackup filled in. Microstrip dispersion, solder mask and conductor loss are not included.
       </p>
       <h2>Quarter-wave transformer</h2>
-      <p>A λ/4 section of impedance Z1 transforms a resistive load to Z1²/ZL, so it matches ZL to Z0 when</p>
+      <p>At the design frequency the section is a quarter wavelength long. It transforms the load resistance to Z1²/ZL. Setting that input resistance equal to the feed line impedance gives the section impedance below.</p>
       <div className="eq">
         <span className="no">(2)</span>
         <i>Z</i>

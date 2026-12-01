@@ -87,13 +87,13 @@ export default function TraceWidth() {
           ['Voltage drop', si(p.current * re, 'V'), si(p.current * ri, 'V')],
           ['Power loss', si(p.current * p.current * re, 'W'), si(p.current * p.current * ri, 'W')],
         ];
-        if (int > 100) warnings.push('The internal-layer rise is over 100 °C, outside the IPC-2221 data. The trace is badly undersized.');
+        if (int > 100) warnings.push('The internal-layer estimate exceeds a 100 °C rise. Check the resulting conductor temperature against the board materials.');
         if (p.amb + int > 130) warnings.push('The conductor would exceed a typical FR-4 Tg (130–170 °C).');
       }
     }
   } else if (ok) {
     // IPC-2152 external curve fit (Brooks & Adam) next to IPC-2221 external
-    cols = ['IPC-2152 fit (external)', 'IPC-2221 (external)'];
+    cols = ['Brooks–Adam fit (external)', 'IPC-2221 (external)'];
     const V = IPC2152_EXTERNAL_VALIDITY;
     let wMil = 0;
     let dT = p.dT;
@@ -101,7 +101,7 @@ export default function TraceWidth() {
     if (mode === 'width') {
       wMil = ipc2152Width(IPC2152_EXTERNAL, p.current, p.dT, tMil);
       const w21 = traceWidth({ currentA: p.current, dTC: p.dT, thicknessMm: p.t, lengthMm: p.len, ambientC: p.amb }).external;
-      headline = { a: L(wMil * MM_PER_MIL), b: L(w21.widthMm), unit, label: 'width', la: 'IPC-2152 fit width', lb: 'IPC-2221 external width' };
+      headline = { a: L(wMil * MM_PER_MIL), b: L(w21.widthMm), unit, label: 'width', la: 'Brooks–Adam fit width', lb: 'IPC-2221 external width' };
       rows = [
         ['Required width', `${L(wMil * MM_PER_MIL)} ${unit}`, `${L(w21.widthMm)} ${unit}`],
         ['Resistance', si(R(wMil * MM_PER_MIL * p.t, p.amb + p.dT), 'Ω'), si(w21.resistance, 'Ω')],
@@ -112,16 +112,16 @@ export default function TraceWidth() {
       I = ipc2152Current(IPC2152_EXTERNAL, p.dT, wMil, tMil);
       const i21 = currentFor((p.width * p.t) / MIL2, p.dT, IPC2221.kExternal);
       viaTargets = [
-        { label: 'IPC-2152 fit capacity', current: I },
+        { label: 'Brooks–Adam fit capacity', current: I },
         { label: 'IPC-2221 external capacity', current: i21 },
       ];
-      headline = { a: fmt(I, 4), b: fmt(i21, 4), unit: 'A', label: 'current', la: 'IPC-2152 fit current', lb: 'IPC-2221 external current' };
+      headline = { a: fmt(I, 4), b: fmt(i21, 4), unit: 'A', label: 'current', la: 'Brooks–Adam fit current', lb: 'IPC-2221 external current' };
       rows = [['Maximum current', `${fmt(I, 4)} A`, `${fmt(i21, 4)} A`]];
     } else {
       wMil = p.width / MM_PER_MIL;
       dT = ipc2152DeltaT(IPC2152_EXTERNAL, p.current, wMil, tMil);
       const d21 = tempRiseFor(p.current, (p.width * p.t) / MIL2, IPC2221.kExternal);
-      headline = { a: fmt(dT, 4), b: fmt(d21, 4), unit: '°C', label: 'temperature rise', la: 'IPC-2152 fit rise', lb: 'IPC-2221 external rise' };
+      headline = { a: fmt(dT, 4), b: fmt(d21, 4), unit: '°C', label: 'temperature rise', la: 'Brooks–Adam fit rise', lb: 'IPC-2221 external rise' };
       rows = [
         ['Temperature rise', `${fmt(dT, 4)} °C`, `${fmt(d21, 4)} °C`],
         ['Conductor temperature', `${fmt(p.amb + dT, 4)} °C`, `${fmt(p.amb + d21, 4)} °C`],
@@ -132,7 +132,7 @@ export default function TraceWidth() {
     if (I > V.currentA.max) warnings.push(`Current above ${V.currentA.max} A is outside the fitted data.`);
     if (dT > V.deltaTC.max) warnings.push(`Temperature rise above ${V.deltaTC.max} °C is outside the fitted data.`);
     if (oz < 1.5) warnings.push('The external fit was derived from 2 oz and 3 oz data; for thinner copper treat it as an estimate.');
-    warnings.push('IPC-2152 data: a single trace in still air on a board without copper planes (close to worst case). Nearby planes and copper pours lower the real temperature considerably.');
+    warnings.push('This fit uses current, width and thickness. Nearby copper, airflow and heat from other components can change the temperature on your board.');
   }
 
   } catch (error) {
@@ -150,12 +150,12 @@ export default function TraceWidth() {
     <>
       <Section title="Calculation">
         <SelectField
-          label="Standard"
+          label="Heating model"
           value={std}
           onChange={(v) => set({ std: v })}
           options={[
             { value: 'ipc2221', label: 'IPC-2221' },
-            { value: 'ipc2152', label: 'IPC-2152 (curve fit)' },
+            { value: 'ipc2152', label: 'Brooks–Adam external fit' },
           ]}
         />
         <SelectField
@@ -185,10 +185,10 @@ export default function TraceWidth() {
   return (
     <ToolPage
       title="Trace Width, Current & Temperature Rise"
-      description="PCB trace sizing to IPC-2221 or IPC-2152: the minimum width for a current, the current a trace can carry, or its temperature rise, with resistance, voltage drop and loss."
+      description="Estimate trace width, current or temperature rise with an empirical heating model. Calculate resistance and voltage drop for the entered length."
       onReset={reset}
       properties={properties}
-      status={headline ? `${std === 'ipc2221' ? 'IPC-2221' : 'IPC-2152 fit'} ${headline.label}: ${headline.a} ${headline.unit} (${cols[1]}: ${headline.b} ${headline.unit})` : 'Check the inputs'}
+      status={headline ? `${std === 'ipc2221' ? 'IPC-2221' : 'Brooks–Adam fit'} ${headline.label}: ${headline.a} ${headline.unit} (${cols[1]}: ${headline.b} ${headline.unit})` : 'Check the inputs'}
       method={<Method />}
     >
       <Notes kind="error" items={errors} />
@@ -233,7 +233,7 @@ export default function TraceWidth() {
             ))}
           </div>
           {mode === 'temp' && <p className="text-faint">The trace temperature rise is a result here; set the acceptable via rise on the Via Calculator.</p>}
-          {std === 'ipc2152' && <p className="text-faint">The Via Calculator uses an IPC-2221 barrel estimate, even when this trace result uses the IPC-2152 fit.</p>}
+          {std === 'ipc2152' && <p className="text-faint">The Via Calculator uses an IPC-2221 barrel estimate, even when this trace result uses the Brooks–Adam fit.</p>}
         </div>
       </Panel>}
     </ToolPage>
@@ -243,8 +243,8 @@ export default function TraceWidth() {
 export function Method() {
   return (
     <>
-      <h2>IPC-2221 conductor sizing</h2>
-      <p>IPC-2221 relates the current a conductor can carry to its cross-sectional area and the temperature rise you accept:</p>
+      <h2>Area-based trace heating</h2>
+      <p>For a given current and allowed rise, the IPC-2221 model estimates a copper cross-section. Dividing by finished thickness gives the width. The other modes solve the same relationship for current or temperature rise.</p>
       <div className="eq">
         <span className="no">(1)</span>
         <i>I</i> = <i>k</i> · Δ<i>T</i>
@@ -255,9 +255,9 @@ export function Method() {
         <i>A</i> is in square mils and Δ<i>T</i> in °C. <i>k</i> is 0.048 for external and 0.024 for internal layers. Solved for the rise: Δ<i>T</i> = ( <i>I</i> / (<i>k</i> · <i>A</i>
         <sup>0.725</sup>) )<sup>1/0.44</sup>. Use the layer where the conductor actually runs when selecting k.
       </p>
-      <h2>IPC-2152 (curve fit)</h2>
+      <h2>Brooks–Adam external trace fit</h2>
       <p>
-        The external-layer option estimates temperature rise from the Brooks–Adam regression. Enter conductor width W and finished copper thickness Th in mils in the expression below. The calculator handles unit conversion for the input fields.
+        Brooks and Adam fitted this equation to external-trace measurements associated with IPC-2152. Enter conductor width W and finished copper thickness Th in mils in the expression below. The calculator handles unit conversion for the input fields.
       </p>
       <div className="eq">
         <span className="no">(2)</span>Δ<i>T</i> = 215.3 · <i>I</i>

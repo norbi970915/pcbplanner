@@ -586,10 +586,7 @@ export function Method() {
       </ul>
       <h3>Accuracy</h3>
       <p>
-        The automated tests check the dielectric loss against the exact stripline result and the quasi-static microstrip formula (within 3 %). The conductor loss is checked against
-        Pozar's incremental-inductance stripline formula (within 4 %) and against the Hammerstad–Jensen microstrip derivative (within 5 %). In practice the input data limits the
-        accuracy more than the solver does: laminate Dk/Df vary with resin content and glass style, and foil roughness varies from lot to lot. Datasheet values are typical; for a tight
-        loss budget, ask the fabricator for the values of the actual construction.
+        The solver is checked against analytic models for simple stripline and microstrip cross-sections. Those tests exercise the calculation with known geometry. For a board estimate, use the fabricator’s finished trace dimensions, the foil’s surface treatment and dielectric properties at the frequency of interest.
       </p>
       <h2>References</h2>
       <ol>

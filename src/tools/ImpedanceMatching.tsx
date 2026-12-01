@@ -331,7 +331,7 @@ const SOURCES: DataSource[] = [
   {
     title: 'D. M. Pozar, Microwave Engineering, 4th ed., Wiley, 2012',
     url: 'https://openlibrary.org/isbn/9780470631553',
-    note: '§2.4 (Smith chart, Γ = (z − 1)/(z + 1)), §5.1 (L-section matching), §5.9 (Bode–Fano limit).',
+    note: 'Background on impedance transformation, the Smith chart and L networks.',
   },
   {
     title: 'K. Kurokawa, “Power Waves and the Scattering Matrix”, IEEE Trans. Microwave Theory Tech., vol. 13, no. 2, pp. 194–202, 1965',
@@ -412,10 +412,7 @@ export function Method() {
         <sub>low</sub> − 1)
       </div>
       <p>
-        Ludwig and Bogdanov give the loaded Q of an L-section as Qn/2, so the half-power bandwidth is roughly 2<i>f</i>
-        <sub>0</sub>/Qn. The reported bandwidth does not rely on that estimate: it is the band around f0 where the swept return loss stays at or above the chosen limit, found by stepping
-        outwards from f0 and refining each edge by bisection. Higher Q means a narrower band; the Bode–Fano criterion (Pozar §5.9) limits how much any network can widen it for a reactive
-        load.
+        For a real-to-real L match, Qn describes the impedance transformation at the design frequency. The bandwidth readout comes directly from the frequency sweep. Starting at the design frequency, the calculator searches in both directions for the chosen return-loss threshold, then refines each crossing.
       </p>
       <h2>Frequency sweep</h2>
       <p>
