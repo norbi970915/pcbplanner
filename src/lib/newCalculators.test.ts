@@ -28,7 +28,7 @@ describe('I²C bus capacitance estimate', () => {
 
 describe('I²C pull-up window', () => {
   it('reproduces TI SLVA689 fast-mode 3.3 V, 200 pF example', () => {
-    const r = i2cPullup(3.3, 200, 0.4, 3, 'fast', 'E24')!;
+    const r = i2cPullup(3.3, 200, 0.4, 3, { minRiseNs: 20, riseNs: 300, busPf: 400 }, 'E24')!;
     expect(r.min).toBeCloseTo(966.667, 2);
     expect(r.max).toBeCloseTo(1770.3, 0);
     expect(r.options).toContain(1500);
@@ -37,13 +37,13 @@ describe('I²C pull-up window', () => {
   });
 
   it('reports when a passive pull-up has no valid range', () => {
-    const r = i2cPullup(3.3, 400, 0.4, 3, 'fast', 'E24')!;
+    const r = i2cPullup(3.3, 400, 0.4, 3, { minRiseNs: 20, riseNs: 300, busPf: 400 }, 'E24')!;
     expect(r.min).toBeGreaterThan(r.max);
     expect(r.options).toEqual([]);
   });
 
   it('rejects a nominal value that passes only without its tolerance', () => {
-    const r = i2cPullup(3.3, 200, 0.4, 3, 'fast', 'E24', 5)!;
+    const r = i2cPullup(3.3, 200, 0.4, 3, { minRiseNs: 20, riseNs: 300, busPf: 400 }, 'E24', 5)!;
     expect(r.min).toBeLessThan(1000);
     expect(r.options).not.toContain(1000);
     expect(r.evaluate(1000).worstSinkMa).toBeGreaterThan(3);
@@ -51,7 +51,7 @@ describe('I²C pull-up window', () => {
   });
 
   it('applies Fast-mode minimum rise time on a lightly loaded bus', () => {
-    const r = i2cPullup(3.3, 10, 0.4, 3, 'fast', 'E24')!;
+    const r = i2cPullup(3.3, 10, 0.4, 3, { minRiseNs: 20, riseNs: 300, busPf: 400 }, 'E24')!;
     expect(r.riseMin).toBeGreaterThan(r.sinkMin);
     expect(r.evaluate(1000).fastestRiseNs).toBeLessThan(20);
     expect(r.options).not.toContain(1000);

@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { type Stackup } from './stackups';
 import {TEST_STACKUPS as PRESETS,FOUR_PLY_TEST} from './stackupTestFixtures';
-import { crc32, eagleLayerNumbers, normalise, toAltium, toEagleDru, toKicad, zip } from './stackupExport';
+import { crc32, eagleLayerNumbers, normalise, toEagleDru, toKicad, zip } from './stackupExport';
 
 const four = FOUR_PLY_TEST; // two prepreg plies per outer gap
 const six = PRESETS.find((s) => s.layers.filter((l) => l.kind === 'copper').length === 6)!;
@@ -42,26 +42,6 @@ describe('KiCad', () => {
   it('project file is valid JSON naming itself', () => {
     expect(JSON.parse(pro.content)).toEqual({ meta: { filename: pro.name, version: 1 } });
     expect(pro.name.replace('.kicad_pro', '')).toBe(pcb.name.replace('.kicad_pcb', ''));
-  });
-});
-
-describe('Altium', () => {
-  let n = 0;
-  const x = toAltium(four, () => `00000000-0000-0000-0000-${String(++n).padStart(12, '0')}`).content;
-  it('every ply is a layer with the prepreg/core type GUID; the via span joins top and bottom copper', () => {
-    expect(x.match(/TypeId="1a79611a-039d-4d40-a204-53c26c50f8b5"/g)).toHaveLength(6); // 6 synthetic dielectric plies
-    expect(x.match(/TypeId="136c62ef-1fa6-4897-ae71-7e797b632b92"/g)).toBeNull();
-    expect(x.match(/TypeId="f4eccd87-2cfb-4f37-be50-4f3a272b4d01"/g)).toHaveLength(4);
-    const top = /Id="([^"]+)" TypeId="f4eccd87[^"]*" Name="Top Layer"/.exec(x)![1];
-    const bot = /Id="([^"]+)" TypeId="f4eccd87[^"]*" Name="Bottom Layer"/.exec(x)![1];
-    expect(x).toContain(`StartLayerId="${top}" StopLayerId="${bot}"`);
-    const stack = /<Stack Id="([^"]+)"/.exec(x)![1];
-    expect(x).toContain(`LayerStackId="${stack}"`);
-  });
-  it('is well-formed: every opened element is closed', () => {
-    const open = (x.match(/<(Layer|Properties|Stack|Stacks|Layers|Branch|Sections|BranchSection|StackupDocument|Stackup|FeatureSet|ViaSpans)(\s[^>]*)?>/g) ?? []).filter((t) => !t.endsWith('/>')).length;
-    const close = (x.match(/<\/(Layer|Properties|Stack|Stacks|Layers|Branch|Sections|BranchSection|StackupDocument|Stackup|FeatureSet|ViaSpans)>/g) ?? []).length;
-    expect(open).toBe(close);
   });
 });
 
@@ -120,8 +100,6 @@ it.runIf(!!process.env.EXPORT_DIR)('write samples', () => {
   const two = PRESETS.find((s) => s.layers.filter((l) => l.kind === 'copper').length === 2)!;
   for (const s of [two, four, six, eight, twelve]) {
     for (const f of toKicad(s)) writeFileSync(`${dir}/${f.name}`, f.content);
-    const a = toAltium(s);
-    writeFileSync(`${dir}/${a.name}`, a.content);
     const d = toEagleDru(s);
     writeFileSync(`${dir}/${d.name}`, d.content);
   }

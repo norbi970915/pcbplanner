@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { unzipSync } from 'fflate';
 
 const retiredSources = [
+  'src/lib/componentCodes.ts', 'src/lib/inductor.ts', 'src/tools/PlanarInductor.tsx',
   'src/data/fabStackups.ts', 'src/data/iec60664.ts', 'src/data/ipc2221Spacing.ts', 'src/data/bgaLand.ts',
   'src/data/threads.ts', 'src/data/flexStackups.ts', 'src/tools/StackupAdvisor.tsx',
   'src/tools/CreepageClearance.tsx', 'src/tools/ConductorSpacing.tsx',
@@ -39,6 +40,7 @@ assert(gerberArchive.length === 13 && gerberArchive.includes('README.md') &&
 const retiredMarkers = [
   'std-6l-16-1080', 'std-4l-8-1080', 'VISHAY_10K', 'TDK_8016_RATIO', 'MURATA_XH103_K',
   's1141-2116', 'psr4000bn', 'googletagmanager.com', 'G-YJ44N72Z8H',
+  'Wenzel Sprinter', 'DIAMETER_MILS', 'vac-0.5-500', 'RoughnessFactorSR', 'Table A.4 (air)', 'Class 2 dielectric codes', 'EIA-96 multiplier', 'commercial 2D field solver on solder-mask',
   'USB full-speed-only device', 'Drill Size Conversion Chart', 'From KiCad Project', '/guides/feed.xml', 'Recent guides',
 ];
 for (const file of files.filter(path => /\.(js|html|json|txt)$/i.test(path))) {
@@ -47,10 +49,13 @@ for (const file of files.filter(path => /\.(js|html|json|txt)$/i.test(path))) {
 }
 
 const notices = readFileSync('dist/third-party-notices.txt', 'utf8');
-for (const marker of ['David Jerleke', '2022 WorkOS', 'Anton Korzunov', 'shadcn', 'gerber-to-svg browser bundle']) {
+for (const marker of ['Tailwind Labs', 'vite ', 'David Jerleke', '2022 WorkOS', 'Anton Korzunov', 'shadcn', 'gerber-to-svg browser bundle']) {
   assert(notices.includes(marker), 'Third-party notice missing: ' + marker);
 }
-assert(!/^License: MIT\s*$/m.test(notices), 'Unresolved generic MIT placeholder');
+assert(!/^-{72}\r?\nLicense: MIT\s*(?:\n-{72}|$)/m.test(notices), 'Unresolved generic MIT placeholder');
+
+assert(readFileSync('dist/sw.js', 'utf8').includes('"/third-party-notices.txt"'), 'Offline notices missing');
+for (const route of retiredPages) assert(!existsSync('dist/og' + route + '.png'), 'Retired social image: ' + route);
 
 const pages = files.filter(path => path.endsWith('.html'));
 const broken = new Set();

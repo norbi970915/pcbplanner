@@ -2,6 +2,8 @@
 
 Reviewed on 1 December 2026 against GitHub main at `1c9f635`. That revision serves maintenance. The calculator build is available for local review. See the [October source audit](legal-source-audit-2026-10-30.md) for the earlier inventory and Git evidence.
 
+## Initial review before the rights cleanup
+
 | Decision | Content | Basis |
 |---|---|---|
 | Keep | Circuit, RF, power, timing and thermal calculators, including Ohm’s law, filters, converters, PDN, impedance and trace width | The tools calculate from inputs using equations or numerical methods. The trace-width tool implements cited regression equations. The reviewed implementation contains the fit coefficients and formulas. |
@@ -13,6 +15,14 @@ Reviewed on 1 December 2026 against GitHub main at `1c9f635`. That revision serv
 | Retire | Guide articles, guide search and feed | Calculator pages retain the formulas, assumptions and citations needed to use each tool. The articles and artwork are excluded from the app build. |
 | Retire | KiCad project workspace, project handoffs and public KiCad demo files | The public app focuses on stand-alone calculations. The separate physical stackup calculator still accepts supported stackup files. |
 
+## Release changes after the detailed source review
+
+The updated candidate has 52 tools. PCB Planner retired Planar Inductor, Resistor Color Code, SMD Resistor Code and Capacitor Code as a conservative choice about their compiled reference tables. Impedance now uses analytic validation without commercial comparison rows. Clock Jitter starts with a labeled synthetic spectrum. The copper heat model computes air properties from physical equations and also accepts an entered convection coefficient. The AWG chart and E-series values are generated. The unused appendix of trace-current fits is excluded from the current source tree.
+
+I²C takes user-supplied rise-time and capacitance limits. CAN calculates timing directly and searches within user-supplied count ranges. The 555 timer accepts the selected part’s limits. The stackup editor reads Altium files and no longer distributes its former XML export template. Gerber Compare and Requirements Checker remain available. Full Tailwind and Vite notices accompany the other software licenses in the application artifact and its offline cache.
+
+These changes address the audited application and current working tree. Historical public Git objects, prior deployments, private agreements and hosting settings have separate provenance and access considerations.
+
 ## Permission and attribution
 
 The locked dependency tree uses permissive licenses. The production build writes the applicable texts to `third-party-notices.txt`, including reviewed upstream fallback notices, adapted shadcn components and the embedded Gerber parser notices. MIT permits use and redistribution at no charge when its notices are preserved. [MIT license](https://opensource.org/license/mit)
@@ -21,4 +31,4 @@ Romanian copyright law distinguishes mathematical concepts and bare facts from p
 
 ## Remaining verification
 
-This is a technical review. A complete legal assessment would still need to cover the provenance of the remaining method notes, diagrams, branding and legacy code, the source basis for retained marking and interface facts, relevant patents and trademarks, and hosting privacy settings. The review did not inspect historical Vercel deployments or establish whether historical materials are accessible elsewhere. The maintenance artifact and the calculator artifact are checked separately.
+This is a technical review. A complete legal assessment would still need to cover the provenance of the remaining method notes, diagrams, branding and legacy code, the source basis for remaining interface parameters, relevant patents and trademarks, and hosting privacy settings. Historical GitHub revisions still expose retired material. The review did not inspect historical Vercel deployments. The maintenance artifact and the calculator artifact are checked separately.

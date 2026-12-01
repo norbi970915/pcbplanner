@@ -7,7 +7,7 @@ import { ToolPage } from '../components/ToolPage';
 import { Check, Notes, NumField, Panel, Section, Segmented } from '../components/ui';
 import type { DesignResult } from '../lib/design';
 import { runPooled } from '../lib/solverClient';
-import { toAltium, toEagleDru, toKicad, zip } from '../lib/stackupExport';
+import { toEagleDru, toKicad, zip } from '../lib/stackupExport';
 import { addRegion, constructionOf, impedanceQuery, insertRegionLayer, layerRegionNames, regionStackup, removeRegionLayer, setRegionLayer, stackupIssues, stackupRegions, updateStackupLayer } from '../lib/stackupRegions';
 import { isStackup, parseStackupFile, serialiseStackup } from '../lib/stackupFile';
 import { kicadStackup } from '../lib/kicadImport';
@@ -235,7 +235,7 @@ function StackupEditor({ current, stackups }: { current: Stackup; stackups: Stac
 
   // ---- export ----
   const [exportMsg, setExportMsg] = useState<{ text: string; error?: boolean } | null>(null);
-  const runExport = (kind: 'kicad' | 'altium' | 'fusion' | 'json') => {
+  const runExport = (kind: 'kicad' | 'fusion' | 'json') => {
     try {
       if (kind === 'json') {
         const name = draft.name.replace(/[^A-Za-z0-9._-]+/g,'_')+'.stackup.json';
@@ -246,10 +246,6 @@ function StackupEditor({ current, stackups }: { current: Stackup; stackups: Stac
         const base = files[0].name.replace(/\.kicad_pcb$/, '');
         download(`${base}_kicad_stackup.zip`, zip(files), 'application/zip');
         setExportMsg({ text: `Saved ${base}_kicad_stackup.zip: unzip it, then in your board use Board Setup → Import Settings from Another Board → select ${base}.kicad_pcb → tick “Board layers and physical stackup”.` });
-      } else if (kind === 'altium') {
-        const f = toAltium(active);
-        download(f.name, f.content, 'application/xml');
-        setExportMsg({ text: `Saved ${f.name}: in Altium open the Layer Stack Manager → File → Load Stackup from File.` });
       } else {
         const f = toEagleDru(active);
         download(f.name, f.content, 'text/plain');
@@ -390,9 +386,6 @@ function StackupEditor({ current, stackups }: { current: Stackup; stackups: Stac
         <div className="flex flex-wrap gap-1">
           <button className="btn" onClick={() => runExport('kicad')} disabled={cadUnsupported || issues.length>0}>
             KiCad
-          </button>
-          <button className="btn" onClick={() => runExport('altium')} disabled={cadUnsupported || issues.length>0}>
-            Altium
           </button>
           <button className="btn" onClick={() => runExport('fusion')} disabled={cadUnsupported || issues.length>0}>
             Fusion 360 / EAGLE
@@ -593,4 +586,4 @@ function StackupEditor({ current, stackups }: { current: Stackup; stackups: Stac
 }
 
 /** Naming and import help: shown below the stack, and rendered into the static page for search engines. */
-export function Method(){return <div className="prose-doc px-4 py-3"><h2>Your physical stackup</h2><p>Create a stack from your dimensions, or import your own CAD layer stack. Enter the pressed dielectric thickness, Dk/Df at your signal frequency, copper thickness and reference-plane roles. No fabricator catalogue or automatic recommendation is included.</p><p>Impedance is calculated for the selected uniform cross-section. A layer marked as a plane is assumed to be a continuous reference plane. Real voids, launches, bends and rigid-flex transitions require separate analysis.</p><p>Export KiCad, Altium, Fusion/EAGLE or PCBPlanner JSON. CAD imports and exports use the supported physical layer formats; review the results in the destination application. Fusion/EAGLE DRU files do not carry Dk or Df.</p></div>;}
+export function Method(){return <div className="prose-doc px-4 py-3"><h2>Your physical stackup</h2><p>Create a stack from your dimensions, or import your own CAD layer stack. Enter the pressed dielectric thickness, Dk/Df at your signal frequency, copper thickness and reference-plane roles. No fabricator catalogue or automatic recommendation is included.</p><p>Impedance is calculated for the selected uniform cross-section. A layer marked as a plane is assumed to be a continuous reference plane. Real voids, launches, bends and rigid-flex transitions require separate analysis.</p><p>Export KiCad, Fusion/EAGLE or PCBPlanner JSON. CAD imports and exports use the supported physical layer formats; review the results in the destination application. Fusion/EAGLE DRU files do not carry Dk or Df.</p></div>;}

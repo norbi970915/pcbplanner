@@ -15,7 +15,7 @@ const walk = (dir) => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).is
 const url = (file) => '/' + relative(DIST, file).split('\\').join('/');
 
 const assets = walk(join(DIST, 'assets')).map(url);
-const extras = ['/favicon.svg', '/favicon-96.png', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/site.webmanifest'];
+const extras = ['/third-party-notices.txt', '/favicon.svg', '/favicon-96.png', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/site.webmanifest'];
 const files = ['/index.html', ...assets, ...extras];
 const hash = createHash('sha256');
 for (const f of files.sort()) hash.update(f).update(readFileSync(join(DIST, f)));
@@ -50,6 +50,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   // other origins (analytics) and Vercel's own endpoints go straight to the network
   if (url.origin !== self.location.origin || url.pathname.startsWith('/_vercel/')) return;
+  // Serve the notice document itself when opened as a page while offline.
+  if (url.pathname === '/third-party-notices.txt') {
+    event.respondWith(caches.open(CACHE).then(cache => cache.match(req, { ignoreSearch: true, ignoreVary: true })).then(hit => hit || fetch(req)));
+    return;
+  }
   if (req.mode === 'navigate') {
     // network first; offline, the app shell renders any page
     event.respondWith(fetch(req).catch(() => caches.match('/', { ignoreVary: true })));

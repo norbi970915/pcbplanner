@@ -190,6 +190,22 @@
   ],
   "rewrites": [
     {
+      "source": "/planar-inductor",
+      "destination": "/410"
+    },
+    {
+      "source": "/resistor-color-code",
+      "destination": "/410"
+    },
+    {
+      "source": "/smd-resistor-code",
+      "destination": "/410"
+    },
+    {
+      "source": "/capacitor-code",
+      "destination": "/410"
+    },
+    {
       "source": "/interface-rules",
       "destination": "/410"
     },

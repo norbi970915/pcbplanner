@@ -89,10 +89,15 @@ export const driftSecondsPerDay = (ppm: number) => ppm * 1e-6 * 86400;
 
 export type ESeries = 'E12' | 'E24' | 'E96';
 
-/** IEC 60063 preferred numbers, as integers for the decade 100…999. */
+/** Rounded geometric spacing with the conventional low-series adjustments. */
+const e24 = Array.from({ length: 24 }, (_, i) => {
+  const mantissa = Math.round(10 * 10 ** (i / 24));
+  if (mantissa >= 26 && mantissa <= 46) return (mantissa + 1) * 10;
+  return (mantissa === 83 ? 82 : mantissa) * 10;
+});
 export const E_SERIES: Record<ESeries, readonly number[]> = {
-  E12: [100, 120, 150, 180, 220, 270, 330, 390, 470, 560, 680, 820],
-  E24: [100, 110, 120, 130, 150, 160, 180, 200, 220, 240, 270, 300, 330, 360, 390, 430, 470, 510, 560, 620, 680, 750, 820, 910],
+  E12: e24.filter((_, i) => i % 2 === 0),
+  E24: e24,
   E96: Array.from({ length: 96 }, (_, i) => Math.round(100 * 10 ** (i / 96))),
 };
 

@@ -25,13 +25,10 @@ import { fmt, si } from '../lib/units';
 import { RESET_EVENT, useUrlState } from '../state/useUrlState';
 import { useFieldIssue } from '../state/fieldInteraction';
 
-// Default curve: the Wenzel Sprinter 100 MHz oscillator of ADI MT-008 Figure 7.
-const DEFAULT_PN = encodePoints([
-  { f: 100, l: -120 },
-  { f: 1e3, l: -150 },
-  { f: 1e4, l: -165 },
-  { f: 2e8, l: -165 },
-]);
+// Synthetic single-pole noise spectrum sampled across the example integration band.
+const DEFAULT_PN = encodePoints([100, 1e3, 10e3, 1e6, 200e6].map(f => ({
+  f, l: -155 + 10 * Math.log10(1 + (2500 / f) ** 2),
+})));
 
 const DEFAULTS = {
   fc: 100e6,
@@ -153,6 +150,7 @@ export default function ClockJitter() {
         <Check label="Hold the last level flat above the last point" checked={p.ext} onChange={(v) => set({ ext: v })} hint="Extends a measured noise floor to the upper limit (Skyworks AN279). Off: the upper limit must lie within the points." />
       </Section>
       <Section title={`Phase noise points (${decoded?.length ?? 0})`}>
+        <p className="text-faint">The starting curve is a synthetic example. Enter measured offsets and noise levels for your oscillator.</p>
         <PointsEditor value={p.pn} onChange={(v) => set({ pn: v })} />
       </Section>
       <Section title="ADC sampling clock">
@@ -482,7 +480,7 @@ const SOURCES: DataSource[] = [
   {
     title: 'ADI MT-008, Converting Oscillator Phase Noise to Time Jitter (W. Kester, Rev. A, 10/08)',
     url: 'https://www.analog.com/media/en/training-seminars/tutorials/MT-008.pdf',
-    note: 'Eq. 1 jitter-limited SNR; Eq. 2 and 3 RMS phase jitter in radians and seconds from the integrated phase noise; integration by line segments, upper limit 2·fc and lower limit 100 Hz for an ADC clock. Figures 5, 7 and 11 (−67 dBc → 1 ps; 0.064 ps; 0.18 ps; 1.57 ps for the ADF4360-1) are reproduced by this tool’s tests.',
+    note: 'Eq. 1 jitter-limited SNR; Eq. 2 and 3 RMS phase jitter in radians and seconds from the integrated phase noise; integration by line segments, upper limit 2·fc and lower limit 100 Hz for an ADC clock.',
   },
   {
     title: 'Skyworks (Silicon Labs) AN279, Estimating Period Jitter from Phase Noise (Rev. 0.1)',

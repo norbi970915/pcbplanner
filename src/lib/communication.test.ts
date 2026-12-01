@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { busTermination, CAN_LIMITS, canTiming, findCanTimings, modbusTiming, rs485Bias, spiTiming } from './communication';
+import { busTermination, canTiming, findCanTimings, modbusTiming, rs485Bias, spiTiming } from './communication';
 
 describe('SPI read-path timing',()=>{
   it('reproduces TI SLLA522 25 ns per isolation direction at 10 MHz',()=>{
@@ -18,33 +18,21 @@ describe('SPI read-path timing',()=>{
   });
 });
 
-describe('Bosch M_CAN bit timing',()=>{
-  it('reproduces the manual NBTP and DBTP 8 MHz reset examples',()=>{
-    for(const phase of ['nominal','data'] as const){
-      const result=canTiming(8e6,500e3,1,11,4,4,phase)!;
-      expect(result.rate).toBe(500e3);expect(result.tqNs).toBe(125);expect(result.totalTq).toBe(16);expect(result.bitNs).toBe(2000);expect(result.samplePercent).toBe(75);
-    }
+describe('CAN timing from user inputs',()=>{
+  const limits = {brpMin:1,brpMax:24,tseg1Min:1,tseg1Max:36,tseg2Min:2,tseg2Max:18};
+  it('calculates the bit period from entered counts',()=>{
+    const result=canTiming(12e6,500e3,2,8,3,1)!;
+    expect(result.rate).toBe(500e3);
+    expect(result.samplePercent).toBe(75);
+    expect(canTiming(12e6,500e3,2,8,3,4)).toBeNull();
   });
-  it('finds exact nominal and data settings and respects TDC prescaler limits',()=>{
-    for(const phase of ['nominal','data'] as const){
-      const result=findCanTimings(80e6,phase==='nominal'?500e3:2e6,80,1,phase,phase==='data')[0];
-      expect(result.errorPercent).toBe(0);expect(result.samplePercent).toBe(80);
-      expect(canTiming(80e6,result.rate,result.brp,result.tseg1,result.tseg2,1,phase,phase==='data')).not.toBeNull();
-      if(phase==='data')expect(result.brp).toBeLessThanOrEqual(2);
-    }
-    expect(canTiming(80e6,500e3,3,11,4,1,'data',true)).toBeNull();
-  });
-  it('rejects reserved register counts, fractional quanta and oversized SJW',()=>{
-    expect(canTiming(80e6,500e3,0,13,2,1,'nominal')).toBeNull();
-    expect(canTiming(80e6,500e3,1,1,2,1,'nominal')).toBeNull();
-    expect(canTiming(80e6,500e3,1,13,1,1,'nominal')).toBeNull();
-    expect(canTiming(80e6,500e3,1,13.5,2,1,'nominal')).toBeNull();
-    expect(canTiming(80e6,500e3,1,13,2,3,'nominal')).toBeNull();
-    expect(findCanTimings(Infinity,500e3,80,1,'data')).toEqual([]);
-    expect(findCanTimings(80e6,500e3,100,1,'data')).toEqual([]);
+  it('honours entered ranges and rejects excessive search sizes',()=>{
+    expect(findCanTimings(12e6,500e3,75,1,{...limits,brpMax:Infinity})).toEqual([]);
+    const found=findCanTimings(12e6,500e3,75,1,{...limits,brpMin:2,brpMax:2});
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.every(r=>r.brp===2)).toBe(true);
   });
   it('matches an independent exhaustive data-phase search, including approximate targets and large SJW',()=>{
-    const limits=CAN_LIMITS.data;
     for(const [clock,target,sample,sjw] of [[40e6,2e6,80,1],[24e6,1234567,78,2],[8e6,3e6,75,16],[16e6,1e6,87.5,3]]){
       const brute:{rateError:number;sampleError:number;brp:number}[]=[];
       for(let brp=1;brp<=limits.brpMax;brp++)for(let seg1=Math.max(limits.tseg1Min,sjw);seg1<=limits.tseg1Max;seg1++)for(let seg2=Math.max(limits.tseg2Min,sjw);seg2<=limits.tseg2Max;seg2++){
@@ -52,7 +40,7 @@ describe('Bosch M_CAN bit timing',()=>{
         brute.push({rateError:Math.abs(100*(rate-target)/target),sampleError:Math.abs(100*(1+seg1)/total-sample),brp});
       }
       brute.sort((a,b)=>a.rateError-b.rateError||a.sampleError-b.sampleError||a.brp-b.brp);
-      const result=findCanTimings(clock,target,sample,sjw,'data')[0];
+      const result=findCanTimings(clock,target,sample,sjw,limits)[0];
       expect(Math.abs(result.errorPercent)).toBeCloseTo(brute[0].rateError,10);expect(result.sampleError).toBeCloseTo(brute[0].sampleError,10);expect(result.brp).toBe(brute[0].brp);
     }
   });

@@ -2,13 +2,7 @@ import { eValuesInRange, type ESeries } from './electronics';
 import { microstripHJ, striplineWheeler } from './closedform';
 import { lineLC } from './signal';
 
-export type I2cMode = 'standard' | 'fast' | 'fastPlus';
-
-export const I2C_LIMITS: Record<I2cMode, { label: string; minRiseNs: number; riseNs: number; busPf: number; frequencyKhz: number }> = {
-  standard: { label: 'Standard-mode', minRiseNs: 0, riseNs: 1000, busPf: 400, frequencyKhz: 100 },
-  fast: { label: 'Fast-mode', minRiseNs: 20, riseNs: 300, busPf: 400, frequencyKhz: 400 },
-  fastPlus: { label: 'Fast-mode Plus', minRiseNs: 0, riseNs: 120, busPf: 550, frequencyKhz: 1000 },
-};
+export interface I2cLimits { minRiseNs: number; riseNs: number; busPf: number }
 
 export type I2cTraceModel = 'microstrip' | 'stripline' | 'known';
 
@@ -47,8 +41,8 @@ export function i2cBusCapacitance(p: I2cCapacitanceInputs) {
 }
 
 /** Independent calculation for one open-drain SDA or SCL line. */
-export function i2cPullup(vdd: number, capacitancePf: number, vol: number, sinkMa: number, mode: I2cMode, series: ESeries, tolerancePct = 0) {
-  const limits = I2C_LIMITS[mode];
+export function i2cPullup(vdd: number, capacitancePf: number, vol: number, sinkMa: number, limits: I2cLimits, series: ESeries, tolerancePct = 0) {
+  if (!Object.values(limits).every(Number.isFinite) || !(limits.riseNs > 0 && limits.minRiseNs >= 0 && limits.minRiseNs <= limits.riseNs && limits.busPf >= 0)) return null;
   if (!(vdd > vol && vol >= 0 && capacitancePf > 0 && sinkMa > 0 && tolerancePct >= 0 && tolerancePct < 100)) return null;
   const sinkMin = (vdd - vol) / (sinkMa * 1e-3);
   const riseMin = limits.minRiseNs * 1e-9 / (0.8473 * capacitancePf * 1e-12);
@@ -67,7 +61,7 @@ export function i2cPullup(vdd: number, capacitancePf: number, vol: number, sinkM
     worstSinkMa: (vdd - vol) / (resistance * (1 - tolerance)) * 1e3,
     maximumLowMw: vdd ** 2 / (resistance * (1 - tolerance)) * 1e3,
   });
-  return { min, max, sinkMin, riseMin, minNominal, maxNominal, options, suggested, evaluate, busCapExceeded: capacitancePf > limits.busPf };
+  return { min, max, sinkMin, riseMin, minNominal, maxNominal, options, suggested, evaluate, busCapExceeded: limits.busPf > 0 && capacitancePf > limits.busPf };
 }
 
 export type TerminationKind = 'source' | 'parallel' | 'differential';

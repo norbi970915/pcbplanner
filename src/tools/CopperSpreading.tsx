@@ -286,7 +286,7 @@ export function Method() {
       </div>
       <p>
         The convection coefficient comes from the standard natural-convection correlations for a horizontal plate (hot upper face 0.54·Ra<sup>1/4</sup>, hot lower face 0.52·Ra
-        <sup>1/5</sup>) or a vertical plate (Churchill–Chu), with air properties at the film temperature. Radiation uses εσ(<i>T</i>
+        <sup>1/5</sup>) or a vertical plate (Churchill–Chu), with dry-air properties estimated at one atmosphere. The air model evaluates Sutherland viscosity at the film temperature, bounded to 250–450 K, with constant heat capacity and Prandtl number. Select the entered-coefficient option for other cooling conditions. Radiation uses εσ(<i>T</i>
         <sub>s</sub>² + <i>T</i>
         <sub>a</sub>²)(<i>T</i>
         <sub>s</sub> + <i>T</i>
@@ -303,7 +303,8 @@ export function Method() {
       </ul>
       <h2>References</h2>
       <ol>
-        <li>T. L. Bergman, A. S. Lavine, F. P. Incropera, D. P. DeWitt, <i>Fundamentals of Heat and Mass Transfer</i>, 7th ed., Wiley, 2011: §3.6.4 (annular fins), §9.6 (vertical and horizontal plates), Table A.4 (air).</li>
+        <li>T. L. Bergman, A. S. Lavine, F. P. Incropera, D. P. DeWitt, <i>Fundamentals of Heat and Mass Transfer</i>, 7th ed., Wiley, 2011: §3.6.4 (annular fins), §9.6 (vertical and horizontal plates).</li>
+        <li><a href="https://doc.comsol.com/6.3/doc/com.comsol.help.cfd/cfd_ug_fluidflow_high_mach.08.43.html" target="_blank" rel="noreferrer">Sutherland viscosity model for air</a>.</li>
         <li>M. Abramowitz, I. A. Stegun, <i>Handbook of Mathematical Functions</i>, 9.8.1–9.8.8 (Bessel function approximations).</li>
         <li>JEDEC JESD51-7 / Texas Instruments SPRA953, thermal metrics θJB and ΨJB.</li>
       </ol>

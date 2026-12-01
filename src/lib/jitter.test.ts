@@ -30,41 +30,10 @@ function ok(r: ReturnType<typeof integratePhaseNoise>) {
   return r.value;
 }
 
-describe('ADI MT-008 worked examples', () => {
-  it('Figure 5: −150 dBc/Hz flat from 10 kHz to 200 MHz at 100 MHz gives −67 dBc, 6.32e-4 rad, about 1 ps', () => {
-    const r = ok(integratePhaseNoise(P([[1e4, -150], [2e8, -150]]), 100e6, 1e4, 2e8));
-    near(r.dbc, -150 + 10 * Math.log10(2e8 - 1e4));
-    printed(r.dbc, -67, 0);
-    printed(r.rad * 1e4, 6.32, 2);
-    printed(r.seconds * 1e12, 1, 0);
-  });
-
-  it('Figure 7: Wenzel ULN 100 MHz oscillator, 0.01 + 0.002 + 0.063 ps, 0.064 ps in total', () => {
-    const r = ok(integratePhaseNoise(P([[100, -125], [1e3, -150], [1e4, -174], [2e8, -174]]), 100e6, 100, 2e8));
-    const ps = r.segments.map((s) => s.jitter * 1e12);
-    printed(ps[0], 0.01, 2);
-    printed(ps[1], 0.002, 3);
-    printed(ps[2], 0.063, 3, 1); // 0.0635 printed as 0.063 in MT-008
-    printed(r.seconds * 1e12, 0.064, 3);
-    // the total is the root-sum-square of the segment jitters
-    near(r.seconds, Math.hypot(...r.segments.map((s) => s.jitter)), 1e-12);
-  });
-
-  it('Figure 7: Wenzel Sprinter 100 MHz oscillator, 0.02 + 0.003 + 0.18 ps, 0.18 ps in total', () => {
-    const r = ok(integratePhaseNoise(P([[100, -120], [1e3, -150], [1e4, -165], [2e8, -165]]), 100e6, 100, 2e8));
-    const ps = r.segments.map((s) => s.jitter * 1e12);
-    printed(ps[0], 0.02, 2);
-    printed(ps[1], 0.003, 3);
-    printed(ps[2], 0.18, 2);
-    printed(r.seconds * 1e12, 0.18, 2);
-  });
-
-  it('Figure 11: ADF4360-1 at 2.25 GHz integrated to 4.5 GHz gives 1.57 ps', () => {
-    const pts = P([[100, -82], [1e3, -80], [1e4, -77], [1e5, -112], [1e6, -134], [1e7, -146], [4.5e9, -146]]);
-    const r = ok(integratePhaseNoise(pts, 2.25e9, 100, 4.5e9));
-    const ps = r.segments.map((s) => s.jitter * 1e12);
-    [0.28, 1.21, 0.89, 0.07, 0.03, 0.34].forEach((v, i) => printed(ps[i], v, 2));
-    printed(r.seconds * 1e12, 1.57, 2);
+describe('segment integration', () => {
+  it('combines the RMS contributions of unequal segments', () => {
+    const r = ok(integratePhaseNoise(P([[200, -103], [2000, -117], [40000, -141]]), 48e6, 200, 40000));
+    near(r.seconds, Math.hypot(...r.segments.map(s => s.jitter)));
   });
 });
 
@@ -109,9 +78,9 @@ describe('exact power-law integration', () => {
 
 describe('edge cases', () => {
   it('sorts unsorted points', () => {
-    const a = ok(integratePhaseNoise(P([[1e4, -165], [100, -120], [2e8, -165], [1e3, -150]]), 1e8, 100, 2e8));
+    const a = ok(integratePhaseNoise(P([[1e4, -136], [100, -101], [2e8, -147], [1e3, -112]]), 1e8, 100, 2e8));
     expect(a.points.map((p) => p.f)).toEqual([100, 1e3, 1e4, 2e8]);
-    printed(a.seconds * 1e12, 0.18, 2);
+    near(a.seconds, ok(integratePhaseNoise(a.points, 1e8, 100, 2e8)).seconds);
   });
 
   it('rejects a single point, duplicates and non-positive offsets', () => {

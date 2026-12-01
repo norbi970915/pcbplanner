@@ -557,33 +557,14 @@ export function Method() {
       <h3>Broadside differential pairs</h3>
       <p>Broadside means the two traces sit on different copper layers. This model is a balanced shielded stripline: two ground planes, equal outer clearances, matching trace dimensions, mirrored etch and mirrored outer dielectric plies. The central dielectric can have a different Dk. S is the copper-to-copper vertical gap. Width solving changes both traces; spacing solving moves the upper trace and its ground plane together while preserving H and copper thickness.</p>
       <p>Offset traces, unequal copper widths or thicknesses, asymmetric dielectrics, and unshielded broadside pairs are outside this model. The fabrication corner check varies both traces together and keeps the pair balanced; it does not model registration error or imbalance between layers.</p>
-      <p>Broadside tests check the odd-mode symmetry against an equivalent half-height stripline, homogeneous-dielectric scaling, the wide-trace parallel-plate limits for both modes, and mesh convergence. The coated-microstrip comparison below is a separate validation and does not establish broadside accuracy against commercial tools. See <a href="https://www.polarinstruments.com/support/cits/AP143.pdf" target="_blank" rel="noreferrer">Polar application note 143</a> for the distinction between balanced and unbalanced pairs.</p>
+      <p>Broadside tests check the odd-mode symmetry against an equivalent half-height stripline, homogeneous-dielectric scaling, the wide-trace parallel-plate limits for both modes, and mesh convergence. See <a href="https://www.polarinstruments.com/support/cits/AP143.pdf" target="_blank" rel="noreferrer">Polar application note 143</a> for the distinction between balanced and unbalanced pairs.</p>
       <h3>Planar resin-rich layer</h3>
       <p>The optional internal-layer model replaces a flat band from the trace bottom to T + R above it with the entered resin-region Dk. H and H2 keep their original meanings and the planes do not move. R is measured from the trace top, so the remaining upper dielectric is H2 minus R. A zero R still fills the space beside the copper with resin. Upper plies are split at that boundary; lower plies are unchanged.</p>
       <p>This is an explicit dielectric geometry solved by the same field solver, not an empirical impedance correction. It supports single-ended and edge-coupled internal traces, including coplanar ground. Surface microstrip and broadside pairs are outside this option. The resin Dk is a fixed user input at the frequency of interest; it is not inferred from a laminate name or resin percentage.</p>
-      <p>Width and spacing solves preserve the band. Height sweeps and fabrication-height endpoints scale R with H2 while keeping copper thickness fixed; Dk sweeps and endpoints scale every dielectric, including the resin region. No independent resin-process tolerance is inferred. Tests check equal-material limits, thin-layer convergence and the wide-strip parallel-plate limit. The coated-microstrip comparisons below do not establish accuracy for resin-rich layers on manufactured boards.</p>
+      <p>Width and spacing solves preserve the band. Height sweeps and fabrication-height endpoints scale R with H2 while keeping copper thickness fixed; Dk sweeps and endpoints scale every dielectric, including the resin region. No independent resin-process tolerance is inferred. Tests check equal-material limits, thin-layer convergence and the wide-strip parallel-plate limit.</p>
       <h3>Validation</h3>
-      <p>These results were compared with a commercial 2D field solver on solder-mask coated microstrip:</p>
-      <table className="tbl mb-4 font-sans text-[13px]">
-        <thead>
-          <tr>
-            <th>Stackup / geometry</th>
-            <th className="v">Reference</th>
-            <th className="v">This tool</th>
-            <th className="v">Diff.</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>H 0.0994 mm, εr 4.1, W 0.157 mm</td><td className="v">50 Ω</td><td className="v">49.60 Ω</td><td className="v">−0.8 %</td></tr>
-          <tr><td>H 0.0994 mm, εr 4.1, W/S 0.145/0.127 mm</td><td className="v">85 Ω</td><td className="v">85.21 Ω</td><td className="v">+0.25 %</td></tr>
-          <tr><td>H 0.0994 mm, εr 4.1, W/S 0.122/0.203 mm</td><td className="v">100 Ω</td><td className="v">99.86 Ω</td><td className="v">−0.14 %</td></tr>
-          <tr><td>H 0.0764 mm, εr 3.91, W 0.116 mm</td><td className="v">50 Ω</td><td className="v">50.10 Ω</td><td className="v">+0.2 %</td></tr>
-          <tr><td>H 0.0764 mm, εr 3.91, W/S 0.113/0.114 mm</td><td className="v">85 Ω</td><td className="v">85.00 Ω</td><td className="v">0.0 %</td></tr>
-          <tr><td>H 0.0764 mm, εr 3.91, W/S 0.097/0.203 mm</td><td className="v">100 Ω</td><td className="v">99.86 Ω</td><td className="v">−0.14 %</td></tr>
-        </tbody>
-      </table>
       <p>
-        The automated tests also check the solver against Hammerstad–Jensen microstrip and Wheeler stripline formulas; both must agree within 2 %. Real boards vary more than that.
+        The automated tests check the solver against Hammerstad–Jensen microstrip and Wheeler stripline formulas; both must agree within 2 %. Real boards vary more than that.
         Laminate εr depends on frequency and resin content, and etching changes the width, so fabricators quote impedance to ±10 % (±5 % on request).
       </p>
       <h3>Tips</h3>

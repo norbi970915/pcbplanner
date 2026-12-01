@@ -14,7 +14,7 @@ PCB Planner is a browser-based toolbox for PCB and electronics calculations, des
 | Power & conductors | Trace width and current estimates, Via, Skin effect, Fusing current, Wire gauge and voltage drop |
 | Power integrity | PDN, EMI filter |
 | Power supply | Power tree, Buck converter (TI SLVA477B), Boost converter (TI SLVA372D), LDO dissipation, Feedback divider |
-| Components | Spiral inductor, SMD land pattern, Resistor color code, SMD resistor code, Capacitor code |
+| Components | SMD land pattern from entered package dimensions |
 | Electronics | Ohm's law, Reactance & resonance, RC filters, Active filters, Op-amp gain, Crystal & ppm, 555 timer, I²C pull-up, Logic levels, Comparator hysteresis, ADC input, NTC thermistor, Current-sense shunt, Resistor tools, Attenuator pads |
 | Utilities | Requirements checker, Gerber Compare and copper coverage, Unit converter, generated drill and wire reference charts |
 
@@ -44,7 +44,6 @@ The solver runs in Web Workers; batch calculations use a worker pool.
 
 It has been checked against:
 - Hammerstad–Jensen and Wheeler formulas (within 2 %)
-- a commercial 2D field solver for coated microstrip (within 1 % in six test cases)
 
 ## Stackup data
 

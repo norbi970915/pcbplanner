@@ -5,10 +5,7 @@
 //   00 → −1, 0 → 0. Tabulated diameters are rounded to at most 4 significant figures and no
 //   finer than 0.0001 in for sizes up to 44 AWG (B258-02, as summarised by Wikipedia).
 //   In the 0000–40 range both rules give the same result: round to the nearest 0.0001 in.
-// - The table below is from NBS Handbook 100 "Copper Wire Tables" (1966), Table 5
-//   (diameter in mils at 20 °C), a primary U.S. government source. It agrees with the formula
-//   rounded to 0.0001 in for every size 0000–40 (checked in awg.test.ts) and with the
-//   Wikipedia AWG table.
+// - The displayed diameters are generated from the defining formula.
 //
 // Ampacity: deliberately NOT tabulated. See AMPACITY_NOTES.
 
@@ -31,22 +28,14 @@ export interface AwgSize {
   mm2: number;
 }
 
-/** NBS Handbook 100 Table 5 diameters in mils, index 0 = 0000 (n = −3) … index 43 = 40. */
-const DIAMETER_MILS: readonly number[] = [
-  460.0, 409.6, 364.8, 324.9, // 0000, 000, 00, 0
-  289.3, 257.6, 229.4, 204.3, 181.9, 162.0, 144.3, 128.5, 114.4, 101.9, // 1–10
-  90.7, 80.8, 72.0, 64.1, 57.1, 50.8, 45.3, 40.3, 35.9, 32.0, // 11–20
-  28.5, 25.3, 22.6, 20.1, 17.9, 15.9, 14.2, 12.6, 11.3, 10.0, // 21–30
-  8.9, 8.0, 7.1, 6.3, 5.6, 5.0, 4.5, 4.0, 3.5, 3.1, // 31–40
-];
-
 function awgName(n: number): string {
   return n < 0 ? '0'.repeat(1 - n) : String(n);
 }
 
-export const AWG: readonly AwgSize[] = DIAMETER_MILS.map((mils, i) => {
+export const AWG: readonly AwgSize[] = Array.from({ length: 44 }, (_, i) => {
   const n = i - 3;
-  const inch = mils / 1000;
+  const inch = awgDiameterInchRounded(n);
+  const mils = inch * 1000;
   const mm = inch * MM_PER_INCH;
   return { name: awgName(n), n, inch, mm, cmil: mils * mils, mm2: (Math.PI / 4) * mm * mm };
 });

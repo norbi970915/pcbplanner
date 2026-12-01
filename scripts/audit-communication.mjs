@@ -17,10 +17,11 @@ try{
  await set('SCLK frequency',10);assert.equal(await output('Setup margin'),'9');
  await page.screenshot({path:'dist-check/communication/spi-desktop.png'});
  await open('/can-bit-timing');assert.equal(await output('Actual bit rate'),'500');assert.equal(await output('Sample point'),'87.5');
+ await set('Maximum prescaler',24);await set('Maximum TSEG1',36);await set('Maximum TSEG2',18);
  await page.getByRole('button',{name:/Use BRP/}).first().click();assert.equal(await output('Actual bit rate'),'500');assert.equal(await output('Sample point'),'87.5');
- await page.getByLabel('Phase',{exact:true}).selectOption('data');await set('Target bit rate',2000);await set('Target sample point',80);
+ await set('Target bit rate',2000);await set('Target sample point',80);
  await page.getByRole('button',{name:/Use BRP/}).first().click();assert.equal(await output('Actual bit rate'),'2000');assert.equal(await output('Sample point'),'80');
- await page.getByLabel('TDC enabled',{exact:true}).check();assert(Number(await page.getByLabel('Prescaler',{exact:false}).inputValue())<=2);
+ await set('Maximum prescaler',2);await page.getByRole('button',{name:/Use BRP/}).first().click();assert(Number(await page.getByRole('textbox',{name:/^Prescaler/}).inputValue())<=2);
  assert.equal(await page.locator('[role=alert]').count(),0);await page.screenshot({path:'dist-check/communication/can-desktop.png'});
  await open('/rs485-modbus');assert(Math.abs(Number(await output('Maximum nominal RB'))-527.7777778/1.01)<.02);
  await set('Baud rate',38400);assert.equal(await output('Inter-frame gap t3.5'),'1.75');
@@ -36,12 +37,10 @@ try{
    await nav.screenshot({path:'dist-check/communication/'+path.slice(1)+'-'+width+'.png'});
   }
  }
- await page.setViewportSize({width:1550,height:1100});await open('/interface-rules?ifid=eth-1000baset');
- assert.equal(await page.getByLabel('Interface',{exact:true}).inputValue(),'eth-1000baset');
- await page.getByRole('navigation',{name:'Communication interfaces',exact:true}).getByRole('link',{name:/SPI/}).click();await page.waitForURL('**/spi-timing');
- await open('/can-bit-timing?tseg2=1');await page.getByRole('alert').waitFor();assert((await page.getByRole('alert').innerText()).includes('integer timing counts'));
+ await page.setViewportSize({width:1550,height:1100});
+ await open('/can-bit-timing?tseg2=0');await page.getByRole('alert').waitFor();assert((await page.getByRole('alert').innerText()).includes('integer timing counts'));
  await open('/rs485-modbus?request=257');await page.getByRole('alert').waitFor();assert((await page.getByRole('alert').innerText()).includes('4 to 256'));
  await page.goto(base+'/tools?group=Communication%20interfaces');await page.getByRole('heading',{name:'Communication interfaces tools',exact:true}).waitFor();await page.locator('.catalog-list-item').first().waitFor();assert.equal(await page.locator('.catalog-list-item').count(),4);await page.locator('.communication-nav-link').click();await page.waitForURL('**/spi-timing');await page.getByRole('navigation',{name:'Communication interfaces',exact:true}).waitFor();assert.equal(await page.getByRole('navigation',{name:'Communication interfaces',exact:true}).getByRole('link').count(),4);assert.deepEqual(errors,[]);
- console.log('Communication calculators passed: live SPI margin and shared URL, CAN search/apply/FD/TDC, RS-485 bound and Modbus timing, four-way links beside Ethernet, invalid URL parameters, and 390/320 px layouts.');
+ console.log('Communication calculators passed: live SPI margin and shared URL, CAN search within entered limits, RS-485 bound and Modbus timing, four-way links between calculators, invalid URL parameters, and 390/320 px layouts.');
  await context.close();
 }finally{await browser.close();}

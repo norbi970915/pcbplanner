@@ -4,23 +4,17 @@ import { SiField } from '../components/SiField';
 import { ToolPage } from '../components/ToolPage';
 import { Big, Check, LenField, Notes, NumField, Panel, Result, Section, SelectField } from '../components/ui';
 import type { ESeries } from '../lib/electronics';
-import { I2C_LIMITS, i2cBusCapacitance, i2cPullup, type I2cMode, type I2cTraceModel } from '../lib/newCalculators';
+import { i2cBusCapacitance, i2cPullup, type I2cTraceModel } from '../lib/newCalculators';
 import { fmt, si } from '../lib/units';
 import { useUrlState } from '../state/useUrlState';
 
 const DEFAULTS = {
-  mode: 'fast', vdd: 3.3, cap: 200, capSource: 'manual', traceModel: 'microstrip', traceMm: 100, widthMm: 0.2, planeGapMm: 0.2, copperUm: 35, er: 4.2,
+  riseNs: 0, minRiseNs: 0, busPf: 0, vdd: 3.3, cap: 200, capSource: 'manual', traceModel: 'microstrip', traceMm: 100, widthMm: 0.2, planeGapMm: 0.2, copperUm: 35, er: 4.2,
   knownPfCm: 1.5, pinCount: 4, pinPf: 10, cableMm: 0, cablePfPerM: 50, extraPf: 0, vol: 0.4, sink: 3, resistance: 1500, tolerance: 1, series: 'E24',
 };
-const MODES: { value: I2cMode; label: string }[] = [
-  { value: 'standard', label: 'Standard (100 kHz)' },
-  { value: 'fast', label: 'Fast (400 kHz)' },
-  { value: 'fastPlus', label: 'Fast Plus (1 MHz)' },
-];
 
 export default function I2cPullup() {
   const [p, set, reset] = useUrlState(DEFAULTS);
-  const mode: I2cMode = p.mode === 'standard' || p.mode === 'fastPlus' ? p.mode : 'fast';
   const series: ESeries = p.series === 'E12' || p.series === 'E96' ? p.series : 'E24';
   const capSource = p.capSource === 'estimate' ? 'estimate' : 'manual';
   const traceModel: I2cTraceModel = p.traceModel === 'stripline' || p.traceModel === 'known' ? p.traceModel : 'microstrip';
@@ -29,7 +23,7 @@ export default function I2cPullup() {
     pinCount: p.pinCount, pinPf: p.pinPf, cableCm: p.cableMm / 10, cablePfPerM: p.cablePfPerM, extraPf: p.extraPf,
   });
   const busCapPf = capSource === 'estimate' ? estimate?.totalPf ?? 0 : p.cap;
-  const limits = I2C_LIMITS[mode];
+  const limits = { riseNs: p.riseNs, minRiseNs: p.minRiseNs, busPf: p.busPf };
   const errors: string[] = [];
   if (!(p.vdd > 0)) errors.push('Bus supply must be greater than 0 V.');
   if (capSource === 'manual' && !(p.cap > 0)) errors.push('Bus capacitance must be greater than 0 pF.');
@@ -38,10 +32,12 @@ export default function I2cPullup() {
   if (!(p.sink > 0)) errors.push('Weakest device sink capability must be greater than 0 mA.');
   if (!(p.resistance > 0)) errors.push('Selected pull-up resistance must be greater than 0 Ω.');
   if (!(p.tolerance >= 0 && p.tolerance < 100)) errors.push('Resistor tolerance must be between 0 and 100 %.');
-  const result = errors.length ? null : i2cPullup(p.vdd, busCapPf, p.vol, p.sink, mode, series, p.tolerance);
+  if (!(p.riseNs > 0 && p.minRiseNs >= 0 && p.minRiseNs <= p.riseNs)) errors.push("Enter the permitted rise time, with any minimum below or equal to the maximum.");
+  if (p.busPf < 0) errors.push("The capacitance limit must be positive or omitted.");
+  const result = errors.length ? null : i2cPullup(p.vdd, busCapPf, p.vol, p.sink, limits, series, p.tolerance);
   const actual = result?.evaluate(p.resistance);
   const notes: string[] = [];
-  if (result?.busCapExceeded) notes.push(`Bus capacitance exceeds the ${limits.busPf} pF ${limits.label} limit; a resistor choice alone does not make this bus compliant.`);
+  if (result?.busCapExceeded) notes.push(`Bus capacitance exceeds the ${limits.busPf} pF limit you entered.`);
   if (result && result.min > result.max) notes.push('No passive pull-up can satisfy both sink current and rise-time limits. Reduce bus capacitance, lower the speed or check whether an active buffer is appropriate.');
   if (result && result.min <= result.max && result.minNominal > result.maxNominal) notes.push('Resistor tolerance leaves no valid nominal value. Reduce tolerance, bus capacitance or bus speed.');
   else if (result && result.min <= result.max && !result.options.length) notes.push(`No ${series} value meets both limits with the entered tolerance. Try a finer series or adjust the design.`);
@@ -53,7 +49,9 @@ export default function I2cPullup() {
     <ToolPage title="I²C Pull-up Calculator" description="Size the pull-up on each SDA or SCL line from bus capacitance, rise-time limit and the weakest device's LOW-level sink capability. Estimate the capacitance from the board and connected pins if needed." onReset={reset}
       properties={<>
         <Section title="I²C bus">
-          <SelectField label="Mode" value={mode} onChange={v => set({ mode: v, sink: v === 'fastPlus' ? 20 : 3 })} options={MODES} />
+          <NumField label="Maximum rise time" value={p.riseNs} onChange={riseNs => set({riseNs})} emptyAs="Enter limit" unit="ns" hint="Enter the 30–70% rise-time requirement for the bus." />
+          <NumField label="Minimum rise time" value={p.minRiseNs} onChange={minRiseNs => set({minRiseNs})} emptyAs="Optional" allowZero unit="ns" hint="Optional lower bound." />
+          <NumField label="Capacitance limit" value={p.busPf} onChange={busPf => set({busPf})} emptyAs="Optional" allowZero unit="pF" hint="Optional maximum load per line." />
           <NumField label="Bus supply" symbol="VDD" value={p.vdd} onChange={v => set({ vdd: v })} unit="V" />
           <Check label="Estimate bus capacitance" checked={capSource === 'estimate'} onChange={enabled => set({ capSource: enabled ? 'estimate' : 'manual' })} hint="When off, enter the total capacitance per line yourself. When on, calculate it from the board and connected devices below." />
           {capSource === 'manual' ? <NumField label="Capacitance per line" symbol="Cb" value={p.cap} onChange={v => set({ cap: v })} unit="pF" hint="Include all device pins, PCB trace branches, connectors and cable on one SDA or SCL line." /> : <p className="text-faint">Estimated capacitance: {fmt(busCapPf, 5)} pF per line.</p>}
@@ -68,7 +66,7 @@ export default function I2cPullup() {
           <SelectField label="Preferred values" value={series} onChange={v => set({ series: v })} options={['E12', 'E24', 'E96'].map(x => ({ value: x as ESeries, label: x }))} />
         </Section>
       </>}
-      status={result ? `${limits.label}, Cb ${fmt(busCapPf, 4)} pF: ${si(result.min, 'Ω', 4)} to ${si(result.max, 'Ω', 4)}` : 'Check the inputs'} method={<Method />}>
+      status={result ? `Cb ${fmt(busCapPf, 4)} pF: ${si(result.min, 'Ω', 4)} to ${si(result.max, 'Ω', 4)}` : 'Check the inputs'} method={<Method />}>
       <CommunicationLinks/><Notes kind="error" items={errors} />
       <Notes items={notes} />
       {capSource === 'estimate' && <CapacitanceEstimate p={p} set={set} model={traceModel} estimate={estimate} limitPf={limits.busPf} />}
@@ -82,7 +80,7 @@ export default function I2cPullup() {
             <Result label="Bus capacitance used" value={fmt(busCapPf, 5)} unit="pF" sub={capSource === 'estimate' ? 'from the live estimate' : 'entered total per line'} />
             <Result label="Rise-time limit (30–70 %)" value={fmt(limits.riseNs)} unit="ns" />
             {limits.minRiseNs > 0 && <Result label="Minimum rise time" value={fmt(limits.minRiseNs)} unit="ns" />}
-            <Result label="Bus-capacitance limit" value={fmt(limits.busPf)} unit="pF" />
+            {limits.busPf > 0 && <Result label="Bus-capacitance limit" value={fmt(limits.busPf)} unit="pF" />}
             <Result label={`Suggested ${series} value`} value={preferred ? si(preferred, 'Ω') : 'None meets both limits'} sub="includes resistor tolerance" />
           </tbody></table>
           {preferred && <div className="px-3 py-2"><button className="btn" type="button" onClick={() => set({ resistance: preferred })}>Use suggested value</button></div>}
@@ -141,7 +139,7 @@ function CapacitanceEstimate({ p, set, model, estimate, limitPf }: {
       </div>
     </div>
     {estimate && <>
-      <div className="flex flex-wrap gap-8 px-3 py-3"><Big label="Estimated capacitance, one line" value={fmt(estimate.totalPf, 5)} unit="pF" /><Big label="Of mode limit" value={fmt(100 * estimate.totalPf / limitPf, 4)} unit="%" /></div>
+      <div className="flex flex-wrap gap-8 px-3 py-3"><Big label="Estimated capacitance, one line" value={fmt(estimate.totalPf, 5)} unit="pF" />{limitPf > 0 && <Big label="Of entered limit" value={fmt(100 * estimate.totalPf / limitPf, 4)} unit="%" />}</div>
       <table className="tbl"><tbody>
         <Result label="PCB trace" value={fmt(estimate.tracePf, 5)} unit="pF" sub={`${fmt(estimate.tracePfCm, 4)} pF/cm × ${fmt(p.traceMm / 10, 5)} cm`} />
         <Result label="Connected device pins" value={fmt(estimate.pinsPf, 5)} unit="pF" sub={`${p.pinCount} × ${fmt(p.pinPf, 4)} pF`} />
@@ -159,7 +157,7 @@ export function Method() {
     <h2>Method</h2>
     <p>Bus capacitance is calculated for one SDA or SCL net: C<sub>b</sub> = C<sub>trace</sub> + ΣC<sub>pin</sub> + C<sub>cable</sub> + C<sub>other</sub>. Count all branches of the net. The PCB trace term is its total length times capacitance per unit length. The manual option accepts a measured or otherwise known total.</p>
     <p>For the geometry estimate, the existing Hammerstad–Jensen microstrip or Wheeler symmetric-stripline approximation gives trace impedance Z0 and effective dielectric constant ε<sub>eff</sub>. Capacitance per metre follows from C′ = √ε<sub>eff</sub> / (c·Z0). The microstrip approximation omits solder mask; both models assume uniform geometry and continuous reference planes. The known pF/cm option lets a fabricator or field-solver value replace this approximation.</p>
-    <p>For a passive open-drain pull-up, the sink-current minimum is (VDD − VOL(max)) / IOL and the rise-time maximum is t<sub>r,max</sub> / (0.8473 × C<sub>b</sub>). Fast-mode also has a 20 ns minimum rise time, which can raise the resistance minimum on a very low-capacitance bus. The 0.8473 factor converts an RC time constant to a 30–70 % rising edge. A nominal resistor must keep its low-tolerance corner above the minimum and its high-tolerance corner below the maximum.</p>
+    <p>For a passive open-drain pull-up, the sink-current minimum is (VDD − VOL(max)) / IOL and the rise-time maximum is t<sub>r,max</sub> / (0.8473 × C<sub>b</sub>). An entered minimum rise time can raise the resistance minimum on a very low-capacitance bus. The 0.8473 factor converts an RC time constant to a 30–70 % rising edge. A nominal resistor must keep its low-tolerance corner above the minimum and its high-tolerance corner below the maximum.</p>
     <p>Sink current is calculated at VOL(max); maximum resistor power assumes the line is pulled near 0 V. The actual LOW level depends on the device's output characteristic. Leakage, level shifters, active pull-ups and parallel pull-ups can change the result. Verify the weakest device's datasheet and the bus capacitance.</p>
     <h2>References</h2><ol>
       <li><a href="https://www.nxp.com/docs/en/user-guide/UM10204.pdf" target="_blank" rel="noreferrer">NXP UM10204, I²C-bus specification and user manual</a>, Standard, Fast and Fast-mode Plus timing and electrical limits.</li>

@@ -3,10 +3,10 @@ import { ToolPage } from '../components/ToolPage';
 import { Big, Check, Notes, NumField, Panel, Result, Section, Segmented, SelectField } from '../components/ui';
 import type { ESeries } from '../lib/electronics';
 import { fmt, si } from '../lib/units';
-import { astable, designAstable, MAX_FREQ, MAX_R_15V, MAX_R_5V, MIN_PULSE, monostable, type Astable } from '../lib/timer555';
+import { astable, designAstable, monostable, type Astable } from '../lib/timer555';
 import { useUrlState } from '../state/useUrlState';
 
-const DEFAULTS = { mode: 'astable', ra: 1000, rb: 10000, c: 1e-7, diode: false, f: 1000, duty: 60, series: 'E24' };
+const DEFAULTS = { mode: 'astable', ra: 1000, rb: 10000, c: 1e-7, diode: false, f: 1000, duty: 60, series: 'E24', maxHz: 0, maxOhms: 0, minUs: 0 };
 
 const split = (v: number, unit: string) => {
   const [num, u] = si(v, unit, 4).split(' ');
@@ -32,13 +32,11 @@ export default function Timer555() {
   const tw = ok && mode === 'mono' ? monostable(p.ra, p.c) : null;
   const timing: Astable | null = a ?? d?.std.timing ?? null;
   const rTotal = a ? p.ra + (p.diode ? 0 : p.rb) : d ? d.std.ra + d.std.rb : tw ? p.ra : 0;
-  const raUsed = a || tw ? p.ra : d ? d.std.ra : 0;
 
   if (ok && mode === 'design' && !d) errors.push('No resistor pair gives that frequency and duty cycle with this capacitor.');
-  if (timing && timing.freq > MAX_FREQ) notes.push(`${si(timing.freq, 'Hz', 3)} is above the 100 kHz TI recommends for the bipolar 555; use a CMOS 555 such as the TLC555.`);
-  if (tw !== null && tw < MIN_PULSE) notes.push(`A ${si(tw, 's', 3)} pulse is shorter than the 10 µs minimum monostable pulse of the bipolar 555.`);
-  if (rTotal > MAX_R_5V) notes.push(`RA + RB = ${si(rTotal, 'Ω', 3)}. The threshold current limits it to about ${si(MAX_R_5V, 'Ω', 2)} at 5 V and ${si(MAX_R_15V, 'Ω', 2)} at 15 V; use a smaller resistor and a larger capacitor.`);
-  if (raUsed > 0 && raUsed < 1000) notes.push(`RA = ${si(raUsed, 'Ω', 3)}. TI characterises the timing with RA from 1 kΩ to 100 kΩ; a smaller RA lets the discharge transistor sink VCC / RA.`);
+  if (timing && p.maxHz > 0 && timing.freq > p.maxHz) notes.push('The calculated frequency exceeds your device limit.');
+  if (tw !== null && p.minUs > 0 && tw * 1e6 < p.minUs) notes.push('The calculated pulse is shorter than your device limit.');
+  if (p.maxOhms > 0 && rTotal > p.maxOhms) notes.push('The timing resistance exceeds your device limit.');
   if (a && p.diode) notes.push('With the diode, the high time assumes an ideal diode; its forward voltage makes the real high time somewhat longer.');
 
   const properties = (
@@ -57,6 +55,12 @@ export default function Timer555() {
             ]}
           />
         </div>
+      </Section>
+      <Section title="Device limits" defaultOpen={false}>
+        <NumField label="Maximum timing resistance" value={p.maxOhms} onChange={maxOhms=>set({maxOhms})} unit="Ω" emptyAs="Optional" />
+        {mode === 'mono'
+          ? <NumField label="Minimum pulse width" value={p.minUs} onChange={minUs=>set({minUs})} unit="µs" emptyAs="Optional" />
+          : <NumField label="Maximum frequency" value={p.maxHz} onChange={maxHz=>set({maxHz})} unit="Hz" emptyAs="Optional" />}
       </Section>
       {mode === 'design' ? (
         <Section title="Target">
@@ -231,13 +235,8 @@ export function Method() {
         <sub>w</sub> = 1.1 <i>R</i>
         <sub>A</sub> <i>C</i>
       </div>
-      <h2>Limits of the bipolar 555</h2>
-      <ul>
-        <li>TI recommends astable operation at 100 kHz or below; use a CMOS timer such as the TLC555 above that.</li>
-        <li>The shortest monostable pulse is about 10 µs.</li>
-        <li>The threshold input current flows through the timing resistors, which limits RA + RB to about 3.4 MΩ at 5 V and 10 MΩ at 15 V.</li>
-        <li>Timing drifts by roughly 50 ppm/°C (monostable) to 150 ppm/°C (astable) for the NE555, before the capacitor's own tolerance and drift. Use a film or C0G capacitor for stable timing.</li>
-      </ul>
+      <h2>Device limits</h2>
+      <p>Enter the timing resistance, frequency and minimum pulse limits for your timer variant and supply voltage. Supply voltage, temperature, input current and capacitor leakage can change the achievable timing.</p>
       <h2>References</h2>
       <ol>
         <li>

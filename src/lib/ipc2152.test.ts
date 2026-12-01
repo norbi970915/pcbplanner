@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   IPC2152_EXTERNAL,
-  IPC2152_OTHER_FITS,
   SOURCES,
   ipc2152Current,
   ipc2152DeltaT,
@@ -26,15 +25,6 @@ describe('IPC-2152 curve fits (Brooks & Adam 2015)', () => {
     const dT = ipc2152DeltaT(IPC2152_EXTERNAL, 3, 80, 1.4);
     expect(ipc2152Current(IPC2152_EXTERNAL, dT, 80, 1.4)).toBeCloseTo(3, 10);
     expect(ipc2152Width(IPC2152_EXTERNAL, 3, dT, 1.4)).toBeCloseTo(80, 8);
-  });
-
-  it('ΔT rises with current and falls with width and thickness for every fit', () => {
-    for (const f of [IPC2152_EXTERNAL, ...IPC2152_OTHER_FITS]) {
-      expect(f.a).toBeGreaterThan(0);
-      expect(f.b).toBeLessThan(0);
-      expect(f.c).toBeLessThan(0);
-      expect(f.K).toBeGreaterThan(0);
-    }
   });
 
   it('lists sources with URLs', () => {

@@ -1,10 +1,8 @@
-// Stackup export to KiCad, Altium Designer and Autodesk Fusion 360 Electronics / EAGLE.
+// Stackup export to KiCad and Autodesk Fusion 360 Electronics / EAGLE.
 //
 // KiCad: a minimal KiCad 8 board (file version 20240108, opened by KiCad 8, 9 and 10) plus the
 //   .kicad_pro that "Board Setup → Import Settings from Another Board" requires next to it.
 //   Syntax follows BOARD_STACKUP::FormatBoardStackup and the s-expression parser in KiCad's source.
-// Altium: a .stackupx (XML) document for Layer Stack Manager → File → Load Stackup from File,
-//   following the published .stackupx structure and the layer-type GUIDs Altium itself writes.
 // Fusion 360 / EAGLE: a .dru design-rules file with layerSetup, mtCopper and mtIsolate
 //   (Design Rules → File → Load). DRU files carry thicknesses only, not Dk/Df.
 import { MASK_DF, DEFAULT_DF, type Layer, type Stackup } from './stackups';
@@ -150,98 +148,7 @@ ${items.join('\n')}
   ];
 }
 
-/* ------------------------------------------------------------------ Altium */
-
-const T_OVERLAY = 'c7ef040e-8d00-490b-b00c-a7e7823ff174';
-const T_MASK = '7b384237-13d8-4318-8bcb-accd8d9a51e7';
-const T_SIGNAL = 'f4eccd87-2cfb-4f37-be50-4f3a272b4d01';
-const T_PREPREG = '1a79611a-039d-4d40-a204-53c26c50f8b5';
-const T_CORE = '136c62ef-1fa6-4897-ae71-7e797b632b92';
-const PLACEMENT_TYPE = 'Altium.LayerStackManager.LayerSchema.ComponentPlacement, Altium.LayerStackManager.Abstractions, Version=1.0.0.0, Culture=neutral, PublicKeyToken=51600b9dd346ed18';
-
 const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-export function toAltium(s: Stackup, uuid: () => string = () => crypto.randomUUID()): ExportFile {
-  const n = normalise(s);
-  const N = n.coppers.length;
-  const out: string[] = [];
-  const layer = (type: string, name: string, props: string[], id = uuid()) =>
-    out.push(
-      props.length
-        ? `        <Layer Id="${id}" TypeId="${type}" Name="${xml(name)}" IsShared="True">\n          <Properties>\n${props.map((p) => `            ${p}`).join('\n')}\n          </Properties>\n        </Layer>`
-        : `        <Layer Id="${id}" TypeId="${type}" Name="${xml(name)}" IsShared="True">\n          <Properties />\n        </Layer>`,
-    );
-  const maskProps = (m: Layer) => [
-    `<Property Name="Thickness" Type="DimValue" Dimension="Length">${num(m.t)}mm</Property>`,
-    `<Property Name="Material" Type="String">Solder Resist</Property>`,
-    `<Property Name="DielectricConstant" Type="DimValue" Dimension="Dimensionless">${num(dk(m), 4)}</Property>`,
-  ];
-  const dielProps = (p: Layer) => [
-    `<Property Name="Material" Type="String">${xml(p.name || 'FR-4')}</Property>`,
-    `<Property Name="DielectricConstant" Type="DimValue" Dimension="Dimensionless">${num(dk(p), 4)}</Property>`,
-    `<Property Name="LossTangent" Type="DimensionlessValue">${num(dfOf(p), 5)}</Property>`,
-    `<Property Name="Thickness" Type="LengthValue">${num(p.t)}mm</Property>`,
-  ];
-  const topId = uuid();
-  const botId = uuid();
-
-  layer(T_OVERLAY, 'Top Overlay', []);
-  if (n.maskTop) layer(T_MASK, 'Top Solder', maskProps(n.maskTop));
-  let d = 0;
-  n.coppers.forEach((c, i) => {
-    const name = i === 0 ? 'Top Layer' : i === N - 1 ? 'Bottom Layer' : `Inner Layer ${i}`;
-    layer(
-      T_SIGNAL,
-      name,
-      [
-        `<Property Name="Thickness" Type="LengthValue">${num(c.t)}mm</Property>`,
-        `<Property Name="CopperOrientation" Type="Int32">0</Property>`,
-        `<Property Name="ComponentPlacement" Type="${PLACEMENT_TYPE}">${i === 0 ? 'BodyUp' : i === N - 1 ? 'BodyDown' : 'None'}</Property>`,
-      ],
-      i === 0 ? topId : i === N - 1 ? botId : uuid(),
-    );
-    for (const p of n.gaps[i]?.plies ?? []) layer(isCore(p) ? T_CORE : T_PREPREG, `Dielectric ${++d}`, dielProps(p));
-  });
-  if (n.maskBottom) layer(T_MASK, 'Bottom Solder', maskProps(n.maskBottom));
-  layer(T_OVERLAY, 'Bottom Overlay', []);
-
-  const stackId = uuid();
-  const doc = `<?xml version="1.0" encoding="utf-8"?>
-<StackupDocument SerializerVersion="1.1.0.0" Version="2.1.0.0" Id="${uuid()}" RevisionId="${uuid()}" RevisionDate="${new Date().toISOString().replace(/\.\d+Z$/, '.0000000Z')}" xmlns="http://altium.com/ns/LayerStackManager">
-  <FeatureSet>
-    <Feature Id="c8939e8a-fd0e-4d52-8860-b7a98f452016">Standard Stackup</Feature>
-    <Feature Id="e3df2b86-5f1b-49ca-b266-d1ae57f0ba6f">Impedance Calculator</Feature>
-  </FeatureSet>
-  <TypeExtensions />
-  <Stackup Type="Standard" RoughnessType="MHammerstad" RoughnessFactorSR="1um" RoughnessFactorRF="2%" RealisticRatio="True" CopperResistance="17.24nohm" ViaPlatingThickness="18um" AmbientTemperature="20C" TemperatureRise="50C">
-    <Stacks>
-      <Stack Id="${stackId}" Name="Board Layer Stack" IsSymmetric="False" TemplateId="4f86428c-8079-42f7-936e-755c6ea7c339">
-        <Layers>
-${out.join('\n')}
-        </Layers>
-        <ViaSpans>
-          <ViaSpan Id="${uuid()}" AutoName="Thru 1:${N}" Type="ThruVia" StartLayerId="${topId}" StopLayerId="${botId}" />
-        </ViaSpans>
-        <DrillSpans />
-      </Stack>
-    </Stacks>
-    <ImpedanceProfiles />
-    <Branches>
-      <Branch Id="${uuid()}" Name="Board" Description="">
-        <Sections>
-          <BranchSection Id="${uuid()}" Name="Branch Section-1">
-            <Stacks>
-              <BranchSectionStack Id="${uuid()}" LayerStackId="${stackId}" Description="Board Layer Stack" MaterialUsage="Common" Source="Design" IsLeftIntrusionsLinked="True" IntrusionLeftBottom="0m" IntrusionLeftTop="0m" IsRightIntrusionsLinked="True" IntrusionRightBottom="0m" IntrusionRightTop="0m" />
-            </Stacks>
-          </BranchSection>
-        </Sections>
-      </Branch>
-    </Branches>
-  </Stackup>
-</StackupDocument>
-`;
-  return { name: `${safeName(s.name)}.stackupx`, content: doc };
-}
 
 /* ------------------------------------------------------------------ Fusion 360 / EAGLE */
 

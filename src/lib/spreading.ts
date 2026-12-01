@@ -67,23 +67,16 @@ export function annularFinEfficiency(r1: number, r2: number, m: number): number 
 
 /* ---------------- air properties and natural convection ---------------- */
 
-/** Air at 1 atm, Incropera Table A.4: T (K), k (W/m·K), ν (m²/s), α (m²/s). */
-const AIR: [number, number, number, number][] = [
-  [250, 22.3e-3, 11.44e-6, 15.9e-6],
-  [300, 26.3e-3, 15.89e-6, 22.5e-6],
-  [350, 30.0e-3, 20.92e-6, 29.9e-6],
-  [400, 33.8e-3, 26.41e-6, 38.3e-6],
-  [450, 37.3e-3, 32.39e-6, 47.2e-6],
-];
-
-export function airProps(tK: number) {
-  const t = Math.min(Math.max(tK, AIR[0][0]), AIR[AIR.length - 1][0]);
-  let i = 0;
-  while (i < AIR.length - 2 && t > AIR[i + 1][0]) i++;
-  const [t0, k0, n0, a0] = AIR[i];
-  const [t1, k1, n1, a1] = AIR[i + 1];
-  const f = (t - t0) / (t1 - t0);
-  return { k: k0 + f * (k1 - k0), nu: n0 + f * (n1 - n0), alpha: a0 + f * (a1 - a0) };
+/** Dry air at one atmosphere, using the ideal gas law and Sutherland viscosity.
+ * Constant heat capacity and Prandtl number approximate heat transport near room temperature.
+ */
+function airProps(tK: number) {
+  const temperature = Math.min(450, Math.max(250, tK));
+  const density = 101325 / (287.05 * temperature);
+  const viscosity = 1.716e-5 * (temperature / 273) ** 1.5 * (273 + 111) / (temperature + 111);
+  const nu = viscosity / density;
+  const prandtl = 0.71;
+  return { k: viscosity * 1005 / prandtl, nu, alpha: nu / prandtl };
 }
 
 const G = 9.81;

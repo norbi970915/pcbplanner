@@ -19,7 +19,8 @@ const root = process.cwd();
 const dirs = [...new Set(listing.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && l !== root))];
 
 const seen = new Map();
-for (const dir of dirs) {
+// Framework CSS and Vite's browser preload helper ship in the production assets.
+for (const dir of [...dirs, join(root, 'node_modules/tailwindcss'), join(root, 'node_modules/vite')]) {
   const pkgFile = join(dir, 'package.json');
   if (!existsSync(pkgFile)) continue;
   const pkg = JSON.parse(readFileSync(pkgFile, 'utf8'));
@@ -27,6 +28,7 @@ for (const dir of dirs) {
   if (seen.has(key)) continue;
   const licenceFile = readdirSync(dir).find((f) => /^(licen[cs]e|copying)(\.(md|txt))?$/i.test(f));
   const text = licenceFile ? readFileSync(join(dir, licenceFile), 'utf8').trim() : fallbackText(key);
+  if (!text || /^License:\s*\S+$/i.test(text)) throw new Error('Missing license text for ' + key);
   seen.set(key, { name: pkg.name, version: pkg.version, license: typeof pkg.license === 'string' ? pkg.license : '', text });
 }
 if (seen.size === 0) throw new Error('gen-licenses: no production dependencies found; is node_modules installed?');

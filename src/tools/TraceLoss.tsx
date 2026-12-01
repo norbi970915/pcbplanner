@@ -580,7 +580,7 @@ export function Method() {
         </li>
         <li>Groiss: K = 1 + exp(−(δ / 2R<sub>q</sub>)<sup>1.6</sup>). It fits measured data better for moderate roughness, and also saturates at 2.</li>
         <li>
-          Huray: K = 1 + 1.5·SR / (1 + δ/a + δ²/2a²). This models the surface as spheres of radius a. It does not saturate, and it is the most accurate model when the parameters come
+          Huray: K = 1 + 1.5·SR / (1 + δ/a + δ²/2a²). This models the surface as spheres of radius a. For fixed SR the correction tends to 1 + 1.5·SR as skin depth falls. Use parameters
           from the foil maker or a measurement.
         </li>
       </ul>

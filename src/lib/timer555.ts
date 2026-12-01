@@ -3,13 +3,6 @@
 // (monostable); TI rounds these to 0.693 and 1.1. SI units: Ω, F, s, Hz.
 import { eNearest, type ESeries } from './electronics';
 
-/** Largest RA + RB the threshold current allows (datasheet note 1): 3.4 MΩ at 5 V, 10 MΩ at 15 V. */
-export const MAX_R_5V = 3.4e6;
-export const MAX_R_15V = 10e6;
-/** Highest astable frequency TI recommends for the bipolar 555, and its shortest monostable pulse. */
-export const MAX_FREQ = 100e3;
-export const MIN_PULSE = 10e-6;
-
 export interface Astable {
   tHigh: number;
   tLow: number;

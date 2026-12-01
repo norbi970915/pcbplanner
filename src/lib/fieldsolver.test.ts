@@ -41,38 +41,6 @@ describe('field solver vs closed-form', () => {
   });
 });
 
-// Reference values from an impedance calculator built on a commercial 2D field solver,
-// coated microstrip: T = 1.6 mil, top width = W − 0.5 mil, soldermask
-// 1.2 mil over laminate / 0.6 mil over copper, εr(mask) = 3.8.
-function coated(h: number, er: number, w: number, s?: number): Geometry {
-  const t = 1.6 * 0.0254;
-  return {
-    w,
-    wTop: w - 0.5 * 0.0254,
-    t,
-    yTrace: h,
-    diff: s !== undefined,
-    s,
-    slabs: [{ y0: 0, y1: h, er }],
-    mask: { surfaceY: h, overSubstrate: 1.2 * 0.0254, overTrace: 0.6 * 0.0254, er: 3.8 },
-  };
-}
-
-describe('field solver vs commercial solver (coated microstrip)', () => {
-  it.each([
-    ['3313 SE', 0.0994, 4.1, 0.157, undefined, 50],
-    ['3313 diff 85', 0.0994, 4.1, 0.145, 0.127, 85],
-    ['3313 diff 100', 0.0994, 4.1, 0.122, 0.203, 100],
-    ['1080 SE', 0.0764, 3.91, 0.116, undefined, 50],
-    ['1080 diff 85', 0.0764, 3.91, 0.113, 0.114, 85],
-    ['1080 diff 100', 0.0764, 3.91, 0.097, 0.203, 100],
-  ])('%s', (_name, h, er, w, s, target) => {
-    const r = solve(coated(h, er, w, s));
-    const z = s === undefined ? r.se!.z : r.zdiff!;
-    expect(Math.abs(pct(z, target))).toBeLessThan(3);
-  });
-});
-
 describe('field solver sanity', () => {
   it('parallel-plate limit: very wide stripline approaches η·h/W', () => {
     const w = 40, b = 0.2, t = 0.01; // 4000:1 aspect, within the solver's 2e4 feature-ratio limit
