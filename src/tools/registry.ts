@@ -485,10 +485,10 @@ export const TOOLS: ToolDef[] = [
 
   {
     path: '/requirements',
-    title: 'Design Requirements Checker',
-    nav: 'Requirements checker',
+    title: 'Requirements',
+    nav: 'Requirements',
     group: 'Utilities',
-    summary: 'Review a board by category, record pass/fail evidence, check numeric limits and export a checklist for your site.',
+    summary: 'Save board reviews and revisions, check measurements against project limits, and export the results.',
     component: lazyPage(() => import('./Requirements')),
   },
   {

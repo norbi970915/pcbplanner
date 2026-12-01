@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import {
   Home,
+  ListChecks,
   PanelLeft,
   CircuitBoard,
   ChevronRight,
@@ -23,7 +24,7 @@ export function ToolsNavigation({
     const tool = TOOLS.find((item) => item.path === path);
     return tool ? [tool] : [];
   });
-  const categoryTools = TOOLS.filter(tool => tool.path !== '/gerber-viewer');
+  const categoryTools = TOOLS.filter(tool => tool.path !== '/gerber-viewer' && tool.path !== '/requirements');
   return (
     <nav className="tools-navigation" aria-label="Tools">
       <Link
@@ -60,6 +61,10 @@ export function ToolsNavigation({
       >
         <CategoryIcon group="Utilities" color="var(--muted)" size={16} />
         Gerber Compare
+      </Link>
+      <Link className={'side-link' + (path === '/requirements' ? ' current' : '')}
+        aria-current={path === '/requirements' ? 'page' : undefined} to="/requirements" onClick={onNavigate}>
+        <ListChecks size={16} /> Requirements
       </Link>
       <Separator className="nav-separator" />
       <section className="favorites-navigation" aria-label="Favorite tools">

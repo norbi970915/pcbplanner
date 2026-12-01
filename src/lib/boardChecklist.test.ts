@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categories, checklistHtml, expandChecklist, moveToProduction, newChecklist, outcome, readChecklist, summarize, type CheckItem, type Outcome } from './boardChecklist';
+import { categories, checklistHtml, expandChecklist, moveToProduction, newChecklist, newRevision, outcome, readChecklist, summarize, type CheckItem, type Outcome } from './boardChecklist';
 
 const manual = (status: Outcome): CheckItem => ({ id: 'm', category: 'Power', title: 'Rail check', note: '', kind: 'manual', status });
 const numeric: CheckItem = {
@@ -8,6 +8,19 @@ const numeric: CheckItem = {
 };
 
 describe('board design review', () => {
+  it('starts fresh results for the same checks and limits while preserving the original revision', () => {
+    const original = { ...newChecklist('Prototype'), board: 'IO board', revision: 'A', items: [
+      { ...manual('N/A'), note: 'Verified in Rev A' }, { ...numeric, kind: 'numeric' as const, excluded: true },
+    ] };
+    const snapshot = JSON.stringify(original);
+    const next = newRevision(original, ' B ');
+    expect(next).toMatchObject({ board: 'IO board', revision: 'B', reviewClass: 'Prototype' });
+    expect(next.items.map(item => [item.id, item.category, item.title])).toEqual(original.items.map(item => [item.id, item.category, item.title]));
+    expect(next.items.every(item => outcome(item) === 'Pending' && item.note === '')).toBe(true);
+    expect(next.items[1]).toMatchObject({ excluded: false, measurement: { min: 3.135, max: 3.465, unit: 'V', value: null, uncertainty: 0 } });
+    expect(JSON.stringify(original)).toBe(snapshot);
+  });
+
   it('moves a customized prototype to production once, preserving the board and its recorded work', () => {
     const original = newChecklist('Prototype');
     const board = {
@@ -51,7 +64,7 @@ describe('board design review', () => {
         const html = checklistHtml(saved, standalone, 'today');
         expect(html).toContain('PCB Planner class: ' + board.reviewClass);
         expect(html).toContain('3.44 ± 0.04 V');
-        expect(html).toContain('<td>Fail</td>');
+        expect(html).toContain('>Fail</td>');
       }
     }
   });
@@ -109,7 +122,7 @@ describe('board design review', () => {
     const snippet = checklistHtml(board, false, '2026-12-01 UTC');
     expect(snippet).toContain('A &amp; B · &lt;rev&gt;');
     expect(snippet).toContain('&lt;script&gt;'); expect(snippet).not.toContain('<script>');
-    expect(snippet).toContain('<td>Fail</td>'); expect(snippet).toContain('3.44 ± 0.04 V');
+    expect(snippet).toContain('>Fail</td>'); expect(snippet).toContain('3.44 ± 0.04 V');
     expect(checklistHtml(board, true, '2026-12-01 UTC')).toContain(snippet);
   });
 });

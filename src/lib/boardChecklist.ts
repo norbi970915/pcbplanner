@@ -123,6 +123,13 @@ export function evaluate(m: Measurement) {
   return m.value === null ? null : checkRequirement(m.value, m.uncertainty, m.min, m.max);
 }
 
+export function newRevision(board: BoardChecklist, revision: string): BoardChecklist {
+  const items = board.items.map((item): CheckItem => item.kind === 'manual'
+    ? { ...item, note: '', status: 'Pending' }
+    : { ...item, note: '', excluded: false, measurement: { ...item.measurement, value: null, uncertainty: 0 } });
+  return { ...board, revision: revision.trim(), items };
+}
+
 export function validMeasurement(m: Measurement) {
   const values = [m.value, m.min, m.max];
   if (!values.every(x => x === null || Number.isFinite(x)) || !Number.isFinite(m.uncertainty) || m.uncertainty < 0) return false;
@@ -154,12 +161,19 @@ export function measurementText(m: Measurement) {
     (result ? ` · Margin ${fmt(result.margin, 6)}${unit}` : '');
 }
 
+const reportColors: Record<Outcome, { text: string; row: string }> = {
+  Pass: { text: '#176137', row: '#edf6f0' }, Fail: { text: '#9e3026', row: '#fbefed' },
+  Pending: { text: '#305b88', row: '#edf3fa' }, 'N/A': { text: '#505963', row: '#f1f2f4' },
+};
+
 export function checklistHtml(checklist: BoardChecklist, standalone: boolean, date: string) {
   const { counts, status } = summarize(checklist.items);
   const title = [checklist.board.trim() || 'Board checklist', checklist.revision.trim()].filter(Boolean).join(' · ');
   const rows = checklist.items.map(item => {
     const evidence = [item.kind === 'numeric' ? measurementText(item.measurement) : '', item.note].filter(Boolean).map(escapeHtml).join('<br>');
-    return `<tr><td>${escapeHtml(item.category)}</td><th scope="row">${escapeHtml(item.title)}</th><td>${outcome(item)}</td><td>${evidence}</td></tr>`;
+    const result = outcome(item);
+    const colors = reportColors[result];
+    return `<tr style="background-color:${colors.row};color:#20252b"><td>${escapeHtml(item.category)}</td><th scope="row">${escapeHtml(item.title)}</th><td style="color:${colors.text};font-weight:bold">${result}</td><td>${evidence}</td></tr>`;
   }).join('\n');
   const section = `<section><h2>${escapeHtml(title)}</h2>
 <p>Board review${checklist.reviewClass ? ' · PCB Planner class: ' + escapeHtml(checklist.reviewClass) : ''} · ${escapeHtml(date)} · <strong>${status}</strong></p>

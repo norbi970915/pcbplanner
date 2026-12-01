@@ -36,7 +36,7 @@ export default function Requirements() {
 
   return (
     <ToolPage
-      title="Design Requirements Checker"
+      title="Requirements"
       description="Review board requirements by category, check measurements against project limits, and export the results for your website."
       onReset={reset}
       status={status}
@@ -83,6 +83,7 @@ export function Method() {
   return (
     <>
       <h2>Review a board revision</h2>
+      <p>Use Saved reviews to open any board or revision stored in this browser. New board starts a separate checklist. New revision copies the selected board’s checks, class, units and limits. Take fresh measurements and record new decisions for that revision. To export earlier results, select the earlier review.</p>
       <p>Choose Prototype for a first build or Production for the full manufacturing and release review. These PCB Planner classes select the starting checks. You supply the acceptance limits for either class.</p>
       <p>When the same board is ready for production, choose <strong>Move to Production</strong> in its Prototype checklist. Your limits, notes, results and custom checks carry forward. The additional production checks start pending.</p>
       <p>The board review covers power, signal integrity, thermal performance, fabrication, assembly and release. Work through one category at a time or show the whole review. Edit the prompts to match your design and add custom checks where needed.</p>

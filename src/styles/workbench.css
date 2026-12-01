@@ -1669,15 +1669,20 @@ kbd {
 .board-check-head label:nth-child(2) { flex: 0 1 8rem; }
 .board-checklist label, .board-check-dialog label { display: grid; gap: .25rem; min-width: 0; }
 .board-check-summary { display: grid; gap: .15rem; }
-.board-check-summary span, .board-check-row p { color: var(--muted); }
+.board-check-row p { color: var(--muted); }
+.board-checklist [data-result="Pass"] { --review-color: var(--ok); }
+.board-checklist [data-result="Fail"] { --review-color: var(--err-line); }
+.board-checklist [data-result="Pending"] { --review-color: var(--accent-ink); }
+.board-checklist [data-result="N/A"] { --review-color: var(--muted); }
+.board-check-row[data-result] { background-color: color-mix(in srgb, var(--review-color) 9%, var(--sheet)); }
+.board-check-summary [data-result], .board-check-actions select, .board-check-actions option, .board-check-result { color: var(--review-color); }
+.board-check-actions option { background-color: var(--sheet); }
 .board-check-group { border-top: 1px solid var(--line); }
 .board-check-group h3 { padding: .45rem .5rem; background: var(--panel-head); font-weight: 600; overflow-wrap: anywhere; }
 .board-check-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; padding: .5rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .board-check-row > div:first-child { flex: 1 1 14rem; }
 .board-check-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
 .board-check-result { padding: .2rem .55rem; }
-.board-check-result[data-result="Pass"] { color: var(--ok); }
-.board-check-result[data-result="Fail"] { color: var(--err-line); }
 .board-check-dialog { margin: auto; width: min(28rem, calc(100vw - 2rem)); max-height: 90dvh; overflow-y: auto; padding: 1rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--sheet); color: var(--ink); }
 .board-check-dialog::backdrop { background: rgb(0 0 0 / 48%); }
 .board-check-dialog label.board-check-exclude { display: flex; align-items: center; gap: .5rem; }

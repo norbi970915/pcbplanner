@@ -1,21 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Panel } from './ui';
-import { categories, checklistHtml, expandChecklist, validMeasurement, measurementText, moveToProduction, newChecklist, outcome, outcomes, readChecklist, reviewClasses, summarize, type BoardChecklist as Board, type CheckItem, type Measurement, type Outcome, type ReviewClass } from '../lib/boardChecklist';
+import { categories, checklistHtml, expandChecklist, validMeasurement, measurementText, moveToProduction, newChecklist, newRevision, outcome, outcomes, reviewClasses, summarize, type CheckItem, type Measurement, type Outcome } from '../lib/boardChecklist';
+import { useBoardReviews } from '../state/useBoardReviews';
 import { parseNumericInput } from '../lib/numericInput';
 import { downloadBlob } from '../lib/resultImage';
 
-const key = 'pcbplanner-board-checklist-v1';
 const field = 'rounded border border-line bg-sheet px-2 py-1 text-ink min-w-0';
 const blankMeasurement = { value: '', uncertainty: '', min: '', max: '', unit: '' };
-
-function loadBoard() {
-  try {
-    const raw = localStorage.getItem(key);
-    return { board: readChecklist(raw), saved: true, started: raw !== null };
-  } catch {
-    return { board: newChecklist(), saved: false, started: false };
-  }
-}
 
 function CheckEditor({ initial, numeric, seed, choices, onSave, onClose }: {
   initial?: CheckItem; numeric: boolean; seed?: Measurement; choices: string[];
@@ -73,37 +64,38 @@ function CheckEditor({ initial, numeric, seed, choices, onSave, onClose }: {
 }
 
 export function BoardChecklist({ current }: { current: Measurement | null }) {
-  const [state, setState] = useState(loadBoard);
-  const latest = useRef(state);
+  const library = useBoardReviews();
+  const [choosingClass, setChoosingClass] = useState(false);
+  if (!library.active || choosingClass) return <Panel title="Board checklist" allowInvalid>
+    <div className="board-checklist">
+      <h3 className="font-semibold">Choose a review class</h3>
+      <p className="text-muted">Start with the checks for your board’s stage. You can edit the checklist and set your own limits.</p>
+      <div className="grid gap-3 sm:grid-cols-2">{reviewClasses.map(name =>
+        <div key={name} className="grid content-start gap-1">
+          <button type="button" className="btn justify-self-start" onClick={() => { library.create(newChecklist(name)); setChoosingClass(false); }}>Start {name.toLowerCase()} review</button>
+          <p>{name === 'Prototype' ? '18 checks for bench bring-up, first measurements and artwork review.' : '42 checks covering bring-up, assembly variants, thermal testing and release files.'}</p>
+        </div>)}</div>
+      {library.active && <div><button className="btn" onClick={() => setChoosingClass(false)}>Back to current review</button></div>}
+    </div>
+  </Panel>;
+  return <ActiveChecklist key={library.active.id} current={current} library={library} onNewBoard={() => setChoosingClass(true)} />;
+}
+
+function ActiveChecklist({ current, library, onNewBoard }: {
+  current: Measurement | null; library: ReturnType<typeof useBoardReviews>; onNewBoard: () => void;
+}) {
+  const state = library.active!;
+  const { change } = library;
   const [editor, setEditor] = useState<{ item?: CheckItem; numeric: boolean; seed?: Measurement } | null>(null);
   const [embed, setEmbed] = useState(false);
   const [filter, setFilter] = useState('');
-  const [choosingClass, setChoosingClass] = useState(false);
+  const [revisionName, setRevisionName] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const board = state.board;
   const { status, counts } = summarize(board.items);
   const groups = [...new Set(board.items.map(item => item.category))];
   const activeCategory = groups.includes(filter) ? filter : '';
   const date = () => new Date().toISOString().slice(0, 10) + ' UTC';
-  useEffect(() => {
-    const sync = (event: StorageEvent) => {
-      if (event.storageArea !== localStorage || (event.key !== key && event.key !== null)) return;
-      const next = loadBoard(); latest.current = next; setState(next);
-    };
-    window.addEventListener('storage', sync);
-    return () => window.removeEventListener('storage', sync);
-  }, []);
-
-  function change(update: (previous: Board) => Board) {
-    let previous = latest.current.board;
-    let saved = true;
-    try {
-      if (latest.current.saved) previous = readChecklist(localStorage.getItem(key));
-    } catch { saved = false; }
-    const next = update(previous);
-    try { if (saved) localStorage.setItem(key, JSON.stringify(next)); } catch { saved = false; }
-    latest.current = { board: next, saved, started: true }; setState(latest.current); setNotice('');
-  }
   function saveItem(item: CheckItem) {
     change(b => {
       if (!editor?.item) return { ...b, items: [...b.items, item] };
@@ -123,37 +115,34 @@ export function BoardChecklist({ current }: { current: Measurement | null }) {
     downloadBlob(new Blob([checklistHtml(board, true, date())], { type: 'text/html;charset=utf-8' }), name + '-checklist.html');
   }
 
-  function startReview(reviewClass: ReviewClass) {
-    if (latest.current.started && !window.confirm('Replace the current checklist with a new ' + reviewClass + ' review? Cancel to keep or export the current review.')) return;
-    change(() => newChecklist(reviewClass));
-    setChoosingClass(false); setEditor(null); setEmbed(false); setFilter('');
-  }
-
-  if (!state.started || choosingClass) return <Panel title="Board checklist" allowInvalid>
-    <div className="board-checklist">
-      <h3 className="font-semibold">Choose a review class</h3>
-      <p className="text-muted">Start with the checks for your board’s stage. You can edit the checklist and set your own limits.</p>
-      <div className="grid gap-3 sm:grid-cols-2">{reviewClasses.map(name =>
-        <div key={name} className="grid content-start gap-1">
-          <button type="button" className="btn justify-self-start" onClick={() => startReview(name)}>Start {name.toLowerCase()} review</button>
-          <p>{name === 'Prototype' ? '18 checks for bench bring-up, first measurements and artwork review.' : '42 checks covering bring-up, assembly variants, thermal testing and release files.'}</p>
-        </div>)}</div>
-      {state.started && <div><button className="btn" onClick={() => setChoosingClass(false)}>Back to current review</button></div>}
-    </div>
-  </Panel>;
-
   return <Panel title="Board checklist" allowInvalid>
     <div className="board-checklist">
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="max-w-full">Saved reviews<select className={field} value={state.id} onChange={e => library.select(e.target.value)}>
+          {library.entries.map(({ id, board: b }, i) => <option key={id} value={id}>{i + 1}. {b.board.trim() || 'Untitled board'}{b.revision.trim() && ' · ' + b.revision.trim()}</option>)}
+        </select></label>
+        <button className="btn" onClick={onNewBoard}>New board</button>
+        <button className="btn" aria-expanded={revisionName !== null} onClick={() => setRevisionName('')}>New revision</button>
+      </div>
+      {revisionName !== null && <form className="grid gap-2" onSubmit={e => {
+        e.preventDefault();
+        const source = library.currentBoard();
+        if (source && revisionName.trim() && revisionName.trim() !== source.revision.trim()) library.create(newRevision(source, revisionName));
+      }}>
+        <label className="max-w-xs">New revision name<input autoFocus required maxLength={60} className={field} value={revisionName} onChange={e => setRevisionName(e.target.value)} /></label>
+        <p className="text-muted">Copy this board’s checks, units and limits. Measurements, evidence notes and decisions start fresh.</p>
+        <div className="flex gap-2"><button className="btn" disabled={!revisionName.trim() || revisionName.trim() === board.revision.trim()}>Create revision</button>
+          <button type="button" className="btn" onClick={() => setRevisionName(null)}>Cancel</button></div>
+      </form>}
       <div className="board-check-head">
         <label>Board name<input className={field} value={board.board} maxLength={160} placeholder="Board name" onChange={e => change(b => ({ ...b, board: e.target.value }))} /></label>
         <label>Revision<input className={field} value={board.revision} maxLength={60} placeholder="e.g. Rev B" onChange={e => change(b => ({ ...b, revision: e.target.value }))} /></label>
-        <div className="board-check-summary" role="status"><strong>{status}</strong><span>{counts.Pass} passed · {counts.Fail} failed · {counts.Pending} pending · {counts['N/A']} N/A</span></div>
+        <div className="board-check-summary" role="status"><strong>{status}</strong><div><span data-result="Pass">{counts.Pass} passed</span> · <span data-result="Fail">{counts.Fail} failed</span> · <span data-result="Pending">{counts.Pending} pending</span> · <span data-result="N/A">{counts['N/A']} N/A</span></div></div>
       </div>
       <p className="text-muted">{state.saved ? 'Your checklist is saved in this browser as you edit.' : 'Browser storage is unavailable or unreadable. Export this checklist before leaving.'} Choose a result for each review item or add a measurement with its limits.</p>
       <div className="flex flex-wrap gap-2">
         {board.reviewClass && <span className="self-center font-semibold">{board.reviewClass} review</span>}
         {board.reviewClass === 'Prototype' && <button className="btn" onClick={() => change(moveToProduction)}>Move to Production</button>}
-        <button className="btn" onClick={() => setChoosingClass(true)}>New checklist</button>
         <button className="btn" onClick={() => setEditor({ numeric: false })}>Add checklist item</button>
         <button className="btn" onClick={() => setEditor({ numeric: true, seed: current ?? undefined })}>{current ? 'Add current numeric result' : 'Add numeric check'}</button>
       </div>
@@ -166,7 +155,9 @@ export function BoardChecklist({ current }: { current: Measurement | null }) {
         const pending = summarize(items).counts.Pending;
         return <section key={category} aria-label={category} className="board-check-group">
         <h3>{category} <small className="font-normal text-muted">· {items.length - pending} of {items.length} reviewed</small></h3>
-        {items.map(item => <div key={item.id} className="board-check-row">
+        {items.map(item => {
+          const result = outcome(item);
+          return <div key={item.id} className="board-check-row" data-result={result}>
           <div className="min-w-0"><strong>{item.title}</strong>
             {item.kind === 'numeric' && <p>{measurementText(item.measurement)}</p>}
             {item.note && <p className="whitespace-pre-wrap">{item.note}</p>}
@@ -174,13 +165,14 @@ export function BoardChecklist({ current }: { current: Measurement | null }) {
           <div className="board-check-actions">
             {item.kind === 'manual' ? <select className={field} aria-label={'Result for ' + item.title} value={item.status}
               onChange={e => change(b => ({ ...b, items: b.items.map(old => old.id === item.id && old.kind === 'manual' ? { ...old, status: e.target.value as Outcome } : old) }))}>
-              {outcomes.map(value => <option key={value}>{value}</option>)}</select> : <strong className="board-check-result" data-result={outcome(item)}>{outcome(item)}</strong>}
+              {outcomes.map(value => <option data-result={value} key={value}>{value}</option>)}</select> : <strong className="board-check-result">{result}</strong>}
             <button type="button" className="btn" aria-label={'Edit ' + item.title} onClick={() => setEditor({ item, numeric: item.kind === 'numeric' })}>Edit</button>
             <button type="button" className="btn" aria-label={'Remove ' + item.title} onClick={() => {
               if (window.confirm('Remove this requirement from the board checklist?')) change(b => ({ ...b, items: b.items.filter(old => old.id !== item.id) }));
             }}>Remove</button>
           </div>
-        </div>)}
+        </div>;
+        })}
       </section>;
       })}
       {!groups.length && <p>No requirements yet. Add the first check for this board.</p>}

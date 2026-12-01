@@ -27,9 +27,9 @@ import { GROUP_COLORS, GROUPS, TOOLS } from './registry';
 const HOME_SEARCH_KEY = 'pcbplanner:home-search';
 const HOME_TASKS = [
   { title: 'Browse calculators', to: '/tools', description: 'Find tools for signals, power, heat and components.', icon: Calculator, group: 'Electronics' },
-  { title: 'Check requirements', to: '/requirements', description: 'Compare results and uncertainty against your limits.', icon: ListChecks, group: 'Utilities' },
   { title: 'Calculate impedance', to: '/impedance', description: 'Solve trace impedance from your geometry and material properties.', icon: Activity, group: 'Signal integrity' },
   { title: 'Compare Gerbers', to: '/gerber-viewer', description: 'Inspect layers and highlight changes between two revisions.', icon: Files, group: 'Utilities' },
+  { title: 'Requirements', to: '/requirements', description: 'Review boards, record measurements and export results.', icon: ListChecks, group: 'Utilities' },
 ] as const;
 const TOOL_ENTRIES: SearchEntry[] = TOOLS.map(tool => ({ path: tool.path, title: tool.title, description: tool.summary, kind: 'Tool', group: tool.group, keywords: tool.nav }));
 
