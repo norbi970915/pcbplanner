@@ -16,10 +16,13 @@ for (const file of retiredSources) assert(!existsSync(file), 'Retired source rem
 const appConfig = JSON.parse(readFileSync('maintenance/vercel.app.json', 'utf8'));
 assert.equal(appConfig.buildCommand, 'npm run build', 'The saved app configuration must build the calculators');
 const deployedConfig = JSON.parse(readFileSync('vercel.json', 'utf8'));
-if (deployedConfig.buildCommand === appConfig.buildCommand) assert.deepEqual(deployedConfig.routes, appConfig.routes);
-const goneRoutes = appConfig.routes.filter(rule => rule.dest === '/api/gone')
-  .map(rule => new RegExp(rule.src));
-const isGone = path => goneRoutes.some(rule => rule.test(path));
+if (deployedConfig.buildCommand === appConfig.buildCommand) assert.deepEqual(deployedConfig.rewrites, appConfig.rewrites);
+const gonePaths = appConfig.rewrites.filter(rule => rule.destination === '/api/gone').map(rule => rule.source);
+const directories = ['/guides', '/interface-rules', '/pcb-materials'];
+for (const path of gonePaths) {
+  if (path.includes(':') || path.includes('*')) assert(directories.some(dir => path === dir + '/:path*'), 'Unexpected wildcard: ' + path);
+}
+const isGone = path => gonePaths.includes(path) || directories.some(dir => gonePaths.includes(dir + '/:path*') && path.startsWith(dir + '/'));
 for (const method of ['GET', 'HEAD']) {
   const headers = new Map();
   const response = { setHeader: (name, value) => headers.set(name, value), end(body) { this.body = body; } };

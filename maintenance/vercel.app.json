@@ -62,31 +62,199 @@
       ]
     }
   ],
-  "routes": [
-    {
-      "src": "^/(?:about|projects|kicad-project|kicad-impedance|planar-inductor|resistor-color-code|smd-resistor-code|capacitor-code|stackup-advisor|conductor-spacing|creepage-clearance|padstack|bga-land)(?:\\.html)?/?$",
-      "dest": "/api/gone"
-    },
-    {
-      "src": "^/(?:guides|pcb-materials|interface-rules)(?:\\.html|/.*)?$",
-      "dest": "/api/gone"
-    },
-    {
-      "src": "^/examples/pcbplanner-(?:example|training)-6layer\\.[^/]+$",
-      "dest": "/api/gone"
-    },
-    {
-      "src": "^/examples/linkbench-4/LinkBench-4\\.kicad_(?:pcb|pro|sch)$",
-      "dest": "/api/gone"
-    },
-    {
-      "src": "^/examples/linkbench-4/rev-b(?:/.*)?$",
-      "dest": "/api/gone"
-    }
-  ],
   "functions": {
     "api/gone.js": {
       "includeFiles": "public/410.html"
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/about",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/projects",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/kicad-project",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/kicad-impedance",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/planar-inductor",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/resistor-color-code",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/smd-resistor-code",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/capacitor-code",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/stackup-advisor",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/conductor-spacing",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/creepage-clearance",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/padstack",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/bga-land",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/guides",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/pcb-materials",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/interface-rules",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/about.html",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/projects.html",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/kicad-project.html",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/kicad-impedance.html",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/planar-inductor.html",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/resistor-color-code.html",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/smd-resistor-code.html",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/capacitor-code.html",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/stackup-advisor.html",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/conductor-spacing.html",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/creepage-clearance.html",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/padstack.html",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/bga-land.html",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/guides.html",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/pcb-materials.html",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/interface-rules.html",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/guides/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/interface-rules/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/pcb-materials/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/examples/pcbplanner-example-6layer.kicad_pcb",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/examples/pcbplanner-example-6layer.kicad_sch",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/examples/pcbplanner-example-6layer.kicad_pro",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/examples/pcbplanner-training-6layer.kicad_pcb",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/examples/pcbplanner-training-6layer.kicad_sch",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/examples/pcbplanner-training-6layer.kicad_pro",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/examples/linkbench-4/LinkBench-4.kicad_pcb",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/examples/linkbench-4/LinkBench-4.kicad_sch",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/examples/linkbench-4/LinkBench-4.kicad_pro",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/examples/linkbench-4/rev-b/LinkBench-4.kicad_pcb",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/examples/linkbench-4/rev-b/LinkBench-4.kicad_sch",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/examples/linkbench-4/rev-b/LinkBench-4.kicad_pro",
+      "destination": "/api/gone"
+    }
+  ]
 }
