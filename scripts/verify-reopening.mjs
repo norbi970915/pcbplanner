@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { unzipSync } from 'fflate';
+import gone from '../api/gone.js';
 
 const retiredSources = [
   'src/lib/componentCodes.ts', 'src/lib/inductor.ts', 'src/tools/PlanarInductor.tsx',
@@ -16,9 +17,17 @@ const appConfig = JSON.parse(readFileSync('maintenance/vercel.app.json', 'utf8')
 assert.equal(appConfig.buildCommand, 'npm run build', 'The saved app configuration must build the calculators');
 const deployedConfig = JSON.parse(readFileSync('vercel.json', 'utf8'));
 if (deployedConfig.buildCommand === appConfig.buildCommand) assert.deepEqual(deployedConfig.routes, appConfig.routes);
-const goneRoutes = appConfig.routes.filter(rule => rule.status === 410 && rule.dest === '/410.html')
+const goneRoutes = appConfig.routes.filter(rule => rule.dest === '/api/gone')
   .map(rule => new RegExp(rule.src));
 const isGone = path => goneRoutes.some(rule => rule.test(path));
+for (const method of ['GET', 'HEAD']) {
+  const headers = new Map();
+  const response = { setHeader: (name, value) => headers.set(name, value), end(body) { this.body = body; } };
+  gone({ method }, response);
+  assert.equal(response.statusCode, 410);
+  assert.equal(headers.get('X-Robots-Tag'), 'noindex');
+  assert.equal(response.body, method === 'HEAD' ? undefined : readFileSync('dist/410.html', 'utf8'));
+}
 const retiredPages = ['/about', '/projects', '/kicad-project', '/kicad-impedance', '/stackup-advisor',
   '/conductor-spacing', '/creepage-clearance', '/bga-land', '/padstack', '/interface-rules',
   '/pcb-materials', '/planar-inductor', '/resistor-color-code', '/smd-resistor-code', '/capacitor-code', '/guides'];

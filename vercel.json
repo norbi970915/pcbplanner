@@ -65,43 +65,28 @@
   "routes": [
     {
       "src": "^/(?:about|projects|kicad-project|kicad-impedance|planar-inductor|resistor-color-code|smd-resistor-code|capacitor-code|stackup-advisor|conductor-spacing|creepage-clearance|padstack|bga-land)(?:\\.html)?/?$",
-      "dest": "/410.html",
-      "status": 410,
-      "headers": {
-        "X-Robots-Tag": "noindex"
-      }
+      "dest": "/api/gone"
     },
     {
       "src": "^/(?:guides|pcb-materials|interface-rules)(?:\\.html|/.*)?$",
-      "dest": "/410.html",
-      "status": 410,
-      "headers": {
-        "X-Robots-Tag": "noindex"
-      }
+      "dest": "/api/gone"
     },
     {
       "src": "^/examples/pcbplanner-(?:example|training)-6layer\\.[^/]+$",
-      "dest": "/410.html",
-      "status": 410,
-      "headers": {
-        "X-Robots-Tag": "noindex"
-      }
+      "dest": "/api/gone"
     },
     {
       "src": "^/examples/linkbench-4/LinkBench-4\\.kicad_(?:pcb|pro|sch)$",
-      "dest": "/410.html",
-      "status": 410,
-      "headers": {
-        "X-Robots-Tag": "noindex"
-      }
+      "dest": "/api/gone"
     },
     {
       "src": "^/examples/linkbench-4/rev-b(?:/.*)?$",
-      "dest": "/410.html",
-      "status": 410,
-      "headers": {
-        "X-Robots-Tag": "noindex"
-      }
+      "dest": "/api/gone"
     }
-  ]
+  ],
+  "functions": {
+    "api/gone.js": {
+      "includeFiles": "public/410.html"
+    }
+  }
 }
