@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Panel } from './ui';
-import { categories, checklistHtml, expandChecklist, validMeasurement, measurementText, newChecklist, outcome, outcomes, readChecklist, summarize, type BoardChecklist as Board, type CheckItem, type Measurement, type Outcome } from '../lib/boardChecklist';
+import { categories, checklistHtml, expandChecklist, validMeasurement, measurementText, newChecklist, outcome, outcomes, readChecklist, reviewClasses, summarize, type BoardChecklist as Board, type CheckItem, type Measurement, type Outcome, type ReviewClass } from '../lib/boardChecklist';
 import { parseNumericInput } from '../lib/numericInput';
 import { downloadBlob } from '../lib/resultImage';
 
@@ -10,9 +10,10 @@ const blankMeasurement = { value: '', uncertainty: '', min: '', max: '', unit: '
 
 function loadBoard() {
   try {
-    return { board: readChecklist(localStorage.getItem(key)), saved: true };
+    const raw = localStorage.getItem(key);
+    return { board: readChecklist(raw), saved: true, started: raw !== null };
   } catch {
-    return { board: newChecklist(), saved: false };
+    return { board: newChecklist(), saved: false, started: false };
   }
 }
 
@@ -77,6 +78,7 @@ export function BoardChecklist({ current }: { current: Measurement | null }) {
   const [editor, setEditor] = useState<{ item?: CheckItem; numeric: boolean; seed?: Measurement } | null>(null);
   const [embed, setEmbed] = useState(false);
   const [filter, setFilter] = useState('');
+  const [choosingClass, setChoosingClass] = useState(false);
   const [notice, setNotice] = useState('');
   const board = state.board;
   const { status, counts } = summarize(board.items);
@@ -100,7 +102,7 @@ export function BoardChecklist({ current }: { current: Measurement | null }) {
     } catch { saved = false; }
     const next = update(previous);
     try { if (saved) localStorage.setItem(key, JSON.stringify(next)); } catch { saved = false; }
-    latest.current = { board: next, saved }; setState(latest.current); setNotice('');
+    latest.current = { board: next, saved, started: true }; setState(latest.current); setNotice('');
   }
   function saveItem(item: CheckItem) {
     change(b => {
@@ -121,6 +123,25 @@ export function BoardChecklist({ current }: { current: Measurement | null }) {
     downloadBlob(new Blob([checklistHtml(board, true, date())], { type: 'text/html;charset=utf-8' }), name + '-checklist.html');
   }
 
+  function startReview(reviewClass: ReviewClass) {
+    if (latest.current.started && !window.confirm('Replace the current checklist with a new ' + reviewClass + ' review? Cancel to keep or export the current review.')) return;
+    change(() => newChecklist(reviewClass));
+    setChoosingClass(false); setEditor(null); setEmbed(false); setFilter('');
+  }
+
+  if (!state.started || choosingClass) return <Panel title="Board checklist" allowInvalid>
+    <div className="board-checklist">
+      <h3 className="font-semibold">Choose a review class</h3>
+      <p className="text-muted">Start with the checks for your board’s stage. You can edit the checklist and set your own limits.</p>
+      <div className="grid gap-3 sm:grid-cols-2">{reviewClasses.map(name =>
+        <div key={name} className="grid content-start gap-1">
+          <button type="button" className="btn justify-self-start" onClick={() => startReview(name)}>Start {name.toLowerCase()} review</button>
+          <p>{name === 'Prototype' ? '18 checks for bench bring-up, first measurements and artwork review.' : '42 checks covering bring-up, assembly variants, thermal testing and release files.'}</p>
+        </div>)}</div>
+      {state.started && <div><button className="btn" onClick={() => setChoosingClass(false)}>Back to current review</button></div>}
+    </div>
+  </Panel>;
+
   return <Panel title="Board checklist" allowInvalid>
     <div className="board-checklist">
       <div className="board-check-head">
@@ -130,6 +151,8 @@ export function BoardChecklist({ current }: { current: Measurement | null }) {
       </div>
       <p className="text-muted">{state.saved ? 'Your checklist is saved in this browser as you edit.' : 'Browser storage is unavailable or unreadable. Export this checklist before leaving.'} Choose a result for each review item or add a measurement with its limits.</p>
       <div className="flex flex-wrap gap-2">
+        {board.reviewClass && <span className="self-center font-semibold">{board.reviewClass} review</span>}
+        <button className="btn" onClick={() => setChoosingClass(true)}>New checklist</button>
         <button className="btn" onClick={() => setEditor({ numeric: false })}>Add checklist item</button>
         <button className="btn" onClick={() => setEditor({ numeric: true, seed: current ?? undefined })}>{current ? 'Add current numeric result' : 'Add numeric check'}</button>
       </div>
@@ -163,11 +186,6 @@ export function BoardChecklist({ current }: { current: Measurement | null }) {
       <div className="flex flex-wrap gap-2">
         <button className="btn" onClick={download}>Download HTML report</button>
         <button className="btn" aria-expanded={embed} onClick={() => setEmbed(!embed)}>Embed on a website</button>
-        <button className="btn" onClick={() => {
-          if (window.confirm('Start a new board checklist? Export this board first if you want to keep its review.')) {
-            change(() => newChecklist()); setEditor(null); setEmbed(false); setFilter('');
-          }
-        }}>New checklist</button>
       </div>
       {embed && <div className="grid gap-2"><label>HTML snapshot<textarea className={field} rows={4} readOnly value={checklistHtml(board, false, date())} onFocus={e => e.target.select()} /></label>
         <p>This snapshot includes all categories. Paste the HTML into your site and export again after changing the review.</p>

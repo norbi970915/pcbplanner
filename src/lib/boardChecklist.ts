@@ -4,6 +4,8 @@ import { fmt } from './units';
 
 export const outcomes = ['Pending', 'Pass', 'Fail', 'N/A'] as const;
 export type Outcome = typeof outcomes[number];
+export const reviewClasses = ['Prototype', 'Production'] as const;
+export type ReviewClass = typeof reviewClasses[number];
 export type Measurement = { value: number | null; uncertainty: number; min: number | null; max: number | null; unit: string };
 export type CheckItem = {
   id: string;
@@ -17,6 +19,7 @@ export interface BoardChecklist {
   revision: string;
   items: CheckItem[];
   templateVersion?: 2;
+  reviewClass?: ReviewClass;
 }
 
 // The first row in each group keeps its original ID so existing reviews can adopt the additions.
@@ -87,8 +90,19 @@ function templateItems(): CheckItem[] {
   }));
 }
 
-export function newChecklist(): BoardChecklist {
-  return { board: '', revision: '', templateVersion: 2, items: templateItems() };
+const prototypeChecks = new Set([
+  'starter-0', 'power-ripple', 'power-startup',
+  'starter-1', 'si-return', 'si-overshoot',
+  'starter-2', 'thermal-junction', 'thermal-path',
+  'starter-3', 'fab-gap', 'fab-drill',
+  'starter-4', 'assy-pins', 'assy-access',
+  'starter-5', 'release-erc', 'release-drc',
+]);
+
+export function newChecklist(reviewClass: ReviewClass = 'Production'): BoardChecklist {
+  const items = templateItems();
+  return { board: '', revision: '', templateVersion: 2, reviewClass,
+    items: reviewClass === 'Prototype' ? items.filter(item => prototypeChecks.has(item.id)) : items };
 }
 
 export function expandChecklist(board: BoardChecklist): BoardChecklist {
@@ -141,7 +155,7 @@ export function checklistHtml(checklist: BoardChecklist, standalone: boolean, da
     return `<tr><td>${escapeHtml(item.category)}</td><th scope="row">${escapeHtml(item.title)}</th><td>${outcome(item)}</td><td>${evidence}</td></tr>`;
   }).join('\n');
   const section = `<section><h2>${escapeHtml(title)}</h2>
-<p>Board review · ${escapeHtml(date)} · <strong>${status}</strong></p>
+<p>Board review${checklist.reviewClass ? ' · PCB Planner class: ' + escapeHtml(checklist.reviewClass) : ''} · ${escapeHtml(date)} · <strong>${status}</strong></p>
 <p>${counts.Pass} passed · ${counts.Fail} failed · ${counts.Pending} pending · ${counts['N/A']} not applicable</p>
 <table><caption>Project requirements and review evidence</caption><thead><tr><th scope="col">Category</th><th scope="col">Requirement</th><th scope="col">Result</th><th scope="col">Measurement or note</th></tr></thead><tbody>${rows}</tbody></table></section>`;
   if (!standalone) return section;
@@ -163,6 +177,7 @@ export function readChecklist(raw: string | null): BoardChecklist {
   if (raw === null) return newChecklist();
   const data = JSON.parse(raw);
   if (data && typeof data.board === 'string' && typeof data.revision === 'string' && Array.isArray(data.items) &&
+    (data.reviewClass === undefined || reviewClasses.includes(data.reviewClass)) &&
     data.items.every(isCheckItem) && new Set(data.items.map((item: CheckItem) => item.id)).size === data.items.length) return data;
   throw new Error('Unrecognized board checklist');
 }

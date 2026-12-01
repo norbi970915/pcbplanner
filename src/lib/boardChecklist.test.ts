@@ -8,6 +8,29 @@ const numeric: CheckItem = {
 };
 
 describe('board design review', () => {
+  it('starts each review class with fresh pending checks and exports the selected class', () => {
+    const prototype = newChecklist('Prototype');
+    const production = newChecklist('Production');
+    expect(prototype.items).toHaveLength(18);
+    expect(production.items).toHaveLength(42);
+    for (const category of categories) expect(prototype.items.filter(item => item.category === category)).toHaveLength(3);
+    expect(production.items.map(item => item.id)).toEqual(expect.arrayContaining(prototype.items.map(item => item.id)));
+    for (const board of [prototype, production]) {
+      expect(summarize(board.items).counts.Pending).toBe(board.items.length);
+      for (const item of board.items) {
+        if (item.kind === 'numeric') expect(item.measurement).toMatchObject({ min: null, max: null, value: null });
+      }
+      const saved = { ...board, board: 'Sample', revision: 'A', items: [...board.items, numeric] };
+      expect(readChecklist(JSON.stringify(saved))).toEqual(saved);
+      for (const standalone of [true, false]) {
+        const html = checklistHtml(saved, standalone, 'today');
+        expect(html).toContain('PCB Planner class: ' + board.reviewClass);
+        expect(html).toContain('3.44 ± 0.04 V');
+        expect(html).toContain('<td>Fail</td>');
+      }
+    }
+  });
+
   it('starts with an unreviewed board and never passes an empty or excluded review', () => {
     const { items } = newChecklist();
     expect(new Set(items.map(item => item.id)).size).toBe(42);
@@ -34,6 +57,7 @@ describe('board design review', () => {
   it('adds only new prompts to an existing review and keeps earlier changes', () => {
     const legacy = { board: 'IO board', revision: 'A', items: [{ ...manual('Pass'), id: 'starter-0', note: 'Checked on bench' }, manual('Fail')] };
     expect(readChecklist(JSON.stringify(legacy))).toEqual(legacy);
+    expect(checklistHtml(legacy, true, 'today')).not.toContain('PCB Planner class');
     const upgraded = expandChecklist(legacy);
     expect(upgraded.items).toHaveLength(38);
     expect(upgraded.items.slice(0, 2)).toEqual(legacy.items);
