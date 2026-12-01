@@ -488,7 +488,7 @@ export const TOOLS: ToolDef[] = [
     title: 'Design Requirements Checker',
     nav: 'Requirements checker',
     group: 'Utilities',
-    summary: 'Compare a measured or estimated value and its uncertainty against your minimum, maximum or allowed range.',
+    summary: 'Review a board by category, record pass/fail evidence, check numeric limits and export a checklist for your site.',
     component: lazyPage(() => import('./Requirements')),
   },
   {

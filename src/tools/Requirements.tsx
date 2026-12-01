@@ -1,3 +1,4 @@
+import { BoardChecklist } from '../components/BoardChecklist';
 import { Link } from 'react-router-dom';
 import { ToolPage } from '../components/ToolPage';
 import { Panel, Result, Section, SelectField, TextField } from '../components/ui';
@@ -36,7 +37,7 @@ export default function Requirements() {
   return (
     <ToolPage
       title="Design Requirements Checker"
-      description="Check a measured or estimated value and its uncertainty against limits from your project, datasheet or fabricator."
+      description="Review board requirements by category, check measurements against project limits, and export the results for your website."
       onReset={reset}
       status={status}
       properties={
@@ -51,7 +52,8 @@ export default function Requirements() {
       }
       method={<Method />}
     >
-      <Panel title="Requirement result">
+      <BoardChecklist current={result && value !== null && uncertainty !== null ? { value, uncertainty, min, max, unit } : null} />
+      <Panel title="Individual requirement result">
         <div className="space-y-2 px-2.5 py-2">
           {result ? (
             <>
@@ -80,6 +82,11 @@ export default function Requirements() {
 export function Method() {
   return (
     <>
+      <h2>Review a board revision</h2>
+      <p>Start with the six editable review prompts or add your own requirements and categories. Record a manual result and an evidence note, or enter a numerical measurement and its limits. Numeric checks calculate their own result. The starter categories organize your review and do not assign an IPC product class.</p>
+      <p>One failed check makes the board review fail. Pending checks keep it incomplete. A board passes when every applicable check passes and at least one check applies. Mark an excluded check N/A and record the reason in its note.</p>
+      <p>The HTML report and embeddable table capture the board name, revision, review date, checks, results and evidence at export time. You can host the downloaded file or paste the HTML into a project page. Your editable checklist stays in this browser.</p>
+      <h2>Numeric limits and uncertainty</h2>
       <p>Enter the value and its symmetric uncertainty in the same units as the limits. The unit label is for display.</p>
       <p>The lower margin is value − uncertainty − minimum. The upper margin is maximum − value − uncertainty. The smaller applicable margin determines the result. A zero margin meets an inclusive limit.</p>
       <p>The examples use invented limits. Use the requirements and operating conditions that apply to your design. The checker evaluates the numbers you enter, including their stated uncertainty.</p>
