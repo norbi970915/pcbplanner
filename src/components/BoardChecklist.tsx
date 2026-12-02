@@ -1,9 +1,19 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { Panel } from './ui';
 import { addDesignChecks, checklistHtml, expandChecklist, groupedChecks, validMeasurement, measurementText, moveToProduction, newChecklist, newRevision, outcome, outcomes, reviewClasses, summarize, templateCategories, topicTitle, type CheckItem, type Measurement, type Outcome } from '../lib/boardChecklist';
 import { useBoardReviews } from '../state/useBoardReviews';
 import { parseNumericInput } from '../lib/numericInput';
 import { downloadBlob } from '../lib/resultImage';
+
+const checkCalculators = new Map<string, [string, string]>([
+  ['lay-review-hole-edge', ['/annular-ring', 'Open annular ring calculator']],
+  ['sch-logic', ['/logic-levels', 'Check logic-level compatibility']],
+  ['sch-feedback', ['/feedback-divider', 'Calculate the feedback divider']],
+  ['sch-review-crystal-load', ['/crystal', 'Calculate crystal load capacitance']],
+  ['sch-review-settling', ['/adc-input', 'Check ADC input settling']],
+  ['layout-skew', ['/timing', 'Check delay and length matching']],
+]);
 
 const field = 'rounded border border-line bg-sheet px-2 py-1 text-ink min-w-0';
 const blankMeasurement = { value: '', uncertainty: '', min: '', max: '', unit: '' };
@@ -63,7 +73,9 @@ function CheckEditor({ initial, numeric, seed, choices, onSave, onClose }: {
   </dialog>;
 }
 
-export function BoardChecklist({ current }: { current: Measurement | null }) {
+type CalculatorResult = { current: Measurement | null; checkId: string };
+
+export function BoardChecklist({ current, checkId }: CalculatorResult) {
   const library = useBoardReviews();
   const [choosingClass, setChoosingClass] = useState(false);
   if (!library.active || choosingClass) return <Panel title="Board checklist" allowInvalid>
@@ -78,11 +90,11 @@ export function BoardChecklist({ current }: { current: Measurement | null }) {
       {library.active && <div><button className="btn" onClick={() => setChoosingClass(false)}>Back to current review</button></div>}
     </div>
   </Panel>;
-  return <ActiveChecklist key={library.active.id} current={current} library={library} onNewBoard={() => setChoosingClass(true)} />;
+  return <ActiveChecklist key={library.active.id} current={current} checkId={checkId} library={library} onNewBoard={() => setChoosingClass(true)} />;
 }
 
-function ActiveChecklist({ current, library, onNewBoard }: {
-  current: Measurement | null; library: ReturnType<typeof useBoardReviews>; onNewBoard: () => void;
+function ActiveChecklist({ current, checkId, library, onNewBoard }: CalculatorResult & {
+  library: ReturnType<typeof useBoardReviews>; onNewBoard: () => void;
 }) {
   const state = library.active!;
   const { change } = library;
@@ -93,6 +105,7 @@ function ActiveChecklist({ current, library, onNewBoard }: {
   const [revisionName, setRevisionName] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const board = state.board;
+  const matchingCheck = checkId ? board.items.find(item => item.id === checkId && item.kind === 'numeric') : undefined;
   const { status, counts } = summarize(board.items);
   const byCategory = groupedChecks(board);
   const groups = [...byCategory.keys()];
@@ -152,6 +165,10 @@ function ActiveChecklist({ current, library, onNewBoard }: {
         {board.reviewClass === 'Prototype' && <button className="btn" onClick={() => change(moveToProduction)}>Move to Production</button>}
         <button className="btn" onClick={() => setEditor({ numeric: false })}>Add checklist item</button>
         <button className="btn" onClick={() => setEditor({ numeric: true, seed: current ?? undefined })}>{current ? 'Add current numeric result' : 'Add numeric check'}</button>
+        {current && matchingCheck?.kind === 'numeric' && <button className="btn" onClick={() => {
+          setFilter(matchingCheck.category); setTopicFilter(topicTitle(matchingCheck));
+          setEditor({ numeric: true, item: { ...matchingCheck, measurement: current } });
+        }}>Review result for existing check</button>}
       </div>
       {board.templateVersion === undefined && <div><button className="btn" onClick={() => change(expandChecklist)}>Add expanded review checks</button></div>}
       {board.templateVersion === 3 && !board.detailedDesign && <div><button className="btn" onClick={() => { change(addDesignChecks); setFilter('Schematic'); }}>Add detailed design checks</button></div>}
@@ -170,10 +187,12 @@ function ActiveChecklist({ current, library, onNewBoard }: {
           const topic = board.detailedDesign ? topicTitle(item) : '';
           const startTopic = index === 0 || topicTitle(visible[index - 1]) !== topic;
           const result = outcome(item);
+          const calculator = checkCalculators.get(item.id);
           return <Fragment key={item.id}>
           {board.detailedDesign && startTopic && (topic || index > 0) && <h4 className="px-2 pt-3 pb-1 font-semibold">{topic || 'Other checks'}</h4>}
           <div className="board-check-row" data-result={result}>
           <div className="min-w-0"><strong>{item.title}</strong>
+            {calculator && <p><Link to={calculator[0]}>{calculator[1]}</Link></p>}
             {item.kind === 'numeric' && <p>{measurementText(item.measurement)}</p>}
             {item.note && <p className="whitespace-pre-wrap">{item.note}</p>}
           </div>

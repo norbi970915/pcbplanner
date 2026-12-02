@@ -7,7 +7,7 @@ import { checkRequirement } from '../lib/requirements';
 import { fmt } from '../lib/units';
 import { useUrlState } from '../state/useUrlState';
 
-const DEFAULTS = { rule: 'range', value: '', uncertainty: '', min: '', max: '', unit: '' };
+const DEFAULTS = { rule: 'range', value: '', uncertainty: '', min: '', max: '', unit: '', check: '' };
 const RULES = [
   { value: 'range', label: 'Allowed range' },
   { value: 'min', label: 'Minimum' },
@@ -52,7 +52,7 @@ export default function Requirements() {
       }
       method={<Method />}
     >
-      <BoardChecklist current={result && value !== null && uncertainty !== null ? { value, uncertainty, min, max, unit } : null} />
+      <BoardChecklist checkId={p.check} current={result && value !== null && uncertainty !== null ? { value, uncertainty, min, max, unit } : null} />
       <Panel title="Individual requirement result">
         <div className="space-y-2 px-2.5 py-2">
           {result ? (

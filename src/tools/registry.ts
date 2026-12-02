@@ -332,6 +332,14 @@ export const TOOLS: ToolDef[] = [
     component: lazyPage(() => import('./FeedbackDivider')),
   },
   {
+    path: '/annular-ring',
+    title: 'Annular Ring Calculator',
+    nav: 'Annular ring',
+    group: 'Components',
+    summary: 'Check the copper ring and drill breakout on a round pad using your fabrication dimensions, registration error and minimum ring.',
+    component: lazyPage(() => import('./AnnularRing')),
+  },
+  {
     path: '/smd-land-pattern',
     metaDescription: 'First-pass chip resistor or MLCC footprint from the exact part dimensions: pad size, pitch, courtyard and solder-mask openings.',
     title: 'Two-Terminal SMD Land Pattern Calculator',
@@ -513,6 +521,7 @@ export const TOOLS: ToolDef[] = [
 
 /** Tools in other groups (or not obviously related) that a tool page links to under "Related tools". */
 export const RELATED: Record<string, string[]> = {
+  '/annular-ring': ['/via', '/requirements', '/smd-land-pattern'],
   '/requirements': ['/impedance', '/trace-width', '/junction-temperature', '/gerber-viewer'],
   '/trace-width': ['/via', '/requirements'],
   '/junction-temperature': ['/copper-heat-spreading', '/requirements'],

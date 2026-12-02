@@ -1683,6 +1683,11 @@ kbd {
 .board-check-row > div:first-child { flex: 1 1 14rem; }
 .board-check-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
 .board-check-result { padding: .2rem .55rem; }
+.annular-profile { display: grid; justify-items: center; gap: .35rem; }
+.annular-circles { position: relative; width: 9rem; aspect-ratio: 1; }
+.annular-circles i { position: absolute; top: 50%; transform: translateY(-50%); aspect-ratio: 1; border-radius: 50%; }
+.annular-pad { background: var(--copper); }
+.annular-hole { background: var(--sheet); border: 1px solid var(--ink); }
 .board-check-dialog { margin: auto; width: min(28rem, calc(100vw - 2rem)); max-height: 90dvh; overflow-y: auto; padding: 1rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--sheet); color: var(--ink); }
 .board-check-dialog::backdrop { background: rgb(0 0 0 / 48%); }
 .board-check-dialog label.board-check-exclude { display: flex; align-items: center; gap: .5rem; }
