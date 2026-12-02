@@ -83,6 +83,7 @@ export function Method() {
   return (
     <>
       <h2>Review a board revision</h2>
+      <p>In Schematic or PCB layout, use Review topic to work on one part of the design. For example, check boot-pin states before firmware runs, or follow a signal’s return through a layer change. Mark a question N/A if the circuit or feature is absent. Both exports include the complete board review across all topics.</p>
       <p>Use Saved reviews to open any board or revision stored in this browser. New board starts a separate checklist. New revision copies the selected board’s checks, class, units and limits. Take fresh measurements and record new decisions for that revision. To export earlier results, select the earlier review.</p>
       <p>Choose Prototype for a first build or Production for the full manufacturing and release review. These PCB Planner classes select the starting checks. You supply the acceptance limits for either class.</p>
       <p>When the same board is ready for production, choose <strong>Move to Production</strong> in its Prototype checklist. Your limits, notes, results and custom checks carry forward. The additional production checks start pending.</p>

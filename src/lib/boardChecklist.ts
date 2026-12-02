@@ -2,6 +2,7 @@ import { escapeHtml } from './calculationReport';
 import { checkRequirement } from './requirements';
 import { fmt } from './units';
 import { pcbReviewStages, type ReviewPrompt } from './pcbReviewTemplate';
+import { designTopics } from './designReviewTopics';
 
 export const outcomes = ['Pending', 'Pass', 'Fail', 'N/A'] as const;
 export type Outcome = typeof outcomes[number];
@@ -20,6 +21,7 @@ export interface BoardChecklist {
   revision: string;
   items: CheckItem[];
   templateVersion?: 2 | 3;
+  detailedDesign?: boolean;
   reviewClass?: ReviewClass;
 }
 
@@ -85,6 +87,19 @@ export function templateCategories(board: BoardChecklist) {
   return Object.keys(board.templateVersion === 3 ? pcbReviewStages : legacyPrompts);
 }
 
+const topicById = new Map(designTopics.flatMap((topic, order) => [
+  ...topic.existingIds, ...topic.prototype.map(p => p[0]), ...topic.productionOnly.map(p => p[0]),
+].map(id => [id, { stage: topic.stage, title: topic.title, order }] as const)));
+
+function itemTopic(item: CheckItem) {
+  const topic = topicById.get(item.id);
+  return topic?.stage === item.category ? topic : undefined;
+}
+
+export function topicTitle(item: CheckItem) {
+  return itemTopic(item)?.title ?? '';
+}
+
 export function groupedChecks(board: BoardChecklist) {
   const groups = new Map<string, CheckItem[]>();
   if (board.templateVersion === 3) {
@@ -95,7 +110,10 @@ export function groupedChecks(board: BoardChecklist) {
     if (group) group.push(item);
     else groups.set(item.category, [item]);
   }
-  for (const [name, items] of groups) if (!items.length) groups.delete(name);
+  for (const [name, items] of groups) {
+    if (!items.length) groups.delete(name);
+    else if (board.detailedDesign) items.sort((a, b) => (itemTopic(a)?.order ?? Infinity) - (itemTopic(b)?.order ?? Infinity));
+  }
   return groups;
 }
 
@@ -119,7 +137,15 @@ const legacyPrototypeIds = new Set([
 export function newChecklist(reviewClass: ReviewClass = 'Production'): BoardChecklist {
   const items = Object.entries(pcbReviewStages).flatMap(([stage, prompts]) =>
     itemsFor(stage, reviewClass === 'Prototype' ? prompts.prototype : [...prompts.prototype, ...prompts.productionOnly]));
-  return { board: '', revision: '', templateVersion: 3, reviewClass, items };
+  return addDesignChecks({ board: '', revision: '', templateVersion: 3, reviewClass, items });
+}
+
+export function addDesignChecks(board: BoardChecklist): BoardChecklist {
+  if (board.templateVersion !== 3 || board.detailedDesign) return board;
+  const ids = new Set(board.items.map(item => item.id));
+  const additions = designTopics.flatMap(topic => itemsFor(topic.stage, board.reviewClass === 'Prototype'
+    ? topic.prototype : [...topic.prototype, ...topic.productionOnly]));
+  return { ...board, detailedDesign: true, items: [...board.items, ...additions.filter(item => !ids.has(item.id))] };
 }
 
 function legacyItems() {
@@ -139,6 +165,9 @@ export function moveToProduction(board: BoardChecklist): BoardChecklist {
   const extra = board.templateVersion === 3
     ? Object.entries(pcbReviewStages).flatMap(([stage, prompts]) => itemsFor(stage, prompts.productionOnly))
     : legacyItems().filter(item => !legacyPrototypeIds.has(item.id));
+  if (board.templateVersion === 3 && board.detailedDesign) {
+    for (const topic of designTopics) extra.push(...itemsFor(topic.stage, topic.productionOnly));
+  }
   return { ...board, reviewClass: 'Production', templateVersion: board.templateVersion ?? 2,
     items: [...board.items, ...extra.filter(item => !existing.has(item.id))] };
 }
@@ -198,12 +227,13 @@ export function checklistHtml(checklist: BoardChecklist, standalone: boolean, da
     const evidence = [item.kind === 'numeric' ? measurementText(item.measurement) : '', item.note].filter(Boolean).map(escapeHtml).join('<br>');
     const result = outcome(item);
     const colors = reportColors[result];
-    return `<tr style="background-color:${colors.row};color:#20252b"><td>${escapeHtml(item.category)}</td><th scope="row">${escapeHtml(item.title)}</th><td style="color:${colors.text};font-weight:bold">${result}</td><td>${evidence}</td></tr>`;
+    const topicCell = checklist.detailedDesign ? '<td>' + escapeHtml(topicTitle(item)) + '</td>' : '';
+    return `<tr style="background-color:${colors.row};color:#20252b"><td>${escapeHtml(item.category)}</td>${topicCell}<th scope="row">${escapeHtml(item.title)}</th><td style="color:${colors.text};font-weight:bold">${result}</td><td>${evidence}</td></tr>`;
   }).join('\n');
   const section = `<section><h2>${escapeHtml(title)}</h2>
 <p>Board review${checklist.reviewClass ? ' · PCB Planner class: ' + escapeHtml(checklist.reviewClass) : ''} · ${escapeHtml(date)} · <strong>${status}</strong></p>
 <p>${counts.Pass} passed · ${counts.Fail} failed · ${counts.Pending} pending · ${counts['N/A']} not applicable</p>
-<table><caption>Project requirements and review evidence</caption><thead><tr><th scope="col">Category</th><th scope="col">Requirement</th><th scope="col">Result</th><th scope="col">Measurement or note</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+<table><caption>Project requirements and review evidence</caption><thead><tr><th scope="col">Category</th>${checklist.detailedDesign ? '<th scope="col">Topic</th>' : ''}<th scope="col">Requirement</th><th scope="col">Result</th><th scope="col">Measurement or note</th></tr></thead><tbody>${rows}</tbody></table></section>`;
   if (!standalone) return section;
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(title)}</title>
 <style>body{font:1rem/1.5 system-ui;color:#162920;margin:2rem auto;max-width:70rem;padding:0 1rem}table{width:100%;border-collapse:collapse}caption{text-align:left;font-weight:bold}td,th{padding:.5rem;border:1px solid #aeb9b3;text-align:left;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}@media print{tr{break-inside:avoid}}</style><body>${section}</body></html>`;

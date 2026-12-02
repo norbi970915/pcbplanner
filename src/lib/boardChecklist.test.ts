@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checklistHtml, expandChecklist, groupedChecks, moveToProduction, newChecklist, newRevision, outcome, readChecklist, summarize, templateCategories, type CheckItem, type Outcome } from './boardChecklist';
+import { addDesignChecks, checklistHtml, expandChecklist, groupedChecks, moveToProduction, newChecklist, newRevision, outcome, readChecklist, summarize, templateCategories, topicTitle, type CheckItem, type Outcome } from './boardChecklist';
 
 const manual = (status: Outcome): CheckItem => ({ id: 'm', category: 'Power', title: 'Rail check', note: '', kind: 'manual', status });
 const numeric: CheckItem = {
@@ -38,7 +38,7 @@ describe('board design review', () => {
     const additions = production.items.slice(board.items.length);
     const prototypeIds = new Set(original.items.map(item => item.id));
     expect(additions).toEqual(newChecklist('Production').items.filter(item => !prototypeIds.has(item.id)));
-    expect(summarize(additions).counts.Pending).toBe(18);
+    expect(summarize(additions).counts.Pending).toBe(138);
     expect(summarize(production.items).counts).toMatchObject({ Fail: 1, 'N/A': 1 });
     expect(readChecklist(JSON.stringify(production))).toEqual(production);
     expect(moveToProduction(production)).toBe(production);
@@ -49,8 +49,15 @@ describe('board design review', () => {
   it('starts each review class with fresh pending checks and exports the selected class', () => {
     const prototype = newChecklist('Prototype');
     const production = newChecklist('Production');
-    expect(prototype.items).toHaveLength(24);
-    expect(production.items).toHaveLength(42);
+    expect(prototype.items).toHaveLength(84);
+    expect(production.items).toHaveLength(222);
+    for (const stage of ['Schematic', 'PCB layout']) {
+      const subset = production.items.filter(item => item.category === stage);
+      expect(subset).toHaveLength(100);
+      expect(new Set(subset.map(topicTitle)).size).toBe(10);
+      expect(subset.every(item => topicTitle(item))).toBe(true);
+      expect(prototype.items.filter(item => item.category === stage)).toHaveLength(36);
+    }
     const stages = ['Schematic', 'PCB layout', 'Fabrication files', 'Bare-board inspection', 'Assembled-board bring-up'];
     expect([...groupedChecks(prototype).keys()]).toEqual(stages);
     expect([...groupedChecks(production).keys()]).toEqual(stages);
@@ -75,11 +82,11 @@ describe('board design review', () => {
 
   it('starts with an unreviewed board and never passes an empty or excluded review', () => {
     const { items } = newChecklist();
-    expect(new Set(items.map(item => item.id)).size).toBe(42);
-    expect(summarize(items).counts.Pending).toBe(42);
+    expect(new Set(items.map(item => item.id)).size).toBe(222);
+    expect(summarize(items).counts.Pending).toBe(222);
     expect(templateCategories(newChecklist())).toHaveLength(5);
     const measurements = items.filter(item => item.kind === 'numeric');
-    expect(measurements).toHaveLength(10);
+    expect(measurements).toHaveLength(26);
     for (const item of measurements) expect(item.measurement).toMatchObject({ min: null, max: null, value: null, uncertainty: 0 });
     for (const items of [[], [manual('N/A')]]) expect(summarize(items).status).toBe('No applicable checks');
     expect(summarize([manual('Pass'), manual('N/A')]).status).toBe('Passed');
@@ -116,6 +123,17 @@ describe('board design review', () => {
     expect(production.items.some(item => item.id === 'power-inrush')).toBe(true);
     expect(production.items.some(item => item.id === 'sch-current')).toBe(false);
     expect(expandChecklist(production)).toBe(production);
+  });
+
+  it('lets a staged prototype adopt the expanded design questions without restoring deleted checks', () => {
+    const saved = { ...newChecklist('Prototype'), detailedDesign: undefined, items: [manual('Pass'), numeric] };
+    expect(moveToProduction(saved).items).toHaveLength(20);
+    const expanded = addDesignChecks(saved);
+    expect(expanded.items).toHaveLength(62);
+    expect(expanded.items.slice(0, 2)).toEqual(saved.items);
+    expect(expanded.items.some(item => item.id === 'sch-pinmap')).toBe(false);
+    expect(addDesignChecks(expanded)).toBe(expanded);
+    expect(newRevision(expanded, 'B').detailedDesign).toBe(true);
   });
 
   it('saves and exports partial checks and supports excluding a measurement', () => {

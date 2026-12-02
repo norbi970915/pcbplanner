@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Panel } from './ui';
-import { checklistHtml, expandChecklist, groupedChecks, validMeasurement, measurementText, moveToProduction, newChecklist, newRevision, outcome, outcomes, reviewClasses, summarize, templateCategories, type CheckItem, type Measurement, type Outcome } from '../lib/boardChecklist';
+import { addDesignChecks, checklistHtml, expandChecklist, groupedChecks, validMeasurement, measurementText, moveToProduction, newChecklist, newRevision, outcome, outcomes, reviewClasses, summarize, templateCategories, topicTitle, type CheckItem, type Measurement, type Outcome } from '../lib/boardChecklist';
 import { useBoardReviews } from '../state/useBoardReviews';
 import { parseNumericInput } from '../lib/numericInput';
 import { downloadBlob } from '../lib/resultImage';
@@ -73,7 +73,7 @@ export function BoardChecklist({ current }: { current: Measurement | null }) {
       <div className="grid gap-3 sm:grid-cols-2">{reviewClasses.map(name =>
         <div key={name} className="grid content-start gap-1">
           <button type="button" className="btn justify-self-start" onClick={() => { library.create(newChecklist(name)); setChoosingClass(false); }}>Start {name.toLowerCase()} review</button>
-          <p>{name === 'Prototype' ? '24 checks from schematic and layout review through bare-board inspection and first power-up.' : '42 checks across the same stages, including component ratings, fabrication tolerances and board-level interface tests.'}</p>
+          <p>{name === 'Prototype' ? '36 schematic and 36 layout checks, plus 12 checks for fabrication and first boards.' : '100 schematic and 100 layout checks, plus 22 checks for fabrication, inspection and bring-up.'}</p>
         </div>)}</div>
       {library.active && <div><button className="btn" onClick={() => setChoosingClass(false)}>Back to current review</button></div>}
     </div>
@@ -88,7 +88,8 @@ function ActiveChecklist({ current, library, onNewBoard }: {
   const { change } = library;
   const [editor, setEditor] = useState<{ item?: CheckItem; numeric: boolean; seed?: Measurement } | null>(null);
   const [embed, setEmbed] = useState(false);
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useState(state.board.detailedDesign ? 'Schematic' : '');
+  const [topicFilter, setTopicFilter] = useState('');
   const [revisionName, setRevisionName] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const board = state.board;
@@ -96,6 +97,10 @@ function ActiveChecklist({ current, library, onNewBoard }: {
   const byCategory = groupedChecks(board);
   const groups = [...byCategory.keys()];
   const activeCategory = groups.includes(filter) ? filter : '';
+  const selectedItems = byCategory.get(activeCategory) ?? [];
+  const topics = board.detailedDesign && selectedItems.some(item => topicTitle(item))
+    ? [...new Set(selectedItems.map(item => topicTitle(item) || 'Other checks'))] : [];
+  const activeTopic = topics.includes(topicFilter) ? topicFilter : '';
   const date = () => new Date().toISOString().slice(0, 10) + ' UTC';
   function saveItem(item: CheckItem) {
     change(b => {
@@ -108,7 +113,8 @@ function ActiveChecklist({ current, library, onNewBoard }: {
       });
       return { ...b, items };
     });
-    if (activeCategory) setFilter(item.category);
+    if (activeCategory && item.category !== activeCategory) { setFilter(item.category); setTopicFilter(''); }
+    else if (activeTopic && (topicTitle(item) || 'Other checks') !== activeTopic) setTopicFilter('');
     setEditor(null);
   }
   function download() {
@@ -148,17 +154,25 @@ function ActiveChecklist({ current, library, onNewBoard }: {
         <button className="btn" onClick={() => setEditor({ numeric: true, seed: current ?? undefined })}>{current ? 'Add current numeric result' : 'Add numeric check'}</button>
       </div>
       {board.templateVersion === undefined && <div><button className="btn" onClick={() => change(expandChecklist)}>Add expanded review checks</button></div>}
-      {groups.length > 1 && <label className="max-w-xs">{board.templateVersion === 3 ? 'Show stage' : 'Show category'}<select className={field} value={activeCategory} onChange={e => setFilter(e.target.value)}>
+      {board.templateVersion === 3 && !board.detailedDesign && <div><button className="btn" onClick={() => { change(addDesignChecks); setFilter('Schematic'); }}>Add detailed design checks</button></div>}
+      {groups.length > 1 && <label className="max-w-xs">{board.templateVersion === 3 ? 'Show stage' : 'Show category'}<select className={field} value={activeCategory} onChange={e => { setFilter(e.target.value); setTopicFilter(''); }}>
         <option value="">{board.templateVersion === 3 ? 'All stages' : 'All categories'}</option>{groups.map(c => <option key={c}>{c}</option>)}
+      </select></label>}
+      {topics.length > 0 && <label className="max-w-xs">Review topic<select className={field} value={activeTopic} onChange={e => setTopicFilter(e.target.value)}>
+        <option value="">All topics</option>{topics.map(topic => <option key={topic}>{topic}</option>)}
       </select></label>}
       {groups.filter(c => !activeCategory || c === activeCategory).map(category => {
         const items = byCategory.get(category)!;
         const stage = summarize(items);
         return <section key={category} aria-label={category} className="board-check-group">
         <h3>{category} <small className="font-normal text-muted">· {items.length - stage.counts.Pending} of {items.length} reviewed{board.templateVersion === 3 && ' · ' + stage.status}</small></h3>
-        {items.map(item => {
+        {items.filter(item => !activeTopic || (topicTitle(item) || 'Other checks') === activeTopic).map((item, index, visible) => {
+          const topic = board.detailedDesign ? topicTitle(item) : '';
+          const startTopic = index === 0 || topicTitle(visible[index - 1]) !== topic;
           const result = outcome(item);
-          return <div key={item.id} className="board-check-row" data-result={result}>
+          return <Fragment key={item.id}>
+          {board.detailedDesign && startTopic && (topic || index > 0) && <h4 className="px-2 pt-3 pb-1 font-semibold">{topic || 'Other checks'}</h4>}
+          <div className="board-check-row" data-result={result}>
           <div className="min-w-0"><strong>{item.title}</strong>
             {item.kind === 'numeric' && <p>{measurementText(item.measurement)}</p>}
             {item.note && <p className="whitespace-pre-wrap">{item.note}</p>}
@@ -172,7 +186,7 @@ function ActiveChecklist({ current, library, onNewBoard }: {
               if (window.confirm('Remove this requirement from the board checklist?')) change(b => ({ ...b, items: b.items.filter(old => old.id !== item.id) }));
             }}>Remove</button>
           </div>
-        </div>;
+        </div></Fragment>;
         })}
       </section>;
       })}
